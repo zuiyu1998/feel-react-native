@@ -58,8 +58,10 @@ toNavigationTheme(theme); // 把 primary/background/card/text/border 映射进 N
 | `Screen` | 页面容器，统一背景色 | `children` / `style` |
 | `AppButton` | 按钮，支持三种变体与图标 | `label`、`onPress`、`variant: 'primary' \| 'danger' \| 'ghost'`、`icon`、`loading`、`disabled` |
 | `StateView` | 加载 / 错误 / 空态占位 | `title`、`description`、`icon`、`loading`、`actionLabel`、`actionIcon`、`onAction` |
-| `PostListItem` | 列表行（左侧内容 + 右侧收藏星标） | `post`、`isFavorite`、`onPress`、`onToggleFavorite` |
 | `Icon` | 图标统一入口 | `name`、`size`、`color` |
+
+> 列表卡片（`ImpressionCard`）目前是 `ImpressionFeedScreen` 的内部实现，不单独导出；
+> 等 M1-B 引入文章卡片时再抽成公共组件。
 
 约定：
 

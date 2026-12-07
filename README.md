@@ -18,16 +18,17 @@ This is a new [**React Native**](https://reactnative.dev) project, bootstrapped 
 ```
 src/
   api/
-    client.ts             # fetch 封装：baseURL、超时、ApiError
-    posts.ts              # query key 工厂 + usePosts / usePost
+    impressions.ts        # query key 工厂 + useTodayImpressions / usePersonDetail / useFeedback
+    client.ts             # fetch 封装（预留给接真实后端时使用）
     queryClient.ts        # 全局 QueryClient 默认配置
     useQueryAppFocus.ts   # AppState → TanStack Query focusManager
-  components/             # Screen / AppButton / StateView / PostListItem / Icon
+  mock/                   # MVP 数据源：seed / db / services / 纯函数 engine
+  components/             # Screen / AppButton / StateView / Icon
   navigation/
     types.ts              # RootStackParamList、TabParamList、全局类型增强
     RootNavigator.tsx     # NavigationContainer + Stack + 底部 Tab
-  screens/                # Home（列表）/ Details（详情）/ Settings（设置）
-  state/                  # Zustand stores：settings、favorites
+  screens/                # ImpressionFeed（今日 9 张）/ PersonDetail（前 20）/ Settings
+  state/                  # Zustand stores：settings
   theme/                  # 色板、useAppTheme、Navigation 主题映射
 docs/                     # 项目文档：design/（设计）+ engineering/（技术）
 scripts/                  # 工具脚本（docs:check 文档状态校验等）

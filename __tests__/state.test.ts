@@ -1,31 +1,130 @@
-import { useFavoritesStore } from '../src/state/favoritesStore';
+import { evaluateRules, isMutual, topBadges } from '../src/mock/engine';
+import type { Reaction } from '../src/mock/types';
 import { useSettingsStore } from '../src/state/settingsStore';
 
-describe('favoritesStore', () => {
-  beforeEach(() => {
-    useFavoritesStore.setState({ favoriteIds: [] });
+const RULES = [
+  {
+    id: 'r1',
+    name: '第一篇文章被读过',
+    dimension: 'views' as const,
+    threshold: 5,
+    influence: 35,
+  },
+  {
+    id: 'r2',
+    name: '单篇被收藏',
+    dimension: 'saves' as const,
+    threshold: 5,
+    influence: 55,
+  },
+  {
+    id: 'r3',
+    name: '单篇被阅读 100 次',
+    dimension: 'views' as const,
+    threshold: 100,
+    influence: 80,
+  },
+];
+
+describe('topBadges', () => {
+  it('按影响力降序排列，最多返回 20 枚', () => {
+    const grants = RULES.map((rule, index) => ({
+      id: `g${index}`,
+      userId: 'u1',
+      ruleId: rule.id,
+      articleId: 'a1',
+      awardedAt: `2026-12-0${index + 1}T00:00:00.000Z`,
+      snapshot: { views: 10, uniqueViews: 10, savedBy: 10 },
+    }));
+
+    const badges = topBadges(grants, RULES, 'u1');
+
+    expect(badges.map(badge => badge.influence)).toEqual([80, 55, 35]);
+    expect(topBadges(grants, RULES, 'u1', 2)).toHaveLength(2);
   });
 
-  it('把新收藏放在列表最前面', () => {
-    useFavoritesStore.getState().toggleFavorite(1);
-    useFavoritesStore.getState().toggleFavorite(2);
+  it('只返回目标用户的徽章', () => {
+    const grants = [
+      {
+        id: 'g1',
+        userId: 'u1',
+        ruleId: 'r1',
+        articleId: 'a1',
+        awardedAt: '2026-12-01T00:00:00.000Z',
+        snapshot: { views: 10, uniqueViews: 10, savedBy: 0 },
+      },
+      {
+        id: 'g2',
+        userId: 'u2',
+        ruleId: 'r1',
+        articleId: 'a2',
+        awardedAt: '2026-12-01T00:00:00.000Z',
+        snapshot: { views: 10, uniqueViews: 10, savedBy: 0 },
+      },
+    ];
 
-    expect(useFavoritesStore.getState().favoriteIds).toEqual([2, 1]);
+    expect(topBadges(grants, RULES, 'u1')).toHaveLength(1);
+  });
+});
+
+describe('evaluateRules', () => {
+  const articles = [
+    { id: 'a1', authorId: 'u1', publishedAt: '2026-12-01T00:00:00.000Z' },
+    { id: 'a2', authorId: 'u1', publishedAt: '2026-12-02T00:00:00.000Z' },
+  ];
+
+  it('达标即派发，同一规则对同一用户只授予一次', () => {
+    const stats = [
+      { articleId: 'a1', views: 30, uniqueViews: 6, savedBy: 5 },
+      { articleId: 'a2', views: 300, uniqueViews: 120, savedBy: 8 },
+    ];
+
+    const grants = evaluateRules(articles, stats, RULES);
+
+    expect(grants).toHaveLength(3);
+    expect(grants.filter(grant => grant.ruleId === 'r1')).toHaveLength(1);
   });
 
-  it('再次点击同一条会取消收藏', () => {
-    useFavoritesStore.getState().toggleFavorite(7);
-    useFavoritesStore.getState().toggleFavorite(7);
+  it('未达标不派发', () => {
+    const stats = [
+      { articleId: 'a1', views: 3, uniqueViews: 2, savedBy: 0 },
+      { articleId: 'a2', views: 3, uniqueViews: 2, savedBy: 0 },
+    ];
 
-    expect(useFavoritesStore.getState().favoriteIds).toEqual([]);
+    expect(evaluateRules(articles, stats, RULES)).toHaveLength(0);
+  });
+});
+
+describe('isMutual', () => {
+  const reaction = (
+    from: string,
+    on: string,
+    kind: 'feel' | 'pass',
+  ): Reaction => ({
+    fromUserId: from,
+    onUserId: on,
+    kind,
+    createdAt: '2026-12-07T00:00:00.000Z',
   });
 
-  it('可以一键清空', () => {
-    useFavoritesStore.getState().toggleFavorite(1);
-    useFavoritesStore.getState().toggleFavorite(3);
-    useFavoritesStore.getState().clearFavorites();
+  it('双方都给出正向反馈才算成立', () => {
+    expect(
+      isMutual(
+        [reaction('u1', 'u2', 'feel'), reaction('u2', 'u1', 'feel')],
+        'u1',
+        'u2',
+      ),
+    ).toBe(true);
+  });
 
-    expect(useFavoritesStore.getState().favoriteIds).toEqual([]);
+  it('跳过不算正向反馈', () => {
+    expect(
+      isMutual(
+        [reaction('u1', 'u2', 'feel'), reaction('u2', 'u1', 'pass')],
+        'u1',
+        'u2',
+      ),
+    ).toBe(false);
   });
 });
 

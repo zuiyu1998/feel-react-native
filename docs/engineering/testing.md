@@ -66,18 +66,16 @@ jest.mock('@react-native-async-storage/async-storage', () => {
 [__tests__/state.test.ts](../../__tests__/state.test.ts) 直接操作 store，不渲染组件：
 
 ```ts
-beforeEach(() => {
-  useFavoritesStore.setState({ favoriteIds: [] });   // 用例间隔离，必须做
-});
+import { evaluateRules, topBadges } from '../src/mock/engine';
 
-it('再次点击同一条会取消收藏', () => {
-  useFavoritesStore.getState().toggleFavorite(7);
-  useFavoritesStore.getState().toggleFavorite(7);
-  expect(useFavoritesStore.getState().favoriteIds).toEqual([]);
+it('按影响力降序排列', () => {
+  const badges = topBadges(grants, rules, 'u1');
+  expect(badges.map(badge => badge.influence)).toEqual([80, 55, 35]);
 });
 ```
 
-Zustand 的 store 是模块级单例，**不重置会互相污染**。
+`src/mock/engine.ts` 里的 `topBadges` / `evaluateRules` / `isMutual` 都是纯函数，
+不需要渲染组件或访问 AsyncStorage，是现阶段最划算的测试对象。
 
 ### 渲染冒烟测试
 

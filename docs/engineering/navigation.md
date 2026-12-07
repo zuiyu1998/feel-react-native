@@ -12,9 +12,9 @@ NavigationContainer（theme 随深浅色切换）
 └── Stack  RootStackParamList
     ├── Tabs  headerShown: false
     │   └── Tab  TabParamList
-    │       ├── Home       ← src/screens/HomeScreen.tsx
+    │       ├── Feed       ← src/screens/ImpressionFeedScreen.tsx
     │       └── Settings   ← src/screens/SettingsScreen.tsx
-    └── Details  params: { id: number; title: string }
+    └── PersonDetail  params: { userId: string }
 ```
 
 - 导航器装配：[src/navigation/RootNavigator.tsx](../../src/navigation/RootNavigator.tsx)
@@ -25,11 +25,11 @@ NavigationContainer（theme 随深浅色切换）
 ```ts
 export type RootStackParamList = {
   Tabs: NavigatorScreenParams<TabParamList>;
-  Details: { id: number; title: string };
+  PersonDetail: { userId: string };
 };
 
 export type TabParamList = {
-  Home: undefined;
+  Feed: undefined;
   Settings: undefined;
 };
 ```
@@ -39,10 +39,10 @@ export type TabParamList = {
 
 ## 为什么有 `TabScreenProps`
 
-Tab 页面（如 `HomeScreen`）需要同时：
+Tab 页面（如 `ImpressionFeedScreen`）需要同时：
 
 1. 拿到 Tab 的 `navigation`（切换 Tab 用）；
-2. 跳转到父级 Stack 里的 `Details`。
+2. 跳转到父级 Stack 里的 `PersonDetail`。
 
 所以用 `CompositeScreenProps` 把两层 props 合并：
 
@@ -101,7 +101,7 @@ declare global {
 
 ```tsx
 // 1) TabParamList 加一项
-export type TabParamList = { Home: undefined; Settings: undefined; Favorites: undefined };
+export type TabParamList = { Feed: undefined; Settings: undefined; Favorites: undefined };
 
 // 2) 定义在组件外（避免每次渲染生成新组件）
 const favoritesTabIcon = ({ focused, color, size }: TabBarIconProps) => (
@@ -120,8 +120,8 @@ const favoritesTabIcon = ({ focused, color, size }: TabBarIconProps) => (
 
 - 只传**可序列化、体积小**的数据（id、标题）。理由：React Navigation 会为状态恢复/深链序列化 params，
   传整个对象既慢又容易在恢复时丢字段。
-- 详情页按 id 自己查数据（本项目 `usePost(id)`），列表页只负责传 id。
-- 需要刷新列表时用 `queryClient.invalidateQueries({ queryKey: postKeys.list() })`，不要靠 params 传回调。
+- 详情页按 id 自己查数据（本项目 `usePersonDetail(userId)`），列表页只负责传 id。
+- 需要刷新列表时用 `queryClient.invalidateQueries({ queryKey: impressionKeys.feed() })`，不要靠 params 传回调。
 
 ## Header 定制
 
@@ -130,12 +130,9 @@ const favoritesTabIcon = ({ focused, color, size }: TabBarIconProps) => (
 
 ```tsx
 <Stack.Screen
-  component={DetailsScreen}
-  name="Details"
-  options={({ route }) => ({
-    title: route.params.title,     // 动态标题
-    headerBackTitle: '返回',        // 仅 iOS 生效
-  })}
+  component={PersonDetailScreen}
+  name="PersonDetail"
+  options={{ title: '第一印象', headerBackTitle: '返回' }}
 />
 ```
 
@@ -148,13 +145,11 @@ const linking = {
   prefixes: ['feelrn://', 'https://example.com'],
   config: {
     screens: {
-      Tabs: { screens: { Home: 'home', Settings: 'settings' } },
-      Details: 'post/:id',
+      Tabs: { screens: { Feed: 'feed', Settings: 'settings' } },
+      PersonDetail: 'person/:userId',
     },
   },
 };
-
-<NavigationContainer theme={navigationTheme} linking={linking}>
 ```
 
-注意 `Details` 的 `title` 是必填参数，做深链时应改为可选，或用 `usePost(id)` 回填标题。
+`PersonDetail` 只需要 `userId`，做深链时可以直接从 URL 参数还原。

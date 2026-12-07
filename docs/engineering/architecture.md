@@ -27,19 +27,20 @@
 ├──────────────────────────────────────────────┤
 │ components/    纯展示组件：只吃 props          │
 ├──────────────────────────────────────────────┤
-│  hooks (api/)  数据 hook：usePosts / usePost   │
-│  stores (state/) 本地状态：设置、收藏          │
+│ hooks (api/)  数据 hook：useTodayImpressions / usePersonDetail / useFeedback │
+│ stores (state/) 本地状态：设置；src/mock/ 负责数据源                      │
 ├──────────────────────────────────────────────┤
-│ api/client.ts  fetch 封装（超时/错误）         │
-│ AsyncStorage   仅被 zustand persist 使用       │
+│ mock/services  与真实 API 同签名的 mock 服务   │
+│ mock/db        内存 + AsyncStorage 持久化      │
 └──────────────────────────────────────────────┘
 ```
 
 依赖方向只能**从上往下**：
 
 - `screens/` → `components/`、`api/`、`state/`、`theme/`
-- `components/` → `theme/`，必要时 `api/` 的类型（如 `Post`）
-- `api/`、`state/` → 互不依赖，也不 import 任何 React 组件
+- `components/` → `theme/`，必要时借用 `mock/types` 的类型（如 `Badge`）
+- `api/`（hooks）→ `mock/services`；接后端时只替换 services 实现
+- `mock/` → `types`、`engine`（纯函数），不 import 任何 React 组件
 - `theme/` → `state/settingsStore`（只读主题偏好）
 
 ## 目录职责
@@ -47,37 +48,37 @@
 | 路径 | 放什么 | 不放什么 |
 | --- | --- | --- |
 | `App.tsx` | Provider 装配（SafeArea / QueryClient / StatusBar） | 业务逻辑 |
-| `src/api/` | HTTP 封装、query key 工厂、`useXxx` 查询 hook | JSX |
+| `src/api/` | query key 工厂、`useXxx` 查询/变更 hook | JSX、mock 实现细节 |
+| `src/mock/` | 种子数据、mock db、mock services、纯函数引擎 | React 组件 |
 | `src/state/` | 全局客户端状态（Zustand store） | 网络请求 |
-| `src/components/` | 可复用展示组件 | 导航调用、query 调用（`PostListItem` 只收回调） |
+| `src/components/` | 可复用展示组件 | 导航调用、query 调用（只收回调） |
 | `src/navigation/` | 参数类型、导航器装配、全局跳转类型增强 | 业务 UI |
 | `src/screens/` | 页面级组合、数据订阅、事件 | 可复用的纯样式组件 |
 | `src/theme/` | 色板、主题 hook、Navigation Theme 映射 | 具体业务色 |
 
-## 一次列表请求的链路
+## 一次列表请求的链路（MVP 使用 mock）
 
 ```
-HomeScreen
-  └─ usePosts()                                  // src/api/posts.ts
-       └─ useQuery({ queryKey: ['posts','list'], queryFn: fetchPosts })
-            └─ fetchPosts()                       // 纯函数，可直接单测
-                 └─ apiRequest<Post[]>('/posts')  // src/api/client.ts
-                      └─ fetch(baseURL + path)    // 10s AbortController 超时
+ImpressionFeedScreen
+  └─ useTodayImpressions()                                // src/api/impressions.ts
+       └─ useQuery({ queryKey: ['impressions','feed'], queryFn: fetchTodayImpressions })
+            └─ fetchTodayImpressions()                    // src/mock/services.ts
+                 └─ loadDb()                              // src/mock/db.ts（AsyncStorage 持久化）
+                      └─ topBadges / evaluateRules        // src/mock/engine.ts（纯函数，可单测）
 
-返回后：Query 缓存 → HomeScreen 订阅 → FlatList 渲染
-下拉刷新：postsQuery.refetch()（isRefetching 控制 RefreshControl）
-切后台再回来：AppState → focusManager → 过期数据自动重取
+返回后：Query 缓存 → FlatList 渲染
+反馈：useFeedback() → sendFeedback() → isMutual() → 「已连接」
 ```
 
 ## 两套状态的边界
 
 | 数据 | 归属 | 原因 |
 | --- | --- | --- |
-| 帖子列表 / 详情 | TanStack Query | 来自服务端，需要缓存、重试、失效、共享 |
+| 今日印象 / 用户详情 | TanStack Query | 需要缓存、失效与共享；MVP 由 mock services 提供 |
 | 主题模式、通知开关 | Zustand | 纯客户端偏好，需跨页面共享并持久化 |
-| 收藏的帖子 id | Zustand | 本地行为，不依赖服务端；与列表数据解耦 |
+| 反馈、连接、mock 数据 | mock db（AsyncStorage） | 数据本身就是「服务端」，替换后端时整体迁移 |
 
-同一个页面里两者可以组合：`HomeScreen` 用 `usePosts()` 拿列表、用 `useFavoritesStore()` 拿收藏集合，渲染时合并成 `isFavorite` 传给 `PostListItem`。
+同一个页面里两者可以组合：`PersonDetailScreen` 用 `usePersonDetail()` 拿印象、用 `useFeedback()` 提交三档反馈，成功后失效 feed 与详情缓存。
 
 ## 扩展指引
 

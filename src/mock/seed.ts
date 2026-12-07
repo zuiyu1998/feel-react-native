@@ -1,0 +1,249 @@
+import { evaluateRules } from './engine';
+import type {
+  Article,
+  ArticleStats,
+  BadgeRule,
+  DbState,
+  Reaction,
+  User,
+} from './types';
+
+export const COMMUNITY = { id: 'c-run', name: '跑步' };
+export const CURRENT_USER_ID = 'u1';
+
+const USERS: User[] = [
+  {
+    id: 'u1',
+    nickname: '林一',
+    initial: '林',
+    avatarColor: '#2f6fed',
+    communityId: COMMUNITY.id,
+    lastActiveAt: '2026-12-07T21:40:00.000Z',
+    commentCount: 42,
+    repliesReceived: 12,
+  },
+  {
+    id: 'u2',
+    nickname: '阿岚',
+    initial: '岚',
+    avatarColor: '#16a34a',
+    communityId: COMMUNITY.id,
+    lastActiveAt: '2026-12-07T21:30:00.000Z',
+    commentCount: 320,
+    repliesReceived: 85,
+  },
+  {
+    id: 'u3',
+    nickname: '老周',
+    initial: '周',
+    avatarColor: '#d97706',
+    communityId: COMMUNITY.id,
+    lastActiveAt: '2026-12-07T21:10:00.000Z',
+    commentCount: 180,
+    repliesReceived: 64,
+  },
+  {
+    id: 'u4',
+    nickname: '小满',
+    initial: '满',
+    avatarColor: '#dc2626',
+    communityId: COMMUNITY.id,
+    lastActiveAt: '2026-12-07T20:55:00.000Z',
+    commentCount: 96,
+    repliesReceived: 31,
+  },
+  {
+    id: 'u5',
+    nickname: '陈默',
+    initial: '陈',
+    avatarColor: '#7c3aed',
+    communityId: COMMUNITY.id,
+    lastActiveAt: '2026-12-07T20:30:00.000Z',
+    commentCount: 58,
+    repliesReceived: 20,
+  },
+  {
+    id: 'u6',
+    nickname: '苏苏',
+    initial: '苏',
+    avatarColor: '#0d9488',
+    communityId: COMMUNITY.id,
+    lastActiveAt: '2026-12-07T20:05:00.000Z',
+    commentCount: 210,
+    repliesReceived: 47,
+  },
+  {
+    id: 'u7',
+    nickname: '阿凯',
+    initial: '凯',
+    avatarColor: '#b45309',
+    communityId: COMMUNITY.id,
+    lastActiveAt: '2026-12-07T19:40:00.000Z',
+    commentCount: 33,
+    repliesReceived: 9,
+  },
+  {
+    id: 'u8',
+    nickname: '木木',
+    initial: '木',
+    avatarColor: '#4f46e5',
+    communityId: COMMUNITY.id,
+    lastActiveAt: '2026-12-07T19:20:00.000Z',
+    commentCount: 74,
+    repliesReceived: 26,
+  },
+  {
+    id: 'u9',
+    nickname: '声音',
+    initial: '声',
+    avatarColor: '#c026d3',
+    communityId: COMMUNITY.id,
+    lastActiveAt: '2026-12-07T18:50:00.000Z',
+    commentCount: 15,
+    repliesReceived: 4,
+  },
+  {
+    id: 'u10',
+    nickname: '小黑',
+    initial: '黑',
+    avatarColor: '#334155',
+    communityId: COMMUNITY.id,
+    lastActiveAt: '2026-12-07T18:20:00.000Z',
+    commentCount: 8,
+    repliesReceived: 2,
+  },
+  {
+    id: 'u11',
+    nickname: '阿飞',
+    initial: '飞',
+    avatarColor: '#0369a1',
+    communityId: COMMUNITY.id,
+    lastActiveAt: '2026-12-07T17:50:00.000Z',
+    commentCount: 61,
+    repliesReceived: 18,
+  },
+  {
+    id: 'u12',
+    nickname: '疾风',
+    initial: '疾',
+    avatarColor: '#15803d',
+    communityId: COMMUNITY.id,
+    lastActiveAt: '2026-12-07T17:20:00.000Z',
+    commentCount: 27,
+    repliesReceived: 7,
+  },
+];
+
+/** [作者, 标题, 去重阅读数, 收藏数] —— 数据写死，保证演示可复现。 */
+const ARTICLE_SEEDS: Array<[string, string, number, number]> = [
+  ['u1', '第一次跑完 10 公里：膝盖疼了三天', 12, 1],
+  ['u2', '半马复盘：从 6:30 配速到 5:10', 168, 14],
+  ['u2', '晨跑一年，我戒掉了闹钟', 96, 6],
+  ['u2', '配速训练的三条笨办法', 41, 2],
+  ['u3', '跑鞋选购避坑：别买这 3 类', 152, 12],
+  ['u3', '下雨天跑步装备清单', 9, 1],
+  ['u4', '从 0 到半马：12 周计划表', 210, 23],
+  ['u4', '跑后拉伸的 8 个动作', 55, 4],
+  ['u5', '心率区间到底怎么算', 88, 7],
+  ['u5', '跑者的小腿为什么会粗', 7, 0],
+  ['u6', '晨跑打卡 Day 365', 130, 9],
+  ['u6', '一个人跑和一群人跑', 22, 2],
+  ['u7', '跑步机 vs 路跑：我跑了 3 个月对比', 66, 3],
+  ['u7', '第一次跑崩是怎么发生的', 4, 0],
+  ['u8', '配速表：5K 到全马', 240, 31],
+  ['u8', '关于跑姿，我只信这 3 点', 33, 2],
+  ['u9', '夜跑安全清单', 18, 1],
+  ['u9', '跑步听什么：我的 12 首歌单', 5, 0],
+  ['u10', '新手第一周该跑多少', 3, 0],
+  ['u11', '跑团组织一次周末拉练的流程', 74, 6],
+  ['u11', '夏天跑步补水踩过的坑', 11, 1],
+  ['u12', '我的第一双碳板鞋（真不推荐新手）', 47, 5],
+  ['u12', '跑量周记：第 8 周', 6, 0],
+];
+
+const RULES: BadgeRule[] = [
+  {
+    id: 'r-first-read',
+    name: '第一篇文章被读过',
+    description: '有一篇文章被 5 位不同的人读过（去重阅读 ≥ 5）',
+    dimension: 'views',
+    threshold: 5,
+    influence: 35,
+  },
+  {
+    id: 'r-saved',
+    name: '单篇被收藏',
+    description: '有一篇文章被 5 人收藏',
+    dimension: 'saves',
+    threshold: 5,
+    influence: 55,
+  },
+  {
+    id: 'r-views-100',
+    name: '单篇被阅读 100 次',
+    description: '有一篇文章去重阅读达到 100',
+    dimension: 'views',
+    threshold: 100,
+    influence: 80,
+  },
+];
+
+/** 预置的双向喜欢：让演示可以立刻体验到「双向成立」。 */
+const SEEDED_REACTIONS: Reaction[] = [
+  {
+    fromUserId: 'u2',
+    onUserId: 'u1',
+    kind: 'feel',
+    createdAt: '2026-12-06T09:00:00.000Z',
+  },
+  {
+    fromUserId: 'u4',
+    onUserId: 'u1',
+    kind: 'want',
+    createdAt: '2026-12-06T10:00:00.000Z',
+  },
+  {
+    fromUserId: 'u6',
+    onUserId: 'u1',
+    kind: 'feel',
+    createdAt: '2026-12-05T18:00:00.000Z',
+  },
+];
+
+export function createSeedState(): DbState {
+  const articles: Article[] = ARTICLE_SEEDS.map(
+    ([authorId, title, ,], index) => ({
+      id: `a${index + 1}`,
+      authorId,
+      communityId: COMMUNITY.id,
+      title,
+      body:
+        '（演示数据）这里是一篇跑步社区的文章正文。' +
+        '真实版本会由作者在编辑器里写，MVP 先用固定内容展示阅读与收藏数据如何转化成徽章。',
+      publishedAt: new Date(
+        Date.UTC(2026, 10, 20 + (index % 15), 8, 0, 0),
+      ).toISOString(),
+    }),
+  );
+
+  const stats: ArticleStats[] = ARTICLE_SEEDS.map(
+    ([, , uniqueViews, savedBy], index) => ({
+      articleId: `a${index + 1}`,
+      views: uniqueViews * 3 + 7,
+      uniqueViews,
+      savedBy,
+    }),
+  );
+
+  return {
+    currentUserId: CURRENT_USER_ID,
+    users: USERS,
+    community: COMMUNITY,
+    articles,
+    stats,
+    rules: RULES,
+    grants: evaluateRules(articles, stats, RULES),
+    reactions: SEEDED_REACTIONS,
+    connections: [],
+  };
+}

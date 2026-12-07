@@ -34,33 +34,36 @@
 ### query key 工厂
 
 ```ts
-export const postKeys = {
-  all: ['posts'] as const,
-  list: () => [...postKeys.all, 'list'] as const,
-  detail: (id: number) => [...postKeys.all, 'detail', id] as const,
+export const impressionKeys = {
+  all: ['impressions'] as const,
+  feed: () => [...impressionKeys.all, 'feed'] as const,
+  person: (userId: string) => [...impressionKeys.all, 'person', userId] as const,
 };
 ```
 
 好处：
 
-- 失效整域：`invalidateQueries({ queryKey: postKeys.all })`
-- 失效列表：`invalidateQueries({ queryKey: postKeys.list() })`
-- 不会出现手写字符串导致 `['posts']` 与 `['post']` 对不上的问题
+- 失效整域：`invalidateQueries({ queryKey: impressionKeys.all })`
+- 失效列表：`invalidateQueries({ queryKey: impressionKeys.feed() })`
+- 不会出现手写字符串导致 `['impressions']` 与 `['impression']` 对不上的问题
 
 ### 查询
 
 ```ts
-export function usePosts() {
-  return useQuery({ queryKey: postKeys.list(), queryFn: fetchPosts });
+export function useTodayImpressions() {
+  return useQuery({
+    queryKey: impressionKeys.feed(),
+    queryFn: fetchTodayImpressions,
+  });
 }
 ```
 
 页面里用状态标志渲染，不要用 `data && ...` 猜：
 
 ```tsx
-if (postsQuery.isPending) return <StateView loading title="加载中" />;
-if (postsQuery.isError) return <StateView title="加载失败" actionLabel="重试" onAction={() => postsQuery.refetch()} />;
-const posts = postsQuery.data ?? [];
+if (feedQuery.isPending) return <StateView loading title="加载中" />;
+if (feedQuery.isError) return <StateView title="加载失败" actionLabel="重试" onAction={() => feedQuery.refetch()} />;
+const impressions = feedQuery.data ?? [];
 ```
 
 ### 写操作 + 乐观更新
@@ -118,26 +121,27 @@ AppState.addEventListener('change', status => {
 
 ### store 结构
 
-[src/state/favoritesStore.ts](../../src/state/favoritesStore.ts) 是最小可抄模板：
+[src/state/settingsStore.ts](../../src/state/settingsStore.ts) 是最小可抄模板（MVP 的领域数据在
+`src/mock/db.ts` 里，不走 Zustand）：
 
 ```ts
-export const useFavoritesStore = create<FavoritesState>()(
+export const useSettingsStore = create<SettingsState>()(
   persist(
     set => ({
-      favoriteIds: [],
-      toggleFavorite: id =>
-        set(state => ({
-          favoriteIds: state.favoriteIds.includes(id)
-            ? state.favoriteIds.filter(favoriteId => favoriteId !== id)
-            : [id, ...state.favoriteIds],
-        })),
-      clearFavorites: () => set({ favoriteIds: [] }),
+      themeMode: 'system',
+      notificationsEnabled: true,
+      setThemeMode: themeMode => set({ themeMode }),
+      setNotificationsEnabled: notificationsEnabled =>
+        set({ notificationsEnabled }),
     }),
     {
-      name: 'feel/favorites',                                  // AsyncStorage key
+      name: 'feel/settings',                                   // AsyncStorage key
       version: 1,                                              // 结构变更时配合 migrate
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: state => ({ favoriteIds: state.favoriteIds }), // 只存数据，不存函数
+      partialize: state => ({                                  // 只存数据，不存函数
+        themeMode: state.themeMode,
+        notificationsEnabled: state.notificationsEnabled,
+      }),
     },
   ),
 );
@@ -152,7 +156,7 @@ export const useFavoritesStore = create<FavoritesState>()(
   version: 2,
   migrate: (persisted, oldVersion) => {
     if (oldVersion < 2) {
-      return { ...persisted, favoriteIds: [] };
+      return { ...persisted, themeMode: 'system' };
     }
     return persisted;
   },
@@ -168,15 +172,15 @@ const setThemeMode = useSettingsStore(state => state.setThemeMode); // 函数引
 const state = useSettingsStore();                                   // ❌ 任何字段变化都重渲染
 ```
 
-派生布尔值也可以放选择器里（`useIsFavorite(id)` 就是 `favoriteIds.includes(id)`）。
+派生值也可以放选择器里，例如「是否已连接」由 mock db 计算后放进 Query 结果，不必在组件里重复推导。
 
 ### 组件外访问
 
 测试或非组件代码里用 `getState()`：
 
 ```ts
-useFavoritesStore.getState().toggleFavorite(1);
-expect(useFavoritesStore.getState().favoriteIds).toEqual([1]);
+useSettingsStore.getState().setThemeMode('dark');
+expect(useSettingsStore.getState().themeMode).toBe('dark');
 ```
 
 ### 持久化是异步的

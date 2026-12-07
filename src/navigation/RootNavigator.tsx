@@ -4,8 +4,8 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useMemo } from 'react';
 
 import { Icon } from '../components/Icon';
-import { DetailsScreen } from '../screens/DetailsScreen';
-import { HomeScreen } from '../screens/HomeScreen';
+import { ImpressionFeedScreen } from '../screens/ImpressionFeedScreen';
+import { PersonDetailScreen } from '../screens/PersonDetailScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { toNavigationTheme } from '../theme/theme';
 import { useAppTheme } from '../theme/useAppTheme';
@@ -17,7 +17,7 @@ const Tab = createBottomTabNavigator<TabParamList>();
 type TabBarIconProps = { focused: boolean; color: string; size: number };
 
 // 定义在组件外：避免每次渲染都创建新组件，导致子树重挂载。
-const homeTabIcon = ({ focused, color, size }: TabBarIconProps) => (
+const feedTabIcon = ({ focused, color, size }: TabBarIconProps) => (
   <Icon
     color={color}
     name={focused ? 'newspaper' : 'newspaper-outline'}
@@ -51,9 +51,9 @@ function TabsNavigator() {
       }}
     >
       <Tab.Screen
-        component={HomeScreen}
-        name="Home"
-        options={{ title: '帖子', tabBarIcon: homeTabIcon }}
+        component={ImpressionFeedScreen}
+        name="Feed"
+        options={{ title: '印象', tabBarIcon: feedTabIcon }}
       />
       <Tab.Screen
         component={SettingsScreen}
@@ -85,9 +85,9 @@ export function RootNavigator() {
           options={{ headerShown: false }}
         />
         <Stack.Screen
-          component={DetailsScreen}
-          name="Details"
-          options={{ title: '帖子详情', headerBackTitle: '返回' }}
+          component={PersonDetailScreen}
+          name="PersonDetail"
+          options={{ title: '第一印象', headerBackTitle: '返回' }}
         />
       </Stack.Navigator>
     </NavigationContainer>

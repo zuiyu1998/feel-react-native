@@ -1,19 +1,10 @@
 import type { PropsWithChildren } from 'react';
-import { useState } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Switch,
-  Text,
-  View,
-} from 'react-native';
+import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { queryClient } from '../api/queryClient';
+import { useConnections, useResetMockData } from '../api/impressions';
 import { AppButton } from '../components/AppButton';
 import { Screen } from '../components/Screen';
-import { useFavoritesStore } from '../state/favoritesStore';
 import { useSettingsStore } from '../state/settingsStore';
 import type { ThemeMode } from '../state/settingsStore';
 import { useAppTheme } from '../theme/useAppTheme';
@@ -37,15 +28,8 @@ export function SettingsScreen() {
     state => state.setNotificationsEnabled,
   );
 
-  const favoriteIds = useFavoritesStore(state => state.favoriteIds);
-  const clearFavorites = useFavoritesStore(state => state.clearFavorites);
-
-  const [cacheMessage, setCacheMessage] = useState<string | null>(null);
-
-  const handleClearQueryCache = () => {
-    queryClient.clear();
-    setCacheMessage('已清空，下次进入列表会重新请求。');
-  };
+  const connections = useConnections();
+  const resetMockData = useResetMockData();
 
   return (
     <Screen>
@@ -61,36 +45,13 @@ export function SettingsScreen() {
               const selected = option.value === themeMode;
 
               return (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
-                  key={option.value}
-                  onPress={() => setThemeMode(option.value)}
-                  style={[
-                    styles.themeOption,
-                    {
-                      backgroundColor: selected
-                        ? theme.colors.primary
-                        : theme.colors.card,
-                      borderColor: selected
-                        ? theme.colors.primary
-                        : theme.colors.border,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.themeLabel,
-                      {
-                        color: selected
-                          ? theme.colors.primaryContrast
-                          : theme.colors.text,
-                      },
-                    ]}
-                  >
-                    {option.label}
-                  </Text>
-                </Pressable>
+                <View key={option.value} style={styles.themeOptionWrap}>
+                  <AppButton
+                    label={option.label}
+                    onPress={() => setThemeMode(option.value)}
+                    variant={selected ? 'primary' : 'ghost'}
+                  />
+                </View>
               );
             })}
           </View>
@@ -118,40 +79,35 @@ export function SettingsScreen() {
           </View>
         </Section>
 
-        <Section title="收藏">
+        <Section title="连接">
           <View style={styles.row}>
             <View style={styles.rowText}>
               <Text style={[styles.rowTitle, { color: theme.colors.text }]}>
-                已收藏 {favoriteIds.length} 条
+                已连接 {connections.data?.length ?? 0} 人
               </Text>
               <Text style={[styles.rowHint, { color: theme.colors.textMuted }]}>
-                Zustand store + persist 中间件
+                双向「有感觉 / 想认识」后成立（对话下个版本开放）
               </Text>
             </View>
-            <AppButton
-              disabled={favoriteIds.length === 0}
-              icon="trash-outline"
-              label="清空"
-              onPress={clearFavorites}
-              variant="ghost"
-            />
           </View>
         </Section>
 
-        <Section title="缓存">
+        <Section title="演示数据（Mock）">
           <View style={styles.row}>
             <View style={styles.rowText}>
               <Text style={[styles.rowTitle, { color: theme.colors.text }]}>
-                Query 缓存
+                纯本地数据
               </Text>
               <Text style={[styles.rowHint, { color: theme.colors.textMuted }]}>
-                {cacheMessage ?? '由 TanStack Query 管理，清空后重新拉取'}
+                12 位玩家 · 1 个社区（跑步）· 3
+                条徽章规则；重置会清空你的反馈与连接
               </Text>
             </View>
             <AppButton
-              icon="trash-outline"
-              label="清空"
-              onPress={handleClearQueryCache}
+              disabled={resetMockData.isPending}
+              icon="refresh-outline"
+              label="重置"
+              onPress={() => resetMockData.mutate()}
               variant="danger"
             />
           </View>
@@ -207,17 +163,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 8,
   },
-  themeOption: {
+  themeOptionWrap: {
     flex: 1,
-    minHeight: 40,
-    borderRadius: 10,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  themeLabel: {
-    fontSize: 13,
-    fontWeight: '600',
   },
   row: {
     flexDirection: 'row',
