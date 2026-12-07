@@ -26,76 +26,35 @@ src/
   screens/                # Home（列表）/ Details（详情）/ Settings（设置）
   state/                  # Zustand stores：settings、favorites
   theme/                  # 色板、useAppTheme、Navigation 主题映射
+docs/                     # 项目文档（见下方「文档」）
 ```
 
-## 新增页面
+## 文档
 
-1. 在 `src/navigation/types.ts` 的 `RootStackParamList`（或 `TabParamList`）里声明参数类型。
-2. 新建 `src/screens/XxxScreen.tsx`，用 `RootStackScreenProps<'Xxx'>` 拿到带类型的 `route` / `navigation`。
-3. 在 `src/navigation/RootNavigator.tsx` 注册 `<Stack.Screen name="Xxx" ... />`，页面内调用
-   `navigation.navigate('Xxx', { ... })`。
+详细文档在 [`docs/`](docs/README.md)：
 
-## 新增数据请求
+| 文档 | 内容 |
+| --- | --- |
+| [docs/architecture.md](docs/architecture.md) | 分层架构、目录职责、一次请求的完整链路 |
+| [docs/navigation.md](docs/navigation.md) | 导航结构、新增页面/Tab、传参与类型、深链 |
+| [docs/state-management.md](docs/state-management.md) | Query 与 Zustand 的边界、缓存策略、乐观更新、持久化 |
+| [docs/ui.md](docs/ui.md) | 主题系统、公共组件、图标（含 `/static` 入口的原因） |
+| [docs/testing.md](docs/testing.md) | Jest 配置、AsyncStorage mock、测试写法与报错排查 |
+| [docs/native-setup.md](docs/native-setup.md) | 环境要求、原生改动、构建命令、常见报错 |
+| [docs/conventions.md](docs/conventions.md) | 命名、导入顺序、提交规范、Review 清单 |
 
-```ts
-export const todoKeys = {
-  all: ['todos'] as const,
-  list: () => [...todoKeys.all, 'list'] as const,
-};
-
-export function useTodos() {
-  return useQuery({
-    queryKey: todoKeys.list(),
-    queryFn: () => apiRequest<Todo[]>('/todos'),
-  });
-}
-```
-
-## 新增全局状态
-
-```ts
-export const useCounterStore = create<CounterState>()(
-  persist(
-    set => ({
-      count: 0,
-      increment: () => set(state => ({ count: state.count + 1 })),
-    }),
-    { name: 'feel/counter', storage: createJSONStorage(() => AsyncStorage) },
-  ),
-);
-```
-
-## 图标
-
-图标统一走 `src/components/Icon.tsx`，名字有 `IoniconsIconName` 类型约束（写错直接 TS 报错）：
-
-```tsx
-import { Icon } from '../components/Icon';
-
-<Icon name={focused ? 'newspaper' : 'newspaper-outline'} size={24} color="#2f6fed" />;
-```
-
-- 用的是 `@react-native-vector-icons/ionicons/static` 入口。v14 的默认入口是 **Expo 动态字体加载**，
-  纯 RN 工程里会抛 `Dynamic font loading not supported`，所以这里固定用 `/static`。
-- Android：`@react-native-vector-icons/ionicons` 自带的 gradle 任务（`copyFonts`）会在构建时把
-  `Ionicons.ttf` 拷进 AAR 的 assets，无需手工复制字体。
-- iOS：podspec 会把字体放进 bundle，但还需要在 `Info.plist` 的 `UIAppFonts` 里登记文件名
-  （本项目已加 `Ionicons.ttf`），然后执行 `bundle exec pod install`。
-- 再加一个图标集：`npm i @react-native-vector-icons/material-design-icons`，在 `Icon.tsx` 里
-  补一个包装组件；Android 自动生效，iOS 记得把 `MaterialDesignIcons.ttf` 加进 `UIAppFonts`。
-- 图标清单可以在 https://oblador.github.io/react-native-vector-icons/ 查，或看
-  `node_modules/@react-native-vector-icons/ionicons/glyphmaps/Ionicons.json`。
-
-## 校验
+## 常用命令
 
 ```sh
+npm start           # 启动 Metro
+npm run android     # 构建并运行 Android
+npm test            # Jest
 npm run typecheck   # tsc --noEmit
-npm run lint        # eslint .
-npm test            # jest（jest.setup.js 已 mock AsyncStorage）
+npm run lint        # ESLint（含 prettier 规则）
 ```
 
-`jest.config.js` 里的 `transformIgnorePatterns` 需要把以 ESM 发布的依赖（`@react-navigation`、`@tanstack`、`zustand`、`@react-native-async-storage`）加进白名单，否则 Jest 会报
-`Cannot use import statement outside a module`。
+> 新增了带原生代码的依赖（如 react-native-screens、async-storage、vector-icons）后必须重新构建原生包，
+> 仅 Metro reload 不够。细节见 [docs/native-setup.md](docs/native-setup.md)。
 
 # Getting Started
 
@@ -163,7 +122,7 @@ This is one way to run your app — you can also build it directly from Android 
 
 Now that you have successfully run the app, let's make changes!
 
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
+Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
 
 When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
 
