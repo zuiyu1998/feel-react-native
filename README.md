@@ -35,6 +35,7 @@ docs/                     # 项目文档（见下方「文档」）
 
 | 文档 | 内容 |
 | --- | --- |
+| [docs/product-vision.md](docs/product-vision.md) | 产品愿景：垂直社区、第一印象、六度空间，以及信息架构与路线图 |
 | [docs/architecture.md](docs/architecture.md) | 分层架构、目录职责、一次请求的完整链路 |
 | [docs/navigation.md](docs/navigation.md) | 导航结构、新增页面/Tab、传参与类型、深链 |
 | [docs/state-management.md](docs/state-management.md) | Query 与 Zustand 的边界、缓存策略、乐观更新、持久化 |

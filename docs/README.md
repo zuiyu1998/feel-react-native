@@ -6,6 +6,7 @@
 
 | 文档 | 适用场景 |
 | --- | --- |
+| [product-vision.md](product-vision.md) | 想了解产品愿景、第一印象 / 六度空间的设计、信息架构与路线图（动手前先读） |
 | [architecture.md](architecture.md) | 想了解整体分层、目录职责、一次请求的完整链路 |
 | [navigation.md](navigation.md) | 新增页面 / Tab、传参、类型、深链 |
 | [state-management.md](state-management.md) | 拿不准状态该放 Query 还是 Zustand、需要缓存/持久化/乐观更新 |
