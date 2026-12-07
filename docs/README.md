@@ -30,7 +30,7 @@
 
 | 文档 | 状态 | 适用场景 |
 | --- | --- | --- |
-| [product-vision.md](product-vision.md) | 进行中 | 产品愿景：垂直社区 + 活动徽章，影响力最大的 20 枚徽章即第一印象；信息架构与路线图（动手前先读） |
+| [product-vision.md](product-vision.md) | 进行中 | 产品愿景：垂直社区 + 活动徽章，影响力前 20 枚在用户详情页构成第一印象；信息架构与路线图（动手前先读） |
 | [architecture.md](architecture.md) | 已完成 | 整体分层、目录职责、一次请求的完整链路 |
 | [navigation.md](navigation.md) | 已完成 | 新增页面 / Tab、传参、类型、深链 |
 | [state-management.md](state-management.md) | 已完成 | 状态该放 Query 还是 Zustand、缓存 / 持久化 / 乐观更新 |
