@@ -43,6 +43,7 @@ docs/
 | --- | --- | --- |
 | [design/product-vision.md](design/product-vision.md) | 进行中 | 产品愿景：垂直社区 + 只有理性创作积累徽章（评论只做氛围），运营设定影响力，前 20 枚在详情页构成第一印象；信息架构与路线图（动手前先读） |
 | [design/user-system.md](design/user-system.md) | 进行中 | 用户系统：账号 / 玩家 / 社区身份、认证与会话、权限矩阵、生命周期与合规（整个 App 的地基） |
+| [design/badge-system.md](design/badge-system.md) | 进行中 | 徽章系统：多创建者、可扩展的维度与条件、徽章包、创建审核状态机与规则引擎边界 |
 
 ## 技术（docs/engineering/）
 

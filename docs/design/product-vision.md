@@ -17,6 +17,7 @@
 
 | 版本 | 日期 | 变更 |
 | --- | --- | --- |
+| v9 | 2026-12-07 | **徽章是可扩展的、由多个创建者共同维护**：新增 [badge-system.md](badge-system.md)，定义规则/维度/徽章包、多创建者职责与审核状态机 |
 | v8 | 2026-12-07 | **明确「用户系统是 App 的地基」**：账号 / 玩家 / 社区身份三层模型拆出独立设计文档 [user-system.md](user-system.md)，路线图前置「用户系统最小可用」 |
 | v7 | 2026-12-07 | **徽章只由理性表达（创作）积累**：情绪表达（评论）不产徽章，只作为社区氛围与活跃信息；徽章来源、运营规则、数据模型与指标全部收敛到创作 |
 | v6 | 2026-12-07 | 引入「表达」二分：情绪表达 = 评论，理性表达 = 创作，两类都沉淀徽章（**该结论已被 v7 取代**） |
@@ -167,6 +168,20 @@
 - **证据可展开**：能看到获得它的具体创作（脱敏后），这是「可验证」的来源。
 - **没有评论徽章、没有参与徽章**：徽章墙上的每一枚都对应一篇或一组创作。
 
+#### 5.2.1 多创建者与可扩展
+
+徽章不是一张固定表，而是一套**可扩展的规则体系**：
+
+- **多创建者**：一枚徽章由「发起者 owner + 共同创建者 co-author + 审核者 reviewer」共同维护，
+  徽章详情页展示创建者署名；三者职责分离，审核者不能是创建者本人。
+- **可扩展**：新增「维度 / 条件 / 徽章包」是配置行为，不改客户端、不发版。
+  核心维度（产量、系列、影响、质量、持续）之外，可注册自定义维度（如线下活动、代码贡献）。
+- **可治理**：规则有 draft → submitted → published 的审核状态机；创建者可建议影响力，
+  但最终值仍由运营审定（见 5.3）。
+- **可追溯**：已授予徽章绑定「规则 + 版本 + 证据」，规则升级不改写历史。
+
+规则引擎、多创建者职责、徽章包与审核流程的完整设计见 [badge-system.md](badge-system.md)。
+
 ### 5.3 影响力（由运营设定）
 
 **影响力 = 一枚创作徽章在「第一印象」里的分量，取值 0–100，由运营配置与更新，系统不做自动计算。**
@@ -175,8 +190,8 @@
 
 - 影响力挂在**徽章规则（BadgeRule）**上，同一规则授予的所有徽章共享该影响力。运营面对的是
   几十到几百条规则，而不是几百万条授予记录。
-- 运营在后台为每条规则设定影响力，**双人复核**后发布；每次变更写入变更日志
-  （谁、何时、从多少改到多少、原因）。
+- 规则的**创建者（owner / co-author）可以提交建议影响力**与理由，但最终值只由运营审定，
+  双人复核后发布，写入变更日志（谁、何时、从多少改到多少、原因）。
 - 发布后，相关玩家的印象在 **5 分钟内异步重排**（缓存失效 + 重算排序），不产生通知。
 - 支持回滚到上一版本；历史版本可查。
 
@@ -421,9 +436,13 @@ type BadgeRule = {
   id: string;
   name: string;
   communityId?: string;
-  dimension: 'volume' | 'series' | 'impact' | 'quality' | 'consistency';
+  packId?: string;              // 所属徽章包（可选）
+  dimension: string;            // 可扩展维度，核心：volume/series/impact/quality/consistency
   level: 1 | 2 | 3 | 4 | 5;
-  condition: string;            // 例如：创作被引用 ≥ 100
+  condition: string;            // 声明式条件，例如：count(creation, 30d) >= 3 AND citedBy >= 10
+  creators: { userId: string; role: 'owner' | 'co-author' | 'reviewer' }[];
+  version: number;              // 每次变更 +1
+  status: 'draft' | 'submitted' | 'published' | 'rejected' | 'deprecated';
   influence: number;            // 0..100，运营设定（唯一事实源）
   influenceUpdatedAt: string;
   influenceUpdatedBy: string;
@@ -590,8 +609,8 @@ score = 0.30 * 共同社区相似度
 | M0（当前） | 骨架：路由、Query/Zustand、主题、图标、API 层 | 已完成，见 [architecture.md](../engineering/architecture.md) |
 | M1 前置 | **用户系统最小可用**：账号注册/登录、玩家资料、社区成员、会话、注销（见 [user-system.md](user-system.md)） | 服务端 + `api/auth.ts`、`state/sessionStore.ts` |
 | M1 | 创作与徽章：创作采集、3 类创作规则、影响力配置（先配置文件）、列表摘要、详情页前 20、三档反馈 | `screens/Impressions*`、`screens/PersonDetail`、`api/badges.ts`、`api/creations.ts`、`state/impressionStore.ts` |
-| M2 | 社区与双向连接：加入社区、双向匹配、对话列表 | `screens/Communities*`、`api/communities.ts`、`api/connections.ts` |
-| M3 | 徽章墙与作品档案：维度筛选、证据展开、隐藏管理 | `screens/MyProfile*`、`api/badges.ts` 扩展 |
+| M2 | 社区与双向连接：加入社区、双向匹配、对话列表；**徽章规则多创建者与审核状态机**（见 [badge-system.md](badge-system.md)） | `screens/Communities*`、`api/communities.ts`、`api/connections.ts`、`api/badges.ts` 扩展 |
+| M3 | 徽章墙与作品档案：维度筛选、证据展开、隐藏管理；**徽章包安装/升级** | `screens/MyProfile*`、`api/badges.ts` 扩展、规则引擎 |
 | M4 | 运营后台与治理：影响力配置、双人复核、变更日志、举报/屏蔽 | 后台 + `screens/Privacy*` |
 
 M1 阶段还没有后台，影响力放在一份可评审的配置文件（`rules.influence`）里，接口与线上一致，
@@ -611,8 +630,10 @@ M1 阶段还没有后台，影响力放在一份可评审的配置文件（`rule
 6. 透明度：影响力数值与变更日志对玩家公开到什么程度？
 7. 治理：复核委员会由谁组成？如何防止长期系统性压低某个领域？
 8. 详情页 20 枚的密度与「滚动到印象区才能表态」对反馈率的影响？
-9. **用户系统**：登录方式（手机号必填？）、一人一号的判定、注销后创作与徽章是否匿名保留、
-   是否允许「一个社区一个人设」——细节见 [user-system.md](user-system.md) §13。
+9. **徽章生态**：普通玩家能否创建徽章？多创建者的责任如何划分？规则升级是否重算历史？
+   细节见 [badge-system.md](badge-system.md) §11。
+10. **用户系统**：登录方式（手机号必填？）、一人一号的判定、注销后创作与徽章是否匿名保留、
+    是否允许「一个社区一个人设」——细节见 [user-system.md](user-system.md) §13。
 
 ## 15. 术语
 
