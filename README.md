@@ -1,5 +1,102 @@
 This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
 
+## 技术栈
+
+| 关注点 | 选型 |
+| --- | --- |
+| 路由 | React Navigation 7（native-stack + bottom-tabs + react-native-screens） |
+| 服务端状态 | TanStack Query 5（缓存、重试、下拉刷新、AppState 回前台自动刷新） |
+| 客户端状态 | Zustand 5 + persist（AsyncStorage 持久化） |
+| 图标 | @react-native-vector-icons/ionicons 14（`/static` 入口，非 Expo 动态加载） |
+| 主题 | 浅色 / 深色 / 跟随系统，同时提供给 React Navigation 的 theme |
+
+## 目录结构
+
+```
+src/
+  api/
+    client.ts             # fetch 封装：baseURL、超时、ApiError
+    posts.ts              # query key 工厂 + usePosts / usePost
+    queryClient.ts        # 全局 QueryClient 默认配置
+    useQueryAppFocus.ts   # AppState → TanStack Query focusManager
+  components/             # Screen / AppButton / StateView / PostListItem / Icon
+  navigation/
+    types.ts              # RootStackParamList、TabParamList、全局类型增强
+    RootNavigator.tsx     # NavigationContainer + Stack + 底部 Tab
+  screens/                # Home（列表）/ Details（详情）/ Settings（设置）
+  state/                  # Zustand stores：settings、favorites
+  theme/                  # 色板、useAppTheme、Navigation 主题映射
+```
+
+## 新增页面
+
+1. 在 `src/navigation/types.ts` 的 `RootStackParamList`（或 `TabParamList`）里声明参数类型。
+2. 新建 `src/screens/XxxScreen.tsx`，用 `RootStackScreenProps<'Xxx'>` 拿到带类型的 `route` / `navigation`。
+3. 在 `src/navigation/RootNavigator.tsx` 注册 `<Stack.Screen name="Xxx" ... />`，页面内调用
+   `navigation.navigate('Xxx', { ... })`。
+
+## 新增数据请求
+
+```ts
+export const todoKeys = {
+  all: ['todos'] as const,
+  list: () => [...todoKeys.all, 'list'] as const,
+};
+
+export function useTodos() {
+  return useQuery({
+    queryKey: todoKeys.list(),
+    queryFn: () => apiRequest<Todo[]>('/todos'),
+  });
+}
+```
+
+## 新增全局状态
+
+```ts
+export const useCounterStore = create<CounterState>()(
+  persist(
+    set => ({
+      count: 0,
+      increment: () => set(state => ({ count: state.count + 1 })),
+    }),
+    { name: 'feel/counter', storage: createJSONStorage(() => AsyncStorage) },
+  ),
+);
+```
+
+## 图标
+
+图标统一走 `src/components/Icon.tsx`，名字有 `IoniconsIconName` 类型约束（写错直接 TS 报错）：
+
+```tsx
+import { Icon } from '../components/Icon';
+
+<Icon name={focused ? 'newspaper' : 'newspaper-outline'} size={24} color="#2f6fed" />;
+```
+
+- 用的是 `@react-native-vector-icons/ionicons/static` 入口。v14 的默认入口是 **Expo 动态字体加载**，
+  纯 RN 工程里会抛 `Dynamic font loading not supported`，所以这里固定用 `/static`。
+- Android：`@react-native-vector-icons/ionicons` 自带的 gradle 任务（`copyFonts`）会在构建时把
+  `Ionicons.ttf` 拷进 AAR 的 assets，无需手工复制字体。
+- iOS：podspec 会把字体放进 bundle，但还需要在 `Info.plist` 的 `UIAppFonts` 里登记文件名
+  （本项目已加 `Ionicons.ttf`），然后执行 `bundle exec pod install`。
+- 再加一个图标集：`npm i @react-native-vector-icons/material-design-icons`，在 `Icon.tsx` 里
+  补一个包装组件；Android 自动生效，iOS 记得把 `MaterialDesignIcons.ttf` 加进 `UIAppFonts`。
+- 图标清单可以在 https://oblador.github.io/react-native-vector-icons/ 查，或看
+  `node_modules/@react-native-vector-icons/ionicons/glyphmaps/Ionicons.json`。
+
+## 校验
+
+```sh
+npm run typecheck   # tsc --noEmit
+npm run lint        # eslint .
+npm test            # jest（jest.setup.js 已 mock AsyncStorage）
+```
+
+`jest.config.js` 里的 `transformIgnorePatterns` 需要把以 ESM 发布的依赖（`@react-navigation`、`@tanstack`、`zustand`、`@react-native-async-storage`）加进白名单，否则 Jest 会报
+`Cannot use import statement outside a module`。
+
 # Getting Started
 
 > **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
