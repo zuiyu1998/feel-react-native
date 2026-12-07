@@ -40,6 +40,7 @@ scripts/                  # 工具脚本（docs:check 文档状态校验等）
 | 文档 | 状态 | 内容 |
 | --- | --- | --- |
 | [docs/product-vision.md](docs/product-vision.md) | 进行中 | 产品愿景：垂直社区、只有理性创作积累徽章（评论只做氛围）、运营设定的影响力，前 20 枚在详情页展示为第一印象 |
+| [docs/user-system.md](docs/user-system.md) | 进行中 | 用户系统（App 地基）：账号 / 玩家 / 社区身份、认证会话、权限矩阵、生命周期与合规 |
 | [docs/architecture.md](docs/architecture.md) | 已完成 | 分层架构、目录职责、一次请求的完整链路 |
 | [docs/navigation.md](docs/navigation.md) | 已完成 | 导航结构、新增页面/Tab、传参与类型、深链 |
 | [docs/state-management.md](docs/state-management.md) | 已完成 | Query 与 Zustand 的边界、缓存策略、乐观更新、持久化 |

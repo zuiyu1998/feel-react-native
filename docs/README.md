@@ -31,6 +31,7 @@
 | 文档 | 状态 | 适用场景 |
 | --- | --- | --- |
 | [product-vision.md](product-vision.md) | 进行中 | 产品愿景：垂直社区 + 只有理性创作积累徽章（评论只做氛围），运营设定影响力，前 20 枚在详情页构成第一印象；信息架构与路线图（动手前先读） |
+| [user-system.md](user-system.md) | 进行中 | 用户系统：账号 / 玩家 / 社区身份、认证与会话、权限矩阵、生命周期与合规（整个 App 的地基） |
 | [architecture.md](architecture.md) | 已完成 | 整体分层、目录职责、一次请求的完整链路 |
 | [navigation.md](navigation.md) | 已完成 | 新增页面 / Tab、传参、类型、深链 |
 | [state-management.md](state-management.md) | 已完成 | 状态该放 Query 还是 Zustand、缓存 / 持久化 / 乐观更新 |
