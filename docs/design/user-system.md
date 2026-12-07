@@ -1,7 +1,7 @@
 # 用户系统设计文档
 
 > **状态：进行中** ｜ 最后更新：2026-12-07
-> 草案，含未验证假设与开放问题，**请勿作为实现依据**；状态规则见 [README.md](README.md#文档状态)。
+> 草案，含未验证假设与开放问题，**请勿作为实现依据**；状态规则见 [README.md](../README.md#文档状态)。
 
 | 项 | 内容 |
 | --- | --- |
@@ -9,7 +9,7 @@
 | 最后更新 | 2026-12-07 |
 | 读者 | 产品、设计、客户端工程、服务端、运营 |
 | 上游文档 | [product-vision.md](product-vision.md)（它定义了「作品即第一印象」的目标） |
-| 关联代码 | [src/api](../src/api)、[src/state](../src/state)、[src/navigation](../src/navigation) |
+| 关联代码 | [src/api](../../src/api)、[src/state](../../src/state)、[src/navigation](../../src/navigation) |
 
 > **用户系统是整个 App 的地基。** 没有 `userId`，徽章无处挂载、印象无法生成、社区成员关系无法成立、
 > 连接无从谈起、运营审计也无从追溯。这份文档定义账号、玩家、社区身份、权限与会话，

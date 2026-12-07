@@ -1,7 +1,7 @@
 # UI、主题与图标
 
 > **状态：已完成** ｜ 最后更新：2026-12-07
-> 已定稿，可作为实现与评审依据；状态规则见 [README.md](README.md#文档状态)。
+> 已定稿，可作为实现与评审依据；状态规则见 [README.md](../README.md#文档状态)。
 
 > 这份文档说明颜色怎么来、组件怎么复用、图标怎么加。
 
@@ -9,7 +9,7 @@
 
 ### 色板
 
-[src/theme/theme.ts](../src/theme/theme.ts) 导出两个常量对象：
+[src/theme/theme.ts](../../src/theme/theme.ts) 导出两个常量对象：
 
 ```ts
 export type ThemeColors = {
@@ -89,7 +89,7 @@ import { Icon } from '../components/Icon';
 Dynamic font loading not supported. Upgrade to latest expo and expo-font.
 ```
 
-所以 [src/components/Icon.tsx](../src/components/Icon.tsx) 固定从 `.../ionicons/static` 导入，
+所以 [src/components/Icon.tsx](../../src/components/Icon.tsx) 固定从 `.../ionicons/static` 导入，
 字体在构建期随原生工程带入。
 
 ### 原生侧

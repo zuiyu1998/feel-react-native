@@ -1,7 +1,7 @@
 # 状态管理
 
 > **状态：已完成** ｜ 最后更新：2026-12-07
-> 已定稿，可作为实现与评审依据；状态规则见 [README.md](README.md#文档状态)。
+> 已定稿，可作为实现与评审依据；状态规则见 [README.md](../README.md#文档状态)。
 
 > 这份文档说明什么数据该放 TanStack Query、什么该放 Zustand，以及两套方案的常用写法。
 
@@ -22,7 +22,7 @@
 
 ### 默认策略
 
-[src/api/queryClient.ts](../src/api/queryClient.ts)：
+[src/api/queryClient.ts](../../src/api/queryClient.ts)：
 
 | 配置 | 值 | 含义 |
 | --- | --- | --- |
@@ -103,7 +103,7 @@ export function useToggleTodo() {
 
 ### 前后台刷新
 
-React Native 没有浏览器 `window` 的 focus 事件，[src/api/useQueryAppFocus.ts](../src/api/useQueryAppFocus.ts) 在
+React Native 没有浏览器 `window` 的 focus 事件，[src/api/useQueryAppFocus.ts](../../src/api/useQueryAppFocus.ts) 在
 `App` 里把 `AppState` 映射到 `focusManager`：
 
 ```ts
@@ -118,7 +118,7 @@ AppState.addEventListener('change', status => {
 
 ### store 结构
 
-[src/state/favoritesStore.ts](../src/state/favoritesStore.ts) 是最小可抄模板：
+[src/state/favoritesStore.ts](../../src/state/favoritesStore.ts) 是最小可抄模板：
 
 ```ts
 export const useFavoritesStore = create<FavoritesState>()(

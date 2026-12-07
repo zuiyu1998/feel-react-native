@@ -1,7 +1,7 @@
 # 路由
 
 > **状态：已完成** ｜ 最后更新：2026-12-07
-> 已定稿，可作为实现与评审依据；状态规则见 [README.md](README.md#文档状态)。
+> 已定稿，可作为实现与评审依据；状态规则见 [README.md](../README.md#文档状态)。
 
 > 这份文档说明导航结构、怎么加页面、参数怎么传、类型为什么这样写。
 
@@ -17,8 +17,8 @@ NavigationContainer（theme 随深浅色切换）
     └── Details  params: { id: number; title: string }
 ```
 
-- 导航器装配：[src/navigation/RootNavigator.tsx](../src/navigation/RootNavigator.tsx)
-- 参数类型：[src/navigation/types.ts](../src/navigation/types.ts)
+- 导航器装配：[src/navigation/RootNavigator.tsx](../../src/navigation/RootNavigator.tsx)
+- 参数类型：[src/navigation/types.ts](../../src/navigation/types.ts)
 
 ## 参数类型
 

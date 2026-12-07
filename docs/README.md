@@ -3,7 +3,16 @@
 > **状态：已完成** ｜ 最后更新：2026-12-07
 > 本文件是索引，负责维护文档清单与状态；状态规则见下方「文档状态」。
 
-本项目文档集中放在 `docs/`，根目录的 [README](../README.md) 只保留快速开始与技术栈概览。
+项目文档按**设计与技术**两类分目录存放：
+
+```
+docs/
+  README.md          索引（本文件）
+  design/            设计与产品决策：做什么、为什么、给谁
+  engineering/       技术实现与规范：怎么做、怎么查错
+```
+
+> 根目录的 [README](../README.md) 只保留快速开始与技术栈概览。
 
 ## 文档状态
 
@@ -26,19 +35,28 @@
 
 校验：`npm run docs:check` 检查每份文档是否声明状态，以及本索引 / 根 README 的登记是否一致，不一致即失败。
 
-## 目录
+## 设计（docs/design/）
+
+回答「做什么、为什么、给谁」：产品愿景、用户系统等决策性内容。**这些文档定稿前不可作为实现依据。**
 
 | 文档 | 状态 | 适用场景 |
 | --- | --- | --- |
-| [product-vision.md](product-vision.md) | 进行中 | 产品愿景：垂直社区 + 只有理性创作积累徽章（评论只做氛围），运营设定影响力，前 20 枚在详情页构成第一印象；信息架构与路线图（动手前先读） |
-| [user-system.md](user-system.md) | 进行中 | 用户系统：账号 / 玩家 / 社区身份、认证与会话、权限矩阵、生命周期与合规（整个 App 的地基） |
-| [architecture.md](architecture.md) | 已完成 | 整体分层、目录职责、一次请求的完整链路 |
-| [navigation.md](navigation.md) | 已完成 | 新增页面 / Tab、传参、类型、深链 |
-| [state-management.md](state-management.md) | 已完成 | 状态该放 Query 还是 Zustand、缓存 / 持久化 / 乐观更新 |
-| [ui.md](ui.md) | 已完成 | 改主题、加图标、复用公共组件 |
-| [testing.md](testing.md) | 已完成 | 写单测、Jest 报错排查 |
-| [native-setup.md](native-setup.md) | 已完成 | 环境要求、原生改动、构建失败排查 |
-| [conventions.md](conventions.md) | 已完成 | 命名、导入顺序、提交规范、Code Review 清单 |
+| [design/product-vision.md](design/product-vision.md) | 进行中 | 产品愿景：垂直社区 + 只有理性创作积累徽章（评论只做氛围），运营设定影响力，前 20 枚在详情页构成第一印象；信息架构与路线图（动手前先读） |
+| [design/user-system.md](design/user-system.md) | 进行中 | 用户系统：账号 / 玩家 / 社区身份、认证与会话、权限矩阵、生命周期与合规（整个 App 的地基） |
+
+## 技术（docs/engineering/）
+
+回答「怎么做、怎么查错」：架构、路由、状态、UI、测试、原生与开发约定。**已完成的技术文档可作为实现依据。**
+
+| 文档 | 状态 | 适用场景 |
+| --- | --- | --- |
+| [engineering/architecture.md](engineering/architecture.md) | 已完成 | 整体分层、目录职责、一次请求的完整链路 |
+| [engineering/navigation.md](engineering/navigation.md) | 已完成 | 新增页面 / Tab、传参、类型、深链 |
+| [engineering/state-management.md](engineering/state-management.md) | 已完成 | 状态该放 Query 还是 Zustand、缓存 / 持久化 / 乐观更新 |
+| [engineering/ui.md](engineering/ui.md) | 已完成 | 改主题、加图标、复用公共组件 |
+| [engineering/testing.md](engineering/testing.md) | 已完成 | 写单测、Jest 报错排查 |
+| [engineering/native-setup.md](engineering/native-setup.md) | 已完成 | 环境要求、原生改动、构建失败排查 |
+| [engineering/conventions.md](engineering/conventions.md) | 已完成 | 命名、导入顺序、提交规范、Code Review 清单 |
 
 ## 已废除
 
@@ -46,8 +64,10 @@
 
 ## 约定
 
+- **分类**：设计文档写「为什么、给谁、做成什么样」；技术文档写「怎么实现、怎么验证、怎么排错」。
+  拿不准时看读者：产品/设计/运营为主要读者的放 `design/`，工程为主要读者的放 `engineering/`。
 - 正文用中文，代码、命令、报错信息保持原样（方便搜索）。
 - 每份文档开头必须有状态块与最后更新日期，否则 `docs:check` 失败。
 - 每份文档开头一句话说明「这份文档解决什么问题」。
-- 新增文档后，在「目录」表格里补一行，并在根 README 的「文档」表格里补一行（状态要一致）。
+- 新增文档后，在对应分类的表格里补一行，并在根 README 的「文档」表格里补一行（状态要一致）。
 - 文档描述的是**当前代码的真实行为**；代码变了就同步改文档，不要留着过期示例。

@@ -1,14 +1,14 @@
 # Feel 产品设计文档：愿景与体验设计
 
 > **状态：进行中** ｜ 最后更新：2026-12-07
-> 草案，含未验证假设与开放问题，**请勿作为实现依据**；状态规则见 [README.md](README.md#文档状态)。
+> 草案，含未验证假设与开放问题，**请勿作为实现依据**；状态规则见 [README.md](../README.md#文档状态)。
 
 | 项 | 内容 |
 | --- | --- |
 | 状态 | 进行中 · 草案 v7（未定稿） |
 | 最后更新 | 2026-12-07 |
 | 读者 | 产品、设计、客户端工程、运营 |
-| 关联代码 | [src/navigation](../src/navigation)、[src/state](../src/state)、[src/api](../src/api) |
+| 关联代码 | [src/navigation](../../src/navigation)、[src/state](../../src/state)、[src/api](../../src/api) |
 
 > 这份文档回答三个问题：Feel 想解决什么问题、核心体验长什么样、这些设计如何落到工程上。
 > 文中的「假设」标注表示尚未验证的判断，实现前需要先做小范围验证。
@@ -587,7 +587,7 @@ score = 0.30 * 共同社区相似度
 
 | 阶段 | 内容 | 代码落点 |
 | --- | --- | --- |
-| M0（当前） | 骨架：路由、Query/Zustand、主题、图标、API 层 | 已完成，见 [architecture.md](architecture.md) |
+| M0（当前） | 骨架：路由、Query/Zustand、主题、图标、API 层 | 已完成，见 [architecture.md](../engineering/architecture.md) |
 | M1 前置 | **用户系统最小可用**：账号注册/登录、玩家资料、社区成员、会话、注销（见 [user-system.md](user-system.md)） | 服务端 + `api/auth.ts`、`state/sessionStore.ts` |
 | M1 | 创作与徽章：创作采集、3 类创作规则、影响力配置（先配置文件）、列表摘要、详情页前 20、三档反馈 | `screens/Impressions*`、`screens/PersonDetail`、`api/badges.ts`、`api/creations.ts`、`state/impressionStore.ts` |
 | M2 | 社区与双向连接：加入社区、双向匹配、对话列表 | `screens/Communities*`、`api/communities.ts`、`api/connections.ts` |
@@ -598,7 +598,7 @@ M1 阶段还没有后台，影响力放在一份可评审的配置文件（`rule
 后续切到后台时前端无需改动。**运营后台是 M4 的硬依赖，M1–M3 期间由运营改配置文件并走代码评审。**
 
 每个阶段都遵循既有约定：服务端数据走 TanStack Query，本地状态走 Zustand，主题与图标复用现有组件
-（见 [state-management.md](state-management.md) 与 [ui.md](ui.md)）。
+（见 [state-management.md](../engineering/state-management.md) 与 [ui.md](../engineering/ui.md)）。
 
 ## 14. 开放问题
 

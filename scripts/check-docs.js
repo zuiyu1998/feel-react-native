@@ -1,24 +1,45 @@
 #!/usr/bin/env node
 /**
- * 文档状态校验。
+ * 文档状态与链接校验。
  *
  * 规则（见 docs/README.md#文档状态）：
- * 1. docs/ 下每份 .md 必须在开头 12 行内声明「状态：已完成|进行中|已废除」；
+ * 1. docs/ 下（含 design/、engineering/ 等子目录）每份 .md 必须在开头 12 行内声明
+ *    「状态：已完成|进行中|已废除」；
  * 2. docs/README.md 的目录表格与根 README 的文档表格必须登记同一批文档，且状态与文档自身一致；
- * 3. 表格里登记的文件必须真实存在。
+ * 3. 文档内的相对链接必须指向真实存在的文件。
  *
  * 用法：npm run docs:check
  */
-const { existsSync, readdirSync, readFileSync } = require('node:fs');
-const { dirname, join } = require('node:path');
+const { existsSync, readdirSync, readFileSync, statSync } = require('node:fs');
+const { dirname, join, relative } = require('node:path');
 
 const root = join(__dirname, '..');
 const docsDir = join(root, 'docs');
+const INDEX_FILE = 'README.md';
 const STATUSES = ['已完成', '进行中', '已废除'];
 const STATUS_PATTERN = /状态[：:]\s*(已完成|进行中|已废除)/;
 
 const errors = [];
 const read = file => readFileSync(file, 'utf8');
+const rel = file => relative(root, file).replace(/\\/g, '/');
+
+/** 递归收集目录下的 .md，返回相对 base 的 posix 路径。 */
+function collectMd(dir, base = dir) {
+  const result = [];
+
+  for (const entry of readdirSync(dir)) {
+    const full = join(dir, entry);
+    if (statSync(full).isDirectory()) {
+      result.push(...collectMd(full, base));
+      continue;
+    }
+    if (entry.endsWith('.md')) {
+      result.push(relative(base, full).replace(/\\/g, '/'));
+    }
+  }
+
+  return result;
+}
 
 /** 读取文档开头声明的状态，未声明返回 null。 */
 function readStatus(file) {
@@ -82,10 +103,34 @@ function checkTable(label, tableFile, prefix) {
   }
 }
 
-const docFiles = readdirSync(docsDir)
-  .filter(name => name.endsWith('.md') && name !== 'README.md')
-  .sort();
+/** 校验所有文档内的相对链接（含根 README）是否指向真实文件。 */
+function checkLinks() {
+  const files = [
+    join(root, 'README.md'),
+    ...collectMd(docsDir).map(file => join(docsDir, file)),
+  ];
 
+  for (const file of files) {
+    const content = read(file);
+    const baseDir = dirname(file);
+
+    for (const match of content.matchAll(/\]\(([^)\s]+)\)/g)) {
+      const target = match[1];
+      if (/^(https?:|mailto:|#)/.test(target)) {
+        continue;
+      }
+      const rawPath = target.split('#')[0];
+      if (!rawPath) {
+        continue;
+      }
+      if (!existsSync(join(baseDir, rawPath))) {
+        errors.push(`${rel(file)} 的链接指向不存在的文件：${target}`);
+      }
+    }
+  }
+}
+
+const docFiles = collectMd(docsDir).filter(file => file !== INDEX_FILE);
 const counts = Object.fromEntries(STATUSES.map(status => [status, 0]));
 
 for (const file of docFiles) {
@@ -99,16 +144,17 @@ for (const file of docFiles) {
   counts[status] += 1;
 }
 
-const indexStatus = readStatus(join(docsDir, 'README.md'));
+const indexStatus = readStatus(join(docsDir, INDEX_FILE));
 if (!indexStatus) {
-  errors.push('docs/README.md 缺少状态声明');
+  errors.push(`docs/${INDEX_FILE} 缺少状态声明`);
 }
 
-checkTable('docs/README.md 目录', join(docsDir, 'README.md'), '');
+checkTable(`docs/${INDEX_FILE} 目录`, join(docsDir, INDEX_FILE), '');
 checkTable('根 README 文档表格', join(root, 'README.md'), 'docs/');
+checkLinks();
 
 if (errors.length > 0) {
-  console.error(`✗ 文档状态校验失败（${errors.length} 处问题）：\n`);
+  console.error(`✗ 文档校验失败（${errors.length} 处问题）：\n`);
   for (const error of errors) {
     console.error(`  - ${error}`);
   }
@@ -116,10 +162,6 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
-const summary = STATUSES.map(status => `${status} ${counts[status]}`).join(
-  '，',
-);
-console.log(
-  `✓ 文档状态校验通过：共 ${docFiles.length} 份文档，${summary}；索引状态：${indexStatus}`,
-);
-console.log('  只有「已完成」的文档可作为实现与评审依据。');
+const summary = STATUSES.map(status => `${status} ${counts[status]}`).join('，');
+console.log(`✓ 文档校验通过：共 ${docFiles.length} 份文档，${summary}；索引状态：${indexStatus}`);
+console.log('  状态、索引登记与文档内链接均一致；只有「已完成」的文档可作为实现依据。');

@@ -29,25 +29,26 @@ src/
   screens/                # Home（列表）/ Details（详情）/ Settings（设置）
   state/                  # Zustand stores：settings、favorites
   theme/                  # 色板、useAppTheme、Navigation 主题映射
-docs/                     # 项目文档（见下方「文档」）
+docs/                     # 项目文档：design/（设计）+ engineering/（技术）
 scripts/                  # 工具脚本（docs:check 文档状态校验等）
 ```
 
 ## 文档
 
-详细文档在 [`docs/`](docs/README.md)，**只有「已完成」的文档可以使用**（🚧 进行中 / ⛔ 已废除 仅供参考）：
+详细文档在 [`docs/`](docs/README.md)，分为**设计**与**技术**两类；
+**只有「已完成」的文档可以使用**（🚧 进行中 / ⛔ 已废除 仅供参考）：
 
 | 文档 | 状态 | 内容 |
 | --- | --- | --- |
-| [docs/product-vision.md](docs/product-vision.md) | 进行中 | 产品愿景：垂直社区、只有理性创作积累徽章（评论只做氛围）、运营设定的影响力，前 20 枚在详情页展示为第一印象 |
-| [docs/user-system.md](docs/user-system.md) | 进行中 | 用户系统（App 地基）：账号 / 玩家 / 社区身份、认证会话、权限矩阵、生命周期与合规 |
-| [docs/architecture.md](docs/architecture.md) | 已完成 | 分层架构、目录职责、一次请求的完整链路 |
-| [docs/navigation.md](docs/navigation.md) | 已完成 | 导航结构、新增页面/Tab、传参与类型、深链 |
-| [docs/state-management.md](docs/state-management.md) | 已完成 | Query 与 Zustand 的边界、缓存策略、乐观更新、持久化 |
-| [docs/ui.md](docs/ui.md) | 已完成 | 主题系统、公共组件、图标（含 `/static` 入口的原因） |
-| [docs/testing.md](docs/testing.md) | 已完成 | Jest 配置、AsyncStorage mock、测试写法与报错排查 |
-| [docs/native-setup.md](docs/native-setup.md) | 已完成 | 环境要求、原生改动、构建命令、常见报错 |
-| [docs/conventions.md](docs/conventions.md) | 已完成 | 命名、导入顺序、提交规范、Review 清单 |
+| [docs/design/product-vision.md](docs/design/product-vision.md) | 进行中 | 产品愿景：垂直社区、只有理性创作积累徽章（评论只做氛围）、运营设定的影响力，前 20 枚在详情页展示为第一印象 |
+| [docs/design/user-system.md](docs/design/user-system.md) | 进行中 | 用户系统（App 地基）：账号 / 玩家 / 社区身份、认证会话、权限矩阵、生命周期与合规 |
+| [docs/engineering/architecture.md](docs/engineering/architecture.md) | 已完成 | 分层架构、目录职责、一次请求的完整链路 |
+| [docs/engineering/navigation.md](docs/engineering/navigation.md) | 已完成 | 导航结构、新增页面/Tab、传参与类型、深链 |
+| [docs/engineering/state-management.md](docs/engineering/state-management.md) | 已完成 | Query 与 Zustand 的边界、缓存策略、乐观更新、持久化 |
+| [docs/engineering/ui.md](docs/engineering/ui.md) | 已完成 | 主题系统、公共组件、图标（含 `/static` 入口的原因） |
+| [docs/engineering/testing.md](docs/engineering/testing.md) | 已完成 | Jest 配置、AsyncStorage mock、测试写法与报错排查 |
+| [docs/engineering/native-setup.md](docs/engineering/native-setup.md) | 已完成 | 环境要求、原生改动、构建命令、常见报错 |
+| [docs/engineering/conventions.md](docs/engineering/conventions.md) | 已完成 | 命名、导入顺序、提交规范、Review 清单 |
 
 ## 常用命令
 
@@ -61,7 +62,7 @@ npm run docs:check  # 校验每份文档的状态声明与索引是否一致
 ```
 
 > 新增了带原生代码的依赖（如 react-native-screens、async-storage、vector-icons）后必须重新构建原生包，
-> 仅 Metro reload 不够。细节见 [docs/native-setup.md](docs/native-setup.md)。
+> 仅 Metro reload 不够。细节见 [docs/engineering/native-setup.md](docs/engineering/native-setup.md)。
 
 # Getting Started
 

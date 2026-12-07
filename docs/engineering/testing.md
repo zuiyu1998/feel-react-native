@@ -1,7 +1,7 @@
 # 测试
 
 > **状态：已完成** ｜ 最后更新：2026-12-07
-> 已定稿，可作为实现与评审依据；状态规则见 [README.md](README.md#文档状态)。
+> 已定稿，可作为实现与评审依据；状态规则见 [README.md](../README.md#文档状态)。
 
 > 这份文档说明 Jest 怎么配置、为什么这么配置、怎么写新测试。
 
@@ -18,7 +18,7 @@ npm run typecheck        # tsc --noEmit
 
 ## 配置
 
-[jest.config.js](../jest.config.js)：
+[jest.config.js](../../jest.config.js)：
 
 ```js
 module.exports = {
@@ -43,7 +43,7 @@ module.exports = {
 
 ## AsyncStorage 的内存 mock
 
-[jest.setup.js](../jest.setup.js) 用 `Map` 实现了 `getItem/setItem/removeItem/clear/getAllKeys/multi*`：
+[jest.setup.js](../../jest.setup.js) 用 `Map` 实现了 `getItem/setItem/removeItem/clear/getAllKeys/multi*`：
 
 ```js
 jest.mock('@react-native-async-storage/async-storage', () => {
@@ -63,7 +63,7 @@ jest.mock('@react-native-async-storage/async-storage', () => {
 
 ### store 单测（推荐主力）
 
-[__tests__/state.test.ts](../__tests__/state.test.ts) 直接操作 store，不渲染组件：
+[__tests__/state.test.ts](../../__tests__/state.test.ts) 直接操作 store，不渲染组件：
 
 ```ts
 beforeEach(() => {
@@ -81,7 +81,7 @@ Zustand 的 store 是模块级单例，**不重置会互相污染**。
 
 ### 渲染冒烟测试
 
-[__tests__/App.test.tsx](../__tests__/App.test.tsx) 用 `react-test-renderer` 渲染整个 `App`，
+[__tests__/App.test.tsx](../../__tests__/App.test.tsx) 用 `react-test-renderer` 渲染整个 `App`，
 同时覆盖了 Provider 装配、导航器、图标组件的导入链路：
 
 ```tsx
