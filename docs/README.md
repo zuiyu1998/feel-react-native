@@ -45,7 +45,8 @@ docs/
 | [design/user-system.md](design/user-system.md) | 已完成 | 用户系统：账号 / 玩家 / 社区身份、认证与会话、权限矩阵、生命周期与合规（整个 App 的地基） |
 | [design/badge-system.md](design/badge-system.md) | 已完成 | 徽章系统：数据达标派发、多创建者、可扩展维度与条件、徽章包、审核状态机与规则引擎边界 |
 | [design/article-system.md](design/article-system.md) | 已完成 | 文章创作系统：草稿与发布、版本与系列、站内引用与统计数据、审核与 AI 标注（发布不产徽章） |
-| [design/open-questions.md](design/open-questions.md) | 已完成 | 待确立问题清单：P0 阻塞实现的 8 项 + P1/P2，含选项、建议与已定结论（评审会用） |
+| [design/open-questions.md](design/open-questions.md) | 已完成 | 决策记录：27 条已定结论（P0/P1/P2）+ 5 条待验证假设 + 决策机制 |
+| [design/mvp-scope.md](design/mvp-scope.md) | 进行中 | MVP 范围与实施评估：能否开工、4 块施工图缺口、砍掉的模块、里程碑与验收指标 |
 
 ## 技术（docs/engineering/）
 
