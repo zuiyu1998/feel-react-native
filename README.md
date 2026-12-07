@@ -1,5 +1,8 @@
 This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
 
+> **状态：已完成** ｜ 最后更新：2026-12-07
+> 只有「已完成」状态的文档可以使用；状态规则见 [docs/README.md](docs/README.md#文档状态)。
+
 ## 技术栈
 
 | 关注点 | 选型 |
@@ -27,22 +30,23 @@ src/
   state/                  # Zustand stores：settings、favorites
   theme/                  # 色板、useAppTheme、Navigation 主题映射
 docs/                     # 项目文档（见下方「文档」）
+scripts/                  # 工具脚本（docs:check 文档状态校验等）
 ```
 
 ## 文档
 
-详细文档在 [`docs/`](docs/README.md)：
+详细文档在 [`docs/`](docs/README.md)，**只有「已完成」的文档可以使用**（🚧 进行中 / ⛔ 已废除 仅供参考）：
 
-| 文档 | 内容 |
-| --- | --- |
-| [docs/product-vision.md](docs/product-vision.md) | 产品愿景：垂直社区、第一印象、六度空间，以及信息架构与路线图 |
-| [docs/architecture.md](docs/architecture.md) | 分层架构、目录职责、一次请求的完整链路 |
-| [docs/navigation.md](docs/navigation.md) | 导航结构、新增页面/Tab、传参与类型、深链 |
-| [docs/state-management.md](docs/state-management.md) | Query 与 Zustand 的边界、缓存策略、乐观更新、持久化 |
-| [docs/ui.md](docs/ui.md) | 主题系统、公共组件、图标（含 `/static` 入口的原因） |
-| [docs/testing.md](docs/testing.md) | Jest 配置、AsyncStorage mock、测试写法与报错排查 |
-| [docs/native-setup.md](docs/native-setup.md) | 环境要求、原生改动、构建命令、常见报错 |
-| [docs/conventions.md](docs/conventions.md) | 命名、导入顺序、提交规范、Review 清单 |
+| 文档 | 状态 | 内容 |
+| --- | --- | --- |
+| [docs/product-vision.md](docs/product-vision.md) | 进行中 | 产品愿景：垂直社区、第一印象、六度空间，以及信息架构与路线图 |
+| [docs/architecture.md](docs/architecture.md) | 已完成 | 分层架构、目录职责、一次请求的完整链路 |
+| [docs/navigation.md](docs/navigation.md) | 已完成 | 导航结构、新增页面/Tab、传参与类型、深链 |
+| [docs/state-management.md](docs/state-management.md) | 已完成 | Query 与 Zustand 的边界、缓存策略、乐观更新、持久化 |
+| [docs/ui.md](docs/ui.md) | 已完成 | 主题系统、公共组件、图标（含 `/static` 入口的原因） |
+| [docs/testing.md](docs/testing.md) | 已完成 | Jest 配置、AsyncStorage mock、测试写法与报错排查 |
+| [docs/native-setup.md](docs/native-setup.md) | 已完成 | 环境要求、原生改动、构建命令、常见报错 |
+| [docs/conventions.md](docs/conventions.md) | 已完成 | 命名、导入顺序、提交规范、Review 清单 |
 
 ## 常用命令
 
@@ -52,6 +56,7 @@ npm run android     # 构建并运行 Android
 npm test            # Jest
 npm run typecheck   # tsc --noEmit
 npm run lint        # ESLint（含 prettier 规则）
+npm run docs:check  # 校验每份文档的状态声明与索引是否一致
 ```
 
 > 新增了带原生代码的依赖（如 react-native-screens、async-storage、vector-icons）后必须重新构建原生包，
