@@ -9,7 +9,7 @@
 | 最后更新 | 2026-12-07 |
 | 读者 | 产品、服务端、客户端工程、运营、社区管理员 |
 | 上游文档 | [product-vision.md](product-vision.md)（定义了「只有理性创作积累徽章」） |
-| 关联文档 | [user-system.md](user-system.md)（创建者身份与权限） |
+| 关联文档 | [user-system.md](user-system.md)（创建者身份与权限）、[article-system.md](article-system.md)（文章是授予徽章的证据来源） |
 
 > 徽章不是一张固定的表，而是一套**可扩展的规则体系**：徽章定义由多个创建者共同维护，
 > 新维度、新规则、新徽章包可以通过配置扩展，不需要改代码、不需要发版。

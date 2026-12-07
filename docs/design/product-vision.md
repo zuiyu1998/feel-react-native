@@ -17,6 +17,7 @@
 
 | 版本 | 日期 | 变更 |
 | --- | --- | --- |
+| v10 | 2026-12-07 | **新增文章创作系统**：理性表达的载体落成「文章」，新增 [article-system.md](article-system.md)（草稿/发布/版本/系列/引用/审核），路线图增加「M1 前置② 文章创作最小闭环」 |
 | v9 | 2026-12-07 | **徽章是可扩展的、由多个创建者共同维护**：新增 [badge-system.md](badge-system.md)，定义规则/维度/徽章包、多创建者职责与审核状态机 |
 | v8 | 2026-12-07 | **明确「用户系统是 App 的地基」**：账号 / 玩家 / 社区身份三层模型拆出独立设计文档 [user-system.md](user-system.md)，路线图前置「用户系统最小可用」 |
 | v7 | 2026-12-07 | **徽章只由理性表达（创作）积累**：情绪表达（评论）不产徽章，只作为社区氛围与活跃信息；徽章来源、运营规则、数据模型与指标全部收敛到创作 |
@@ -138,6 +139,8 @@
   （假设：以「是否可被独立消费、可被引用」作为判据）。
 - **评论不产徽章**：评论计入社区活跃与互动数据，但永远不进入徽章墙与第一印象。
 - **每条表达都有归属社区**，跨社区的表达只计入所属社区。
+- **创作 = 文章**：理性表达在 Feel 里落成一篇文章（含短笔记），草稿、发布、版本、系列与引用规则见
+  [article-system.md](article-system.md)。
 - 打卡、评审、背书等参与行为**同样不产徽章**：它们影响活跃度与推荐，但不是「作品」。
 
 ### 5.2 徽章（Badge）
@@ -165,7 +168,8 @@
 - **不可购买、不可交易、不可赠送**，只能由创作触发。
 - **等级 Lv1–Lv5**，同一规则在同一社区每人只授予一次（可升级，保留历史）。
 - **稀有度公开**（如「全社区 4% 的人拥有」），用于展示与同分排序，**不参与影响力计算**。
-- **证据可展开**：能看到获得它的具体创作（脱敏后），这是「可验证」的来源。
+- **证据可展开**：能看到获得它的具体创作（脱敏后），即「文章 id + 版本 + 引用记录」
+  （见 [article-system.md](article-system.md) §6），这是「可验证」的来源。
 - **没有评论徽章、没有参与徽章**：徽章墙上的每一枚都对应一篇或一组创作。
 
 #### 5.2.1 多创建者与可扩展
@@ -371,7 +375,13 @@ impression = badges.filter(hidden = false)
 ## 8. 信息架构
 
 ```
-Tab: 印象（Impressions）│ 社区（Communities）│ 我的（Profile）
+Tab: 印象（Impressions）│ 社区（Communities）│ 我的（Profile）    ＋ 全局「写文章」入口
+
+Creation（Stack，从任意 Tab 进入）
+  ├── Editor                 块级编辑器 + 草稿 + 发布检查
+  ├── ArticleDetail          正文 + 引用 + 统计 + 评论入口
+  ├── DraftBox               草稿箱
+  └── SeriesDetail           系列连载
 
 Impressions（Stack）
   ├── ImpressionFeed         今日 9 张摘要（前 3 枚）
@@ -405,6 +415,7 @@ Profile（Stack）
 | `DetailsScreen` | `PersonDetail` | 参数 `{id, title}` 改为 `{userId}`；承载前 20 + 辅助信息 + 反馈条 |
 | — | `BadgeDetail` | 新增栈页面 `{badgeId}` |
 | — | `CommunityScreen` | 新增一个 Tab，`TabParamList` 扩为 3 项 |
+| — | `Editor` / `ArticleDetail` / `DraftBox` | 文章创作最小闭环（草稿 → 发布 → 详情），见 [article-system.md](article-system.md) §10 |
 | `SettingsScreen` | 保留，新增隐私页 | 主题/通知开关已就绪 |
 | `favoritesStore` | `impressionsStore` | 本地状态：今日已跳过/已反馈的玩家 + 隐藏的徽章 id |
 | `posts.ts` | `impressions.ts` / `creations.ts` / `badges.ts` / `communities.ts` | query key 工厂按业务域拆分；评论只进活跃统计，不单独建徽章域 |
@@ -412,8 +423,10 @@ Profile（Stack）
 ## 9. 数据模型草案
 
 > `User` / `Account` / `CommunityMembership` / `Session` 的完整定义见
-> [user-system.md §10](user-system.md#10-数据模型草案)。本节只保留与第一印象直接相关的对象，
-> 且一律以 `userId` 归属。
+> [user-system.md §10](user-system.md#10-数据模型草案)；
+> `Article` / `ArticleVersion` / `Citation` 的完整定义见
+> [article-system.md §8](article-system.md#8-数据模型草案)。
+> 本节只保留与第一印象直接相关的对象，且一律以 `userId` 归属。
 
 ```ts
 type ExpressionType = 'emotion' | 'reason';   // 情绪表达（评论） / 理性表达（创作）
@@ -608,6 +621,7 @@ score = 0.30 * 共同社区相似度
 | --- | --- | --- |
 | M0（当前） | 骨架：路由、Query/Zustand、主题、图标、API 层 | 已完成，见 [architecture.md](../engineering/architecture.md) |
 | M1 前置 | **用户系统最小可用**：账号注册/登录、玩家资料、社区成员、会话、注销（见 [user-system.md](user-system.md)） | 服务端 + `api/auth.ts`、`state/sessionStore.ts` |
+| M1 前置② | **文章创作最小闭环**：块级编辑器、草稿、发布、详情、系列（见 [article-system.md](article-system.md)） | `screens/Editor`、`screens/ArticleDetail`、`api/articles.ts`、`state/draftStore.ts` |
 | M1 | 创作与徽章：创作采集、3 类创作规则、影响力配置（先配置文件）、列表摘要、详情页前 20、三档反馈 | `screens/Impressions*`、`screens/PersonDetail`、`api/badges.ts`、`api/creations.ts`、`state/impressionStore.ts` |
 | M2 | 社区与双向连接：加入社区、双向匹配、对话列表；**徽章规则多创建者与审核状态机**（见 [badge-system.md](badge-system.md)） | `screens/Communities*`、`api/communities.ts`、`api/connections.ts`、`api/badges.ts` 扩展 |
 | M3 | 徽章墙与作品档案：维度筛选、证据展开、隐藏管理；**徽章包安装/升级** | `screens/MyProfile*`、`api/badges.ts` 扩展、规则引擎 |
@@ -632,7 +646,9 @@ M1 阶段还没有后台，影响力放在一份可评审的配置文件（`rule
 8. 详情页 20 枚的密度与「滚动到印象区才能表态」对反馈率的影响？
 9. **徽章生态**：普通玩家能否创建徽章？多创建者的责任如何划分？规则升级是否重算历史？
    细节见 [badge-system.md](badge-system.md) §11。
-10. **用户系统**：登录方式（手机号必填？）、一人一号的判定、注销后创作与徽章是否匿名保留、
+10. **文章创作**：编辑后是否重算徽章、删除是否撤销、AI 内容策略、一稿多投、站外链接——
+    细节见 [article-system.md](article-system.md) §13。
+11. **用户系统**：登录方式（手机号必填？）、一人一号的判定、注销后创作与徽章是否匿名保留、
     是否允许「一个社区一个人设」——细节见 [user-system.md](user-system.md) §13。
 
 ## 15. 术语
