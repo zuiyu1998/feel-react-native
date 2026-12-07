@@ -41,10 +41,10 @@ docs/
 
 | 文档 | 状态 | 适用场景 |
 | --- | --- | --- |
-| [design/product-vision.md](design/product-vision.md) | 进行中 | 产品愿景：垂直社区 + 只有理性创作积累徽章（评论只做氛围），运营设定影响力，前 20 枚在详情页构成第一印象；信息架构与路线图（动手前先读） |
+| [design/product-vision.md](design/product-vision.md) | 进行中 | 产品愿景：垂直社区、文章数据（阅读/收藏/引用）达标后派发徽章、运营设定影响力，前 20 枚在详情页构成第一印象；信息架构与路线图（动手前先读） |
 | [design/user-system.md](design/user-system.md) | 进行中 | 用户系统：账号 / 玩家 / 社区身份、认证与会话、权限矩阵、生命周期与合规（整个 App 的地基） |
-| [design/badge-system.md](design/badge-system.md) | 进行中 | 徽章系统：多创建者、可扩展的维度与条件、徽章包、创建审核状态机与规则引擎边界 |
-| [design/article-system.md](design/article-system.md) | 进行中 | 文章创作系统：草稿与发布、版本与系列、站内引用与证据、审核与 AI 标注（徽章的唯一证据来源） |
+| [design/badge-system.md](design/badge-system.md) | 进行中 | 徽章系统：数据达标派发、多创建者、可扩展维度与条件、徽章包、审核状态机与规则引擎边界 |
+| [design/article-system.md](design/article-system.md) | 进行中 | 文章创作系统：草稿与发布、版本与系列、站内引用与统计数据、审核与 AI 标注（发布不产徽章） |
 
 ## 技术（docs/engineering/）
 
