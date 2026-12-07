@@ -39,7 +39,7 @@ scripts/                  # 工具脚本（docs:check 文档状态校验等）
 
 | 文档 | 状态 | 内容 |
 | --- | --- | --- |
-| [docs/product-vision.md](docs/product-vision.md) | 进行中 | 产品愿景：垂直社区、由活动生成的徽章式第一印象，以及信息架构与路线图 |
+| [docs/product-vision.md](docs/product-vision.md) | 进行中 | 产品愿景：垂直社区、活动生成的徽章、影响力前 20 构成第一印象，以及信息架构与路线图 |
 | [docs/architecture.md](docs/architecture.md) | 已完成 | 分层架构、目录职责、一次请求的完整链路 |
 | [docs/navigation.md](docs/navigation.md) | 已完成 | 导航结构、新增页面/Tab、传参与类型、深链 |
 | [docs/state-management.md](docs/state-management.md) | 已完成 | Query 与 Zustand 的边界、缓存策略、乐观更新、持久化 |
