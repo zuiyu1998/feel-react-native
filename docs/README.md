@@ -46,7 +46,7 @@ docs/
 | [design/badge-system.md](design/badge-system.md) | 已完成 | 徽章系统：数据达标派发、多创建者、可扩展维度与条件、徽章包、审核状态机与规则引擎边界 |
 | [design/article-system.md](design/article-system.md) | 已完成 | 文章创作系统：草稿与发布、版本与系列、站内引用与统计数据、审核与 AI 标注（发布不产徽章） |
 | [design/open-questions.md](design/open-questions.md) | 已完成 | 决策记录：27 条已定结论（P0/P1/P2）+ 5 条待验证假设 + 决策机制 |
-| [design/mvp-scope.md](design/mvp-scope.md) | 进行中 | MVP 范围与实施评估：能否开工、4 块施工图缺口、砍掉的模块、里程碑与验收指标 |
+| [design/mvp-scope.md](design/mvp-scope.md) | 已完成 | MVP 范围与实施评估：单社区 + 纯客户端 + mock 数据、不做私信/后端，含 mock 架构、里程碑与验收指标 |
 
 ## 技术（docs/engineering/）
 
