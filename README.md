@@ -39,21 +39,30 @@ scripts/                  # 工具脚本（docs:check 文档状态校验等）
 详细文档在 [`docs/`](docs/README.md)，分为**设计**与**技术**两类；
 **只有「已完成」的文档可以使用**（🚧 进行中 / ⛔ 已废除 仅供参考）：
 
-| 文档                                                                         | 状态   | 内容                                                                                                         |
-| ---------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------ |
-| [docs/design/product-vision.md](docs/design/product-vision.md)               | 已完成 | 产品愿景：垂直社区、文章数据达标后派发徽章（评论只做氛围）、运营设定的影响力，前 20 枚在详情页展示为第一印象 |
-| [docs/design/user-system.md](docs/design/user-system.md)                     | 已完成 | 用户系统（App 地基）：账号 / 玩家 / 社区身份、认证会话、权限矩阵、生命周期与合规                             |
-| [docs/design/badge-system.md](docs/design/badge-system.md)                   | 已完成 | 徽章系统：数据达标派发、多创建者、可扩展维度与条件、徽章包、审核状态机与规则引擎边界                         |
-| [docs/design/article-system.md](docs/design/article-system.md)               | 已完成 | 文章创作系统：草稿与发布、版本与系列、站内引用与统计数据、审核与 AI 标注                                     |
-| [docs/design/open-questions.md](docs/design/open-questions.md)               | 已完成 | 决策记录：27 条已定结论（P0/P1/P2）+ 5 条待验证假设 + 决策机制                                               |
-| [docs/design/mvp-scope.md](docs/design/mvp-scope.md)                         | 已完成 | MVP 范围与实施评估：单社区 + 纯客户端 + mock 数据、不做私信/后端，含 mock 架构、里程碑与验收指标             |
-| [docs/engineering/architecture.md](docs/engineering/architecture.md)         | 已完成 | 分层架构、目录职责、一次请求的完整链路                                                                       |
-| [docs/engineering/navigation.md](docs/engineering/navigation.md)             | 已完成 | 导航结构、新增页面/Tab、传参与类型、深链                                                                     |
-| [docs/engineering/state-management.md](docs/engineering/state-management.md) | 已完成 | Query 与 Zustand 的边界、缓存策略、乐观更新、持久化                                                          |
-| [docs/engineering/ui.md](docs/engineering/ui.md)                             | 已完成 | 主题系统、公共组件、图标（含 `/static` 入口的原因）                                                          |
-| [docs/engineering/testing.md](docs/engineering/testing.md)                   | 已完成 | Jest 配置、AsyncStorage mock、测试写法与报错排查                                                             |
-| [docs/engineering/native-setup.md](docs/engineering/native-setup.md)         | 已完成 | 环境要求、原生改动、构建命令、常见报错                                                                       |
-| [docs/engineering/conventions.md](docs/engineering/conventions.md)           | 已完成 | 命名、导入顺序、提交规范、Review 清单                                                                        |
+| 文档                                                                           | 状态   | 内容                                                                                                         |
+| ------------------------------------------------------------------------------ | ------ | ------------------------------------------------------------------------------------------------------------ |
+| [docs/design/product-vision.md](docs/design/product-vision.md)                 | 已完成 | 产品愿景：垂直社区、文章数据达标后派发徽章（评论只做氛围）、运营设定的影响力，前 20 枚在详情页展示为第一印象 |
+| [docs/design/user-system.md](docs/design/user-system.md)                       | 已完成 | 用户系统（App 地基）：账号 / 玩家 / 社区身份、认证会话、权限矩阵、生命周期与合规                             |
+| [docs/design/badge-system.md](docs/design/badge-system.md)                     | 已完成 | 徽章系统：数据达标派发、多创建者、可扩展维度与条件、徽章包、审核状态机与规则引擎边界                         |
+| [docs/design/article-system.md](docs/design/article-system.md)                 | 已完成 | 文章创作系统：草稿与发布、版本与系列、站内引用与统计数据、审核与 AI 标注                                     |
+| [docs/design/open-questions.md](docs/design/open-questions.md)                 | 已完成 | 决策记录：27 条已定结论（P0/P1/P2）+ 5 条待验证假设 + 决策机制                                               |
+| [docs/design/mvp-scope.md](docs/design/mvp-scope.md)                           | 已完成 | MVP 范围与实施评估：单社区 + 纯客户端 + mock 数据、不做私信/后端，含 mock 架构、里程碑与验收指标             |
+| [docs/design/screens/community.md](docs/design/screens/community.md)           | 已完成 | 社区页：成员列表（活跃排序），点入用户详情                                                                   |
+| [docs/design/screens/person-detail.md](docs/design/screens/person-detail.md)   | 已完成 | 用户详情：第一印象前 20 + 三档反馈 + 已连接状态                                                              |
+| [docs/design/screens/settings.md](docs/design/screens/settings.md)             | 已完成 | 设置：主题、通知、已连接数、重置演示数据                                                                     |
+| [docs/design/screens/editor.md](docs/design/screens/editor.md)                 | 进行中 | 写文章：块级编辑、草稿、发布检查                                                                             |
+| [docs/design/screens/article-detail.md](docs/design/screens/article-detail.md) | 进行中 | 文章详情：阅读计数、收藏、作者入口                                                                           |
+| [docs/design/screens/badge-detail.md](docs/design/screens/badge-detail.md)     | 进行中 | 徽章详情：规则、达标快照、证据、影响力                                                                       |
+| [docs/design/screens/my-profile.md](docs/design/screens/my-profile.md)         | 进行中 | 我的：徽章墙、前 20 自我预览、隐藏管理                                                                       |
+| [docs/design/screens/connections.md](docs/design/screens/connections.md)       | 进行中 | 已连接：双向成立结果页（MVP 无对话）                                                                         |
+| [docs/design/screens/dev-panel.md](docs/design/screens/dev-panel.md)           | 进行中 | 开发面板：模拟阅读、推进一天、重置数据                                                                       |
+| [docs/engineering/architecture.md](docs/engineering/architecture.md)           | 已完成 | 分层架构、目录职责、一次请求的完整链路                                                                       |
+| [docs/engineering/navigation.md](docs/engineering/navigation.md)               | 已完成 | 导航结构、新增页面/Tab、传参与类型、深链                                                                     |
+| [docs/engineering/state-management.md](docs/engineering/state-management.md)   | 已完成 | Query 与 Zustand 的边界、缓存策略、乐观更新、持久化                                                          |
+| [docs/engineering/ui.md](docs/engineering/ui.md)                               | 已完成 | 主题系统、公共组件、图标（含 `/static` 入口的原因）                                                          |
+| [docs/engineering/testing.md](docs/engineering/testing.md)                     | 已完成 | Jest 配置、AsyncStorage mock、测试写法与报错排查                                                             |
+| [docs/engineering/native-setup.md](docs/engineering/native-setup.md)           | 已完成 | 环境要求、原生改动、构建命令、常见报错                                                                       |
+| [docs/engineering/conventions.md](docs/engineering/conventions.md)             | 已完成 | 命名、导入顺序、提交规范、Review 清单                                                                        |
 
 ## 常用命令
 

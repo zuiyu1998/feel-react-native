@@ -99,6 +99,8 @@ type MockConnection = { userIds: [string, string]; createdAt: string };
 
 ## 4. 页面范围
 
+> 每个页面的详细设计见 [`screens/`](screens/)：community / person-detail / settings / editor / article-detail / badge-detail / my-profile / connections / dev-panel。
+
 | 页面              | 内容                                                    | 是否 MVP                     |
 | ----------------- | ------------------------------------------------------- | ---------------------------- |
 | CommunityDetail   | 社区首页：代表作 + **成员列表（按活跃排序，点入详情）** | ✅                           |

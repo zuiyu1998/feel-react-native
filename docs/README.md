@@ -38,6 +38,7 @@ docs/
 ## 设计（docs/design/）
 
 回答「做什么、为什么、给谁」：产品愿景、用户系统等决策性内容。**这些文档定稿前不可作为实现依据。**
+页面级设计统一放在 `design/screens/`，每个页面一份，见下方「页面设计」。
 
 | 文档                                                 | 状态   | 适用场景                                                                                                                                   |
 | ---------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -47,6 +48,22 @@ docs/
 | [design/article-system.md](design/article-system.md) | 已完成 | 文章创作系统：草稿与发布、版本与系列、站内引用与统计数据、审核与 AI 标注（发布不产徽章）                                                   |
 | [design/open-questions.md](design/open-questions.md) | 已完成 | 决策记录：27 条已定结论（P0/P1/P2）+ 5 条待验证假设 + 决策机制                                                                             |
 | [design/mvp-scope.md](design/mvp-scope.md)           | 已完成 | MVP 范围与实施评估：单社区 + 纯客户端 + mock 数据、不做私信/后端，含 mock 架构、里程碑与验收指标                                           |
+
+### 页面设计（docs/design/screens/）
+
+每个页面一份设计文档：入口 / 出口、页面结构、数据与组件、状态、验收标准。
+
+| 文档                                                                 | 状态   | 说明                                            |
+| -------------------------------------------------------------------- | ------ | ----------------------------------------------- |
+| [design/screens/community.md](design/screens/community.md)           | 已完成 | 社区页：成员列表（活跃排序），点入用户详情      |
+| [design/screens/person-detail.md](design/screens/person-detail.md)   | 已完成 | 用户详情：第一印象前 20 + 三档反馈 + 已连接状态 |
+| [design/screens/settings.md](design/screens/settings.md)             | 已完成 | 设置：主题、通知、已连接数、重置演示数据        |
+| [design/screens/editor.md](design/screens/editor.md)                 | 进行中 | 写文章：块级编辑、草稿、发布检查                |
+| [design/screens/article-detail.md](design/screens/article-detail.md) | 进行中 | 文章详情：阅读计数、收藏、作者入口              |
+| [design/screens/badge-detail.md](design/screens/badge-detail.md)     | 进行中 | 徽章详情：规则、达标快照、证据、影响力          |
+| [design/screens/my-profile.md](design/screens/my-profile.md)         | 进行中 | 我的：徽章墙、前 20 自我预览、隐藏管理          |
+| [design/screens/connections.md](design/screens/connections.md)       | 进行中 | 已连接：双向成立结果页（MVP 无对话）            |
+| [design/screens/dev-panel.md](design/screens/dev-panel.md)           | 进行中 | 开发面板：模拟阅读、推进一天、重置数据          |
 
 ## 技术（docs/engineering/）
 

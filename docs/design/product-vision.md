@@ -258,6 +258,8 @@ impression = badges.filter(hidden = false)
 
 #### 5.4.2 用户详情页（PersonDetail）
 
+> 页面级设计（结构、数据、状态、验收）见 [screens/person-detail.md](screens/person-detail.md)。
+
 ```
 ┌───────────────────────────────────────────┐
 │ ← #跑步 · 玩家「阿岚」                     │
