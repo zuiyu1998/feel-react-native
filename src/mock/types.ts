@@ -19,7 +19,9 @@ export type Article = {
   communityId: string;
   title: string;
   body: string;
-  publishedAt: string;
+  status: 'draft' | 'published';
+  publishedAt: string | null;
+  updatedAt: string;
 };
 
 export type ArticleStats = {
@@ -81,6 +83,9 @@ export type DbState = {
   grants: Grant[];
   reactions: Reaction[];
   connections: Connection[];
+  savedArticleIds: string[];
+  viewed: { articleId: string; date: string }[];
+  lastDispatch: { at: string; granted: number } | null;
 };
 
 export type CommunityMember = {
@@ -96,4 +101,22 @@ export type PersonDetail = {
   connected: boolean;
   alreadyReacted: boolean;
   communityName: string;
+};
+
+/** 文章详情：正文 + 作者 + 统计 + 当前用户是否已收藏 */
+export type ArticleView = {
+  article: Article;
+  author: User;
+  stats: ArticleStats;
+  saved: boolean;
+  communityName: string;
+};
+
+/** 徽章详情：规则 + 达标快照 + 证据文章 */
+export type BadgeDetail = {
+  badge: Badge;
+  rule: BadgeRule;
+  article: { id: string; title: string } | null;
+  snapshot: Grant['snapshot'];
+  awardedAt: string;
 };

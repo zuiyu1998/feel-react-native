@@ -1,4 +1,9 @@
-import { evaluateRules, isMutual, topBadges } from '../src/mock/engine';
+import {
+  dispatchGrants,
+  evaluateRules,
+  isMutual,
+  topBadges,
+} from '../src/mock/engine';
 import type { Reaction } from '../src/mock/types';
 import { useSettingsStore } from '../src/state/settingsStore';
 
@@ -125,6 +130,71 @@ describe('isMutual', () => {
         'u2',
       ),
     ).toBe(false);
+  });
+});
+
+describe('dispatchGrants', () => {
+  const articles = [
+    {
+      id: 'a1',
+      authorId: 'u1',
+      communityId: 'c-run',
+      title: '已发布',
+      body: 'x',
+      status: 'published' as const,
+      publishedAt: '2026-12-01T00:00:00.000Z',
+      updatedAt: '2026-12-01T00:00:00.000Z',
+    },
+    {
+      id: 'a2',
+      authorId: 'u1',
+      communityId: 'c-run',
+      title: '草稿',
+      body: 'x',
+      status: 'draft' as const,
+      publishedAt: null,
+      updatedAt: '2026-12-01T00:00:00.000Z',
+    },
+  ];
+  const stats = [{ articleId: 'a1', views: 30, uniqueViews: 10, savedBy: 6 }];
+  const rules = [
+    {
+      id: 'r1',
+      name: '首篇被读',
+      description: '',
+      dimension: 'views' as const,
+      threshold: 5,
+      influence: 35,
+    },
+  ];
+
+  it('只对已发布文章派发', () => {
+    const granted = dispatchGrants(
+      { articles, stats, rules, grants: [] },
+      '2026-12-08T00:00:00.000Z',
+    );
+
+    expect(granted).toHaveLength(1);
+    expect(granted[0].articleId).toBe('a1');
+    expect(granted[0].awardedAt).toBe('2026-12-08T00:00:00.000Z');
+  });
+
+  it('已授予过的规则不再重复派发', () => {
+    const existing = {
+      id: 'g-r1-u1-a1',
+      userId: 'u1',
+      ruleId: 'r1',
+      articleId: 'a1',
+      awardedAt: '2026-12-07T00:00:00.000Z',
+      snapshot: { views: 30, uniqueViews: 10, savedBy: 6 },
+    };
+
+    expect(
+      dispatchGrants(
+        { articles, stats, rules, grants: [existing] },
+        '2026-12-08T00:00:00.000Z',
+      ),
+    ).toHaveLength(0);
   });
 });
 

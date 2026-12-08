@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useConnections, useResetMockData } from '../api/impressions';
 import { AppButton } from '../components/AppButton';
 import { Screen } from '../components/Screen';
+import type { TabScreenProps } from '../navigation/types';
 import { useSettingsStore } from '../state/settingsStore';
 import type { ThemeMode } from '../state/settingsStore';
 import { useAppTheme } from '../theme/useAppTheme';
@@ -15,7 +16,7 @@ const THEME_OPTIONS: { label: string; value: ThemeMode }[] = [
   { label: '深色', value: 'dark' },
 ];
 
-export function SettingsScreen() {
+export function SettingsScreen({ navigation }: TabScreenProps<'Settings'>) {
   const theme = useAppTheme();
   const insets = useSafeAreaInsets();
 
@@ -109,6 +110,24 @@ export function SettingsScreen() {
               label="重置"
               onPress={() => resetMockData.mutate()}
               variant="danger"
+            />
+          </View>
+        </Section>
+
+        <Section title="开发">
+          <View style={styles.row}>
+            <View style={styles.rowText}>
+              <Text style={[styles.rowTitle, { color: theme.colors.text }]}>
+                开发面板
+              </Text>
+              <Text style={[styles.rowHint, { color: theme.colors.textMuted }]}>
+                模拟阅读、推进 1 天（T+1 派发）、重置数据（仅内测使用）
+              </Text>
+            </View>
+            <AppButton
+              label="打开"
+              onPress={() => navigation.navigate('DevPanel')}
+              variant="ghost"
             />
           </View>
         </Section>

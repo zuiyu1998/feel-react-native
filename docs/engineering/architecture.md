@@ -68,6 +68,8 @@ CommunityScreen
 
 返回后：Query 缓存 → FlatList 渲染
 进入详情：PersonDetail ← usePersonDetail(userId)
+文章：ArticleDetail ← useArticle + useRecordArticleView（进页面计一次 UV）
+徽章：BadgeDetail ← useBadgeDetail(grantId)
 反馈：useFeedback() → sendFeedback() → isMutual() → 「已连接」
 ```
 

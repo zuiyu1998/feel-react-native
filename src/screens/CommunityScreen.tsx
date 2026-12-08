@@ -52,6 +52,28 @@ export function CommunityScreen({ navigation }: TabScreenProps<'Community'>) {
             <Text style={[styles.hint, { color: theme.colors.textMuted }]}>
               成员 {members.length} 位 · 点成员查看 TA 的第一印象
             </Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => navigation.navigate('Editor')}
+              style={[
+                styles.writeButton,
+                { backgroundColor: theme.colors.primary },
+              ]}
+            >
+              <Icon
+                color={theme.colors.primaryContrast}
+                name="create-outline"
+                size={16}
+              />
+              <Text
+                style={[
+                  styles.writeText,
+                  { color: theme.colors.primaryContrast },
+                ]}
+              >
+                写文章
+              </Text>
+            </Pressable>
           </View>
         }
         ListEmptyComponent={
@@ -143,6 +165,20 @@ const styles = StyleSheet.create({
   },
   hint: {
     fontSize: 12,
+  },
+  writeButton: {
+    marginTop: 8,
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 10,
+  },
+  writeText: {
+    fontSize: 13,
+    fontWeight: '600',
   },
   row: {
     flexDirection: 'row',

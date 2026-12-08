@@ -62,7 +62,7 @@ export function useResetMockData() {
   return useMutation({
     mutationFn: resetMockData,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: impressionKeys.all });
+      queryClient.clear();
     },
   });
 }

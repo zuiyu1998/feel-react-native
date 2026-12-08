@@ -4,7 +4,11 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useMemo } from 'react';
 
 import { Icon } from '../components/Icon';
+import { ArticleDetailScreen } from '../screens/ArticleDetailScreen';
+import { BadgeDetailScreen } from '../screens/BadgeDetailScreen';
 import { CommunityScreen } from '../screens/CommunityScreen';
+import { DevPanelScreen } from '../screens/DevPanelScreen';
+import { EditorScreen } from '../screens/EditorScreen';
 import { PersonDetailScreen } from '../screens/PersonDetailScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { toNavigationTheme } from '../theme/theme';
@@ -88,6 +92,26 @@ export function RootNavigator() {
           component={PersonDetailScreen}
           name="PersonDetail"
           options={{ title: '第一印象', headerBackTitle: '返回' }}
+        />
+        <Stack.Screen
+          component={ArticleDetailScreen}
+          name="ArticleDetail"
+          options={{ title: '文章', headerBackTitle: '返回' }}
+        />
+        <Stack.Screen
+          component={BadgeDetailScreen}
+          name="BadgeDetail"
+          options={{ title: '徽章详情', headerBackTitle: '返回' }}
+        />
+        <Stack.Screen
+          component={EditorScreen}
+          name="Editor"
+          options={{ title: '写文章', headerBackTitle: '返回' }}
+        />
+        <Stack.Screen
+          component={DevPanelScreen}
+          name="DevPanel"
+          options={{ title: '开发面板', headerBackTitle: '返回' }}
         />
       </Stack.Navigator>
     </NavigationContainer>

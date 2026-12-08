@@ -212,18 +212,24 @@ const SEEDED_REACTIONS: Reaction[] = [
 
 export function createSeedState(): DbState {
   const articles: Article[] = ARTICLE_SEEDS.map(
-    ([authorId, title, ,], index) => ({
-      id: `a${index + 1}`,
-      authorId,
-      communityId: COMMUNITY.id,
-      title,
-      body:
-        '（演示数据）这里是一篇跑步社区的文章正文。' +
-        '真实版本会由作者在编辑器里写，MVP 先用固定内容展示阅读与收藏数据如何转化成徽章。',
-      publishedAt: new Date(
+    ([authorId, title, ,], index) => {
+      const publishedAt = new Date(
         Date.UTC(2026, 10, 20 + (index % 15), 8, 0, 0),
-      ).toISOString(),
-    }),
+      ).toISOString();
+
+      return {
+        id: `a${index + 1}`,
+        authorId,
+        communityId: COMMUNITY.id,
+        title,
+        body:
+          '（演示数据）这里是一篇跑步社区的文章正文。' +
+          '真实版本会由作者在编辑器里写，MVP 先用固定内容展示阅读与收藏数据如何转化成徽章。',
+        status: 'published' as const,
+        publishedAt,
+        updatedAt: publishedAt,
+      };
+    },
   );
 
   const stats: ArticleStats[] = ARTICLE_SEEDS.map(
@@ -245,5 +251,8 @@ export function createSeedState(): DbState {
     grants: evaluateRules(articles, stats, RULES),
     reactions: SEEDED_REACTIONS,
     connections: [],
+    savedArticleIds: [],
+    viewed: [],
+    lastDispatch: null,
   };
 }

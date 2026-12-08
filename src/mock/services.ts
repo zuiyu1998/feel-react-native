@@ -1,6 +1,9 @@
 import { loadDb, resetDb as resetMockDb, saveDb } from './db';
-import { isMutual, topBadges } from './engine';
+import { dispatchGrants, isMutual, topBadges } from './engine';
 import type {
+  Article,
+  ArticleView,
+  BadgeDetail,
   CommunityMember,
   PersonDetail,
   ReactionKind,
@@ -121,4 +124,200 @@ export async function fetchConnections(): Promise<User[]> {
 
 export async function resetMockData(): Promise<void> {
   await resetMockDb();
+}
+
+// ── 文章 ──────────────────────────────────────────────
+
+export async function fetchArticle(articleId: string): Promise<ArticleView> {
+  const db = await loadDb();
+  await delay();
+
+  const article = db.articles.find(item => item.id === articleId);
+  if (!article) {
+    throw new Error('文章不存在或已被删除');
+  }
+  const author = db.users.find(item => item.id === article.authorId);
+  if (!author) {
+    throw new Error('作者不存在');
+  }
+  const stats = db.stats.find(item => item.articleId === articleId) ?? {
+    articleId,
+    views: 0,
+    uniqueViews: 0,
+    savedBy: 0,
+  };
+
+  return {
+    article,
+    author,
+    stats,
+    saved: db.savedArticleIds.includes(articleId),
+    communityName: db.community.name,
+  };
+}
+
+/** 进入文章详情计一次 UV；同一账号同一天只计一次（D-01 简化版）。 */
+export async function recordArticleView(
+  articleId: string,
+): Promise<{ counted: boolean }> {
+  const db = await loadDb();
+  await delay();
+
+  const today = new Date().toISOString().slice(0, 10);
+  const seen = db.viewed.some(
+    item => item.articleId === articleId && item.date === today,
+  );
+
+  if (!seen) {
+    db.viewed.push({ articleId, date: today });
+    const stats = db.stats.find(item => item.articleId === articleId);
+    if (stats) {
+      stats.views += 1;
+      stats.uniqueViews += 1;
+    }
+    await saveDb();
+  }
+
+  return { counted: !seen };
+}
+
+export async function toggleArticleSave(
+  articleId: string,
+): Promise<{ saved: boolean }> {
+  const db = await loadDb();
+  await delay();
+
+  const stats = db.stats.find(item => item.articleId === articleId);
+  const saved = db.savedArticleIds.includes(articleId);
+
+  if (saved) {
+    db.savedArticleIds = db.savedArticleIds.filter(id => id !== articleId);
+    if (stats && stats.savedBy > 0) {
+      stats.savedBy -= 1;
+    }
+  } else {
+    db.savedArticleIds.push(articleId);
+    if (stats) {
+      stats.savedBy += 1;
+    }
+  }
+
+  await saveDb();
+  return { saved: !saved };
+}
+
+export async function publishArticle(input: {
+  title: string;
+  body: string;
+}): Promise<Article> {
+  const db = await loadDb();
+  await delay();
+
+  const now = new Date().toISOString();
+  const article: Article = {
+    id: `a-${Date.now()}`,
+    authorId: db.currentUserId,
+    communityId: db.community.id,
+    title: input.title.trim(),
+    body: input.body.trim(),
+    status: 'published',
+    publishedAt: now,
+    updatedAt: now,
+  };
+
+  db.articles.push(article);
+  db.stats.push({
+    articleId: article.id,
+    views: 0,
+    uniqueViews: 0,
+    savedBy: 0,
+  });
+
+  await saveDb();
+  return article;
+}
+
+export async function fetchMyArticles(): Promise<Article[]> {
+  const db = await loadDb();
+  await delay();
+
+  return db.articles
+    .filter(article => article.authorId === db.currentUserId)
+    .sort((a, b) =>
+      (b.publishedAt ?? b.updatedAt).localeCompare(
+        a.publishedAt ?? a.updatedAt,
+      ),
+    );
+}
+
+/** 当前用户的徽章（按影响力降序，最多 20 枚）——开发面板演示用。 */
+export async function fetchMyBadges() {
+  const db = await loadDb();
+  await delay();
+
+  return topBadges(db.grants, db.rules, db.currentUserId, 20);
+}
+
+// ── 徽章 ──────────────────────────────────────────────
+
+export async function fetchBadgeDetail(grantId: string): Promise<BadgeDetail> {
+  const db = await loadDb();
+  await delay();
+
+  const grant = db.grants.find(item => item.id === grantId);
+  if (!grant) {
+    throw new Error('徽章不存在');
+  }
+  const rule = db.rules.find(item => item.id === grant.ruleId);
+  if (!rule) {
+    throw new Error('徽章规则不存在');
+  }
+  const article = db.articles.find(item => item.id === grant.articleId);
+
+  return {
+    badge: {
+      grantId: grant.id,
+      ruleId: grant.ruleId,
+      name: rule.name,
+      influence: rule.influence,
+      awardedAt: grant.awardedAt,
+      articleId: grant.articleId,
+    },
+    rule,
+    article: article ? { id: article.id, title: article.title } : null,
+    snapshot: grant.snapshot,
+    awardedAt: grant.awardedAt,
+  };
+}
+
+// ── 开发面板 ──────────────────────────────────────────
+
+export async function simulateReads(
+  articleId: string,
+  count: number,
+): Promise<{ uniqueViews: number }> {
+  const db = await loadDb();
+  await delay();
+
+  const stats = db.stats.find(item => item.articleId === articleId);
+  if (!stats) {
+    throw new Error('文章不存在');
+  }
+  stats.uniqueViews += count;
+  stats.views += count * 3;
+
+  await saveDb();
+  return { uniqueViews: stats.uniqueViews };
+}
+
+export async function advanceDay(): Promise<{ granted: number }> {
+  const db = await loadDb();
+  await delay();
+
+  const newGrants = dispatchGrants(db, new Date().toISOString());
+  db.grants.push(...newGrants);
+  db.lastDispatch = { at: new Date().toISOString(), granted: newGrants.length };
+
+  await saveDb();
+  return { granted: newGrants.length };
 }

@@ -9,6 +9,10 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 export type RootStackParamList = {
   Tabs: NavigatorScreenParams<TabParamList>;
   PersonDetail: { userId: string };
+  ArticleDetail: { articleId: string };
+  BadgeDetail: { grantId: string };
+  Editor: undefined;
+  DevPanel: undefined;
 };
 
 /** 底部 Tab。 */

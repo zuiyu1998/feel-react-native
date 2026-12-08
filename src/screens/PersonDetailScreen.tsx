@@ -1,4 +1,4 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useFeedback, usePersonDetail } from '../api/impressions';
@@ -12,6 +12,7 @@ import { useAppTheme } from '../theme/useAppTheme';
 
 export function PersonDetailScreen({
   route,
+  navigation,
 }: RootStackScreenProps<'PersonDetail'>) {
   const { userId } = route.params;
   const theme = useAppTheme();
@@ -78,7 +79,15 @@ export function PersonDetailScreen({
 
         <View style={styles.grid}>
           {detail.badges.map(badge => (
-            <BadgeTile badge={badge} key={badge.grantId} />
+            <BadgeTile
+              badge={badge}
+              key={badge.grantId}
+              onPress={() =>
+                navigation.navigate('BadgeDetail', {
+                  grantId: badge.grantId,
+                })
+              }
+            />
           ))}
         </View>
 
@@ -149,11 +158,13 @@ export function PersonDetailScreen({
   );
 }
 
-function BadgeTile({ badge }: { badge: Badge }) {
+function BadgeTile({ badge, onPress }: { badge: Badge; onPress: () => void }) {
   const theme = useAppTheme();
 
   return (
-    <View
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
       style={[
         styles.tile,
         {
@@ -174,7 +185,7 @@ function BadgeTile({ badge }: { badge: Badge }) {
       <Text style={[styles.tileDate, { color: theme.colors.textMuted }]}>
         {formatDate(badge.awardedAt)}
       </Text>
-    </View>
+    </Pressable>
   );
 }
 

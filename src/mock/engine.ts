@@ -1,4 +1,18 @@
-import type { Badge, Grant, Reaction } from './types';
+import type {
+  Article,
+  ArticleStats,
+  Badge,
+  BadgeRule,
+  Grant,
+  Reaction,
+} from './types';
+
+type DispatchState = {
+  articles: Article[];
+  stats: ArticleStats[];
+  rules: BadgeRule[];
+  grants: Grant[];
+};
 
 /** 按影响力降序取该用户的徽章（最多 20 枚），同分按获得时间倒序。 */
 export function topBadges(
@@ -44,22 +58,13 @@ export function isMutual(
 }
 
 /**
- * 按规则扫描文章数据，产出授予记录（模拟 T+1 聚合后的派发）。
+ * 按规则扫描已发布文章的数据，产出授予记录（模拟 T+1 聚合后的派发）。
  * 同一规则对同一用户只授予一次；达标文章按发布时间取最早的一篇作为证据。
  */
 export function evaluateRules(
-  articles: { id: string; authorId: string; publishedAt: string }[],
-  stats: {
-    articleId: string;
-    views: number;
-    uniqueViews: number;
-    savedBy: number;
-  }[],
-  rules: {
-    id: string;
-    dimension: 'views' | 'saves';
-    threshold: number;
-  }[],
+  articles: Pick<Article, 'id' | 'authorId' | 'publishedAt'>[],
+  stats: ArticleStats[],
+  rules: Pick<BadgeRule, 'id' | 'dimension' | 'threshold'>[],
 ): Grant[] {
   const grants: Grant[] = [];
   const statByArticle = new Map(stats.map(stat => [stat.articleId, stat]));
@@ -82,7 +87,8 @@ export function evaluateRules(
         continue;
       }
       const awardedAt = new Date(
-        new Date(article.publishedAt).getTime() + 24 * 60 * 60 * 1000,
+        new Date(article.publishedAt ?? Date.now()).getTime() +
+          24 * 60 * 60 * 1000,
       ).toISOString();
       grants.push({
         id: `g-${rule.id}-${article.authorId}-${article.id}`,
@@ -100,4 +106,21 @@ export function evaluateRules(
   }
 
   return grants;
+}
+
+/**
+ * T+1 派发：在已有授予基础上，只返回新增的授予（按规则去重，避免重复派发）。
+ */
+export function dispatchGrants(state: DispatchState, now: string): Grant[] {
+  const published = state.articles.filter(
+    article => article.status === 'published',
+  );
+  const candidates = evaluateRules(published, state.stats, state.rules);
+  const existing = new Set(
+    state.grants.map(grant => `${grant.userId}:${grant.ruleId}`),
+  );
+
+  return candidates
+    .filter(grant => !existing.has(`${grant.userId}:${grant.ruleId}`))
+    .map(grant => ({ ...grant, awardedAt: now }));
 }
