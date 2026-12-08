@@ -12,7 +12,7 @@ NavigationContainer（theme 随深浅色切换）
 └── Stack  RootStackParamList
     ├── Tabs  headerShown: false
     │   └── Tab  TabParamList
-    │       ├── Feed       ← src/screens/ImpressionFeedScreen.tsx
+    │       ├── Community  ← src/screens/CommunityScreen.tsx
     │       └── Settings   ← src/screens/SettingsScreen.tsx
     └── PersonDetail  params: { userId: string }
 ```
@@ -29,7 +29,7 @@ export type RootStackParamList = {
 };
 
 export type TabParamList = {
-  Feed: undefined;
+  Community: undefined;
   Settings: undefined;
 };
 ```
@@ -39,7 +39,7 @@ export type TabParamList = {
 
 ## 为什么有 `TabScreenProps`
 
-Tab 页面（如 `ImpressionFeedScreen`）需要同时：
+Tab 页面（如 `CommunityScreen`）需要同时：
 
 1. 拿到 Tab 的 `navigation`（切换 Tab 用）；
 2. 跳转到父级 Stack 里的 `PersonDetail`。
@@ -47,11 +47,10 @@ Tab 页面（如 `ImpressionFeedScreen`）需要同时：
 所以用 `CompositeScreenProps` 把两层 props 合并：
 
 ```ts
-export type TabScreenProps<T extends keyof TabParamList> =
-  CompositeScreenProps<
-    BottomTabScreenProps<TabParamList, T>,
-    NativeStackScreenProps<RootStackParamList>
-  >;
+export type TabScreenProps<T extends keyof TabParamList> = CompositeScreenProps<
+  BottomTabScreenProps<TabParamList, T>,
+  NativeStackScreenProps<RootStackParamList>
+>;
 ```
 
 页面里写 `const { navigation } = props`，`navigation.navigate('Details', { id, title })` 就能通过类型检查。
@@ -101,7 +100,11 @@ declare global {
 
 ```tsx
 // 1) TabParamList 加一项
-export type TabParamList = { Feed: undefined; Settings: undefined; Favorites: undefined };
+export type TabParamList = {
+  Community: undefined;
+  Settings: undefined;
+  Favorites: undefined;
+};
 
 // 2) 定义在组件外（避免每次渲染生成新组件）
 const favoritesTabIcon = ({ focused, color, size }: TabBarIconProps) => (
@@ -113,15 +116,15 @@ const favoritesTabIcon = ({ focused, color, size }: TabBarIconProps) => (
   component={FavoritesScreen}
   name="Favorites"
   options={{ title: '收藏', tabBarIcon: favoritesTabIcon }}
-/>
+/>;
 ```
 
 ## 传参建议
 
 - 只传**可序列化、体积小**的数据（id、标题）。理由：React Navigation 会为状态恢复/深链序列化 params，
   传整个对象既慢又容易在恢复时丢字段。
-- 详情页按 id 自己查数据（本项目 `usePersonDetail(userId)`），列表页只负责传 id。
-- 需要刷新列表时用 `queryClient.invalidateQueries({ queryKey: impressionKeys.feed() })`，不要靠 params 传回调。
+- 详情页按 id 自己查数据（本项目 `usePersonDetail(userId)`）；社区成员列表只负责传 id。
+- 需要刷新列表时用 `queryClient.invalidateQueries({ queryKey: impressionKeys.members() })`，不要靠 params 传回调。
 
 ## Header 定制
 
@@ -145,7 +148,7 @@ const linking = {
   prefixes: ['feelrn://', 'https://example.com'],
   config: {
     screens: {
-      Tabs: { screens: { Feed: 'feed', Settings: 'settings' } },
+      Tabs: { screens: { Community: 'community', Settings: 'settings' } },
       PersonDetail: 'person/:userId',
     },
   },

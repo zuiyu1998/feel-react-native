@@ -4,7 +4,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useMemo } from 'react';
 
 import { Icon } from '../components/Icon';
-import { ImpressionFeedScreen } from '../screens/ImpressionFeedScreen';
+import { CommunityScreen } from '../screens/CommunityScreen';
 import { PersonDetailScreen } from '../screens/PersonDetailScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { toNavigationTheme } from '../theme/theme';
@@ -17,10 +17,10 @@ const Tab = createBottomTabNavigator<TabParamList>();
 type TabBarIconProps = { focused: boolean; color: string; size: number };
 
 // 定义在组件外：避免每次渲染都创建新组件，导致子树重挂载。
-const feedTabIcon = ({ focused, color, size }: TabBarIconProps) => (
+const communityTabIcon = ({ focused, color, size }: TabBarIconProps) => (
   <Icon
     color={color}
-    name={focused ? 'newspaper' : 'newspaper-outline'}
+    name={focused ? 'people' : 'people-outline'}
     size={size}
   />
 );
@@ -51,9 +51,9 @@ function TabsNavigator() {
       }}
     >
       <Tab.Screen
-        component={ImpressionFeedScreen}
-        name="Feed"
-        options={{ title: '印象', tabBarIcon: feedTabIcon }}
+        component={CommunityScreen}
+        name="Community"
+        options={{ title: '社区', tabBarIcon: communityTabIcon }}
       />
       <Tab.Screen
         component={SettingsScreen}

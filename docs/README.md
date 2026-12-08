@@ -19,11 +19,11 @@ docs/
 **只有状态为「已完成」的文档才可以使用** —— 实现、评审、对外说明都以它为准。
 其余状态只能参考，不能据此写代码或做承诺。
 
-| 状态 | 含义 | 能否使用 |
-| --- | --- | --- |
-| ✅ 已完成 | 内容已逐条对齐当前代码 / 结论，经核对或评审定稿 | **可以** |
-| 🚧 进行中 | 正在编写，或结论未定，可能含未验证假设 | **不可以** |
-| ⛔ 已废除 | 被替代或前提失效，仅保留历史追溯 | **不可以**，请看替代文档 |
+| 状态      | 含义                                            | 能否使用                 |
+| --------- | ----------------------------------------------- | ------------------------ |
+| ✅ 已完成 | 内容已逐条对齐当前代码 / 结论，经核对或评审定稿 | **可以**                 |
+| 🚧 进行中 | 正在编写，或结论未定，可能含未验证假设          | **不可以**               |
+| ⛔ 已废除 | 被替代或前提失效，仅保留历史追溯                | **不可以**，请看替代文档 |
 
 流转规则：
 
@@ -39,28 +39,28 @@ docs/
 
 回答「做什么、为什么、给谁」：产品愿景、用户系统等决策性内容。**这些文档定稿前不可作为实现依据。**
 
-| 文档 | 状态 | 适用场景 |
-| --- | --- | --- |
+| 文档                                                 | 状态   | 适用场景                                                                                                                                   |
+| ---------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | [design/product-vision.md](design/product-vision.md) | 已完成 | 产品愿景：垂直社区、文章数据（阅读/收藏/引用）达标后派发徽章、运营设定影响力，前 20 枚在详情页构成第一印象；信息架构与路线图（动手前先读） |
-| [design/user-system.md](design/user-system.md) | 已完成 | 用户系统：账号 / 玩家 / 社区身份、认证与会话、权限矩阵、生命周期与合规（整个 App 的地基） |
-| [design/badge-system.md](design/badge-system.md) | 已完成 | 徽章系统：数据达标派发、多创建者、可扩展维度与条件、徽章包、审核状态机与规则引擎边界 |
-| [design/article-system.md](design/article-system.md) | 已完成 | 文章创作系统：草稿与发布、版本与系列、站内引用与统计数据、审核与 AI 标注（发布不产徽章） |
-| [design/open-questions.md](design/open-questions.md) | 已完成 | 决策记录：27 条已定结论（P0/P1/P2）+ 5 条待验证假设 + 决策机制 |
-| [design/mvp-scope.md](design/mvp-scope.md) | 已完成 | MVP 范围与实施评估：单社区 + 纯客户端 + mock 数据、不做私信/后端，含 mock 架构、里程碑与验收指标 |
+| [design/user-system.md](design/user-system.md)       | 已完成 | 用户系统：账号 / 玩家 / 社区身份、认证与会话、权限矩阵、生命周期与合规（整个 App 的地基）                                                  |
+| [design/badge-system.md](design/badge-system.md)     | 已完成 | 徽章系统：数据达标派发、多创建者、可扩展维度与条件、徽章包、审核状态机与规则引擎边界                                                       |
+| [design/article-system.md](design/article-system.md) | 已完成 | 文章创作系统：草稿与发布、版本与系列、站内引用与统计数据、审核与 AI 标注（发布不产徽章）                                                   |
+| [design/open-questions.md](design/open-questions.md) | 已完成 | 决策记录：27 条已定结论（P0/P1/P2）+ 5 条待验证假设 + 决策机制                                                                             |
+| [design/mvp-scope.md](design/mvp-scope.md)           | 已完成 | MVP 范围与实施评估：单社区 + 纯客户端 + mock 数据、不做私信/后端，含 mock 架构、里程碑与验收指标                                           |
 
 ## 技术（docs/engineering/）
 
 回答「怎么做、怎么查错」：架构、路由、状态、UI、测试、原生与开发约定。**已完成的技术文档可作为实现依据。**
 
-| 文档 | 状态 | 适用场景 |
-| --- | --- | --- |
-| [engineering/architecture.md](engineering/architecture.md) | 已完成 | 整体分层、目录职责、一次请求的完整链路 |
-| [engineering/navigation.md](engineering/navigation.md) | 已完成 | 新增页面 / Tab、传参、类型、深链 |
+| 文档                                                               | 状态   | 适用场景                                              |
+| ------------------------------------------------------------------ | ------ | ----------------------------------------------------- |
+| [engineering/architecture.md](engineering/architecture.md)         | 已完成 | 整体分层、目录职责、一次请求的完整链路                |
+| [engineering/navigation.md](engineering/navigation.md)             | 已完成 | 新增页面 / Tab、传参、类型、深链                      |
 | [engineering/state-management.md](engineering/state-management.md) | 已完成 | 状态该放 Query 还是 Zustand、缓存 / 持久化 / 乐观更新 |
-| [engineering/ui.md](engineering/ui.md) | 已完成 | 改主题、加图标、复用公共组件 |
-| [engineering/testing.md](engineering/testing.md) | 已完成 | 写单测、Jest 报错排查 |
-| [engineering/native-setup.md](engineering/native-setup.md) | 已完成 | 环境要求、原生改动、构建失败排查 |
-| [engineering/conventions.md](engineering/conventions.md) | 已完成 | 命名、导入顺序、提交规范、Code Review 清单 |
+| [engineering/ui.md](engineering/ui.md)                             | 已完成 | 改主题、加图标、复用公共组件                          |
+| [engineering/testing.md](engineering/testing.md)                   | 已完成 | 写单测、Jest 报错排查                                 |
+| [engineering/native-setup.md](engineering/native-setup.md)         | 已完成 | 环境要求、原生改动、构建失败排查                      |
+| [engineering/conventions.md](engineering/conventions.md)           | 已完成 | 命名、导入顺序、提交规范、Code Review 清单            |
 
 ## 已废除
 

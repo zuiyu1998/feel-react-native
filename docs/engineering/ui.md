@@ -13,16 +13,16 @@
 
 ```ts
 export type ThemeColors = {
-  background: string;   // 页面底色
-  card: string;         // 卡片 / 导航栏 / Tab 背景
-  border: string;       // 描边
-  text: string;         // 主文字
-  textMuted: string;    // 次要文字
-  primary: string;      // 主色
+  background: string; // 页面底色
+  card: string; // 卡片 / 导航栏 / Tab 背景
+  border: string; // 描边
+  text: string; // 主文字
+  textMuted: string; // 次要文字
+  primary: string; // 主色
   primaryContrast: string; // 主色上的文字色
-  danger: string;       // 危险操作
-  warning: string;      // 收藏 / 提醒
-  success: string;      // 成功
+  danger: string; // 危险操作
+  warning: string; // 收藏 / 提醒
+  success: string; // 成功
 };
 ```
 
@@ -53,14 +53,14 @@ toNavigationTheme(theme); // 把 primary/background/card/text/border 映射进 N
 
 ## 公共组件
 
-| 组件 | 用途 | 主要 props |
-| --- | --- | --- |
-| `Screen` | 页面容器，统一背景色 | `children` / `style` |
+| 组件        | 用途                     | 主要 props                                                                                     |
+| ----------- | ------------------------ | ---------------------------------------------------------------------------------------------- |
+| `Screen`    | 页面容器，统一背景色     | `children` / `style`                                                                           |
 | `AppButton` | 按钮，支持三种变体与图标 | `label`、`onPress`、`variant: 'primary' \| 'danger' \| 'ghost'`、`icon`、`loading`、`disabled` |
-| `StateView` | 加载 / 错误 / 空态占位 | `title`、`description`、`icon`、`loading`、`actionLabel`、`actionIcon`、`onAction` |
-| `Icon` | 图标统一入口 | `name`、`size`、`color` |
+| `StateView` | 加载 / 错误 / 空态占位   | `title`、`description`、`icon`、`loading`、`actionLabel`、`actionIcon`、`onAction`             |
+| `Icon`      | 图标统一入口             | `name`、`size`、`color`                                                                        |
 
-> 列表卡片（`ImpressionCard`）目前是 `ImpressionFeedScreen` 的内部实现，不单独导出；
+> 社区成员行（`MemberRow`）目前是 `CommunityScreen` 的内部实现，不单独导出；
 > 等 M1-B 引入文章卡片时再抽成公共组件。
 
 约定：
@@ -76,7 +76,11 @@ toNavigationTheme(theme); // 把 primary/background/card/text/border 映射进 N
 ```tsx
 import { Icon } from '../components/Icon';
 
-<Icon name={focused ? 'newspaper' : 'newspaper-outline'} size={24} color={color} />;
+<Icon
+  name={focused ? 'newspaper' : 'newspaper-outline'}
+  size={24}
+  color={color}
+/>;
 ```
 
 `Icon` 的 `name` 类型是 `IoniconsIconName`（`keyof typeof glyphMap`），写错名字 `tsc` 直接报错，

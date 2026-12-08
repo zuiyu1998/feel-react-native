@@ -7,15 +7,15 @@
 
 ## 环境要求
 
-| 依赖 | 要求 | 说明 |
-| --- | --- | --- |
-| Node.js | `>= 22.11.0` | `package.json` 的 `engines` 字段约束 |
-| JDK | 17 | RN 0.88 + AGP 要求；Gradle 读 `JAVA_HOME` |
+| 依赖        | 要求                        | 说明                                                               |
+| ----------- | --------------------------- | ------------------------------------------------------------------ |
+| Node.js     | `>= 22.11.0`                | `package.json` 的 `engines` 字段约束                               |
+| JDK         | 17                          | RN 0.88 + AGP 要求；Gradle 读 `JAVA_HOME`                          |
 | Android SDK | API 37 / Build-Tools 37.0.0 | `android/build.gradle` 的 `compileSdkVersion`、`buildToolsVersion` |
-| NDK | 27.1.12297006 | 仅用到原生代码时必需 |
-| Gradle | 9.4.1 | 由 `android/gradle/wrapper` 自动下载，无需手装 |
-| Kotlin | 2.2.0 | 同上，由 AGP 配置 |
-| iOS | macOS + Xcode + CocoaPods | Windows 无法构建 iOS |
+| NDK         | 27.1.12297006               | 仅用到原生代码时必需                                               |
+| Gradle      | 9.4.1                       | 由 `android/gradle/wrapper` 自动下载，无需手装                     |
+| Kotlin      | 2.2.0                       | 同上，由 AGP 配置                                                  |
+| iOS         | macOS + Xcode + CocoaPods   | Windows 无法构建 iOS                                               |
 
 Android 关键配置（`android/build.gradle`）：`minSdk 24`、`compileSdk 37`、`targetSdk 36`。
 
@@ -54,10 +54,10 @@ npm run ios
 
 ## 本项目做过的原生改动
 
-| 文件 | 改动 | 为什么 |
-| --- | --- | --- |
+| 文件                                                            | 改动                                         | 为什么                                                                  |
+| --------------------------------------------------------------- | -------------------------------------------- | ----------------------------------------------------------------------- |
 | `android/app/src/main/java/com/feelreactnative/MainActivity.kt` | 重写 `onCreate`，调用 `super.onCreate(null)` | react-native-screens 要求；避免从后台恢复时 Fragment 状态恢复导致的崩溃 |
-| `ios/FeelReactNative/Info.plist` | 新增 `UIAppFonts = ['Ionicons.ttf']` | iOS 必须登记字体文件才能通过 `fontFamily` 使用 |
+| `ios/FeelReactNative/Info.plist`                                | 新增 `UIAppFonts = ['Ionicons.ttf']`         | iOS 必须登记字体文件才能通过 `fontFamily` 使用                          |
 
 字体文件本身不需要手工拷贝：
 
@@ -79,15 +79,15 @@ npm run ios
 
 ## 常见报错
 
-| 报错 | 原因 | 处理 |
-| --- | --- | --- |
-| `SDK location not found` | 没有 `ANDROID_HOME` 或 `android/local.properties` | 设置 `ANDROID_HOME`，或写 `local.properties` 的 `sdk.dir` |
-| `Unsupported class file major version` | 用的是 JDK 8/11 | 让 `JAVA_HOME` 指向 JDK 17 |
-| `Failed to install the app... INSTALL_FAILED_UPDATE_INCOMPATIBLE` | 设备上有同包名不同签名的旧 App | 先 `adb uninstall <package>` |
-| `Dynamic font loading not supported` | 用了图标包的默认入口（Expo 动态加载） | 改成 `/static` 入口，见 [ui.md](ui.md) |
-| 图标显示成方框 / 空白 | 字体没进包或没登记 | Android 清构建重装；iOS 检查 `UIAppFonts` 并重新 `pod install` |
-| `Cannot use import statement outside a module`（Jest） | ESM 依赖没进 transform 白名单 | 见 [testing.md](testing.md) |
-| Metro 卡在 `index.html` / 端口被占用 | 旧 Metro 进程仍在 | `npx react-native start --reset-cache`，或杀掉占用 8081 的进程 |
+| 报错                                                              | 原因                                              | 处理                                                           |
+| ----------------------------------------------------------------- | ------------------------------------------------- | -------------------------------------------------------------- |
+| `SDK location not found`                                          | 没有 `ANDROID_HOME` 或 `android/local.properties` | 设置 `ANDROID_HOME`，或写 `local.properties` 的 `sdk.dir`      |
+| `Unsupported class file major version`                            | 用的是 JDK 8/11                                   | 让 `JAVA_HOME` 指向 JDK 17                                     |
+| `Failed to install the app... INSTALL_FAILED_UPDATE_INCOMPATIBLE` | 设备上有同包名不同签名的旧 App                    | 先 `adb uninstall <package>`                                   |
+| `Dynamic font loading not supported`                              | 用了图标包的默认入口（Expo 动态加载）             | 改成 `/static` 入口，见 [ui.md](ui.md)                         |
+| 图标显示成方框 / 空白                                             | 字体没进包或没登记                                | Android 清构建重装；iOS 检查 `UIAppFonts` 并重新 `pod install` |
+| `Cannot use import statement outside a module`（Jest）            | ESM 依赖没进 transform 白名单                     | 见 [testing.md](testing.md)                                    |
+| Metro 卡在 `index.html` / 端口被占用                              | 旧 Metro 进程仍在                                 | `npx react-native start --reset-cache`，或杀掉占用 8081 的进程 |
 
 ## 包名与显示名
 

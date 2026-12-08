@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
+  fetchCommunityMembers,
   fetchConnections,
   fetchPersonDetail,
-  fetchTodayImpressions,
   resetMockData,
   sendFeedback,
 } from '../mock/services';
@@ -11,16 +11,16 @@ import type { ReactionKind } from '../mock/types';
 
 export const impressionKeys = {
   all: ['impressions'] as const,
-  feed: () => [...impressionKeys.all, 'feed'] as const,
+  members: () => [...impressionKeys.all, 'members'] as const,
   person: (userId: string) =>
     [...impressionKeys.all, 'person', userId] as const,
   connections: () => [...impressionKeys.all, 'connections'] as const,
 };
 
-export function useTodayImpressions() {
+export function useCommunityMembers() {
   return useQuery({
-    queryKey: impressionKeys.feed(),
-    queryFn: fetchTodayImpressions,
+    queryKey: impressionKeys.members(),
+    queryFn: fetchCommunityMembers,
   });
 }
 
@@ -45,7 +45,7 @@ export function useFeedback() {
     mutationFn: ({ userId, kind }: { userId: string; kind: ReactionKind }) =>
       sendFeedback(userId, kind),
     onSuccess: (_result, variables) => {
-      queryClient.invalidateQueries({ queryKey: impressionKeys.feed() });
+      queryClient.invalidateQueries({ queryKey: impressionKeys.members() });
       queryClient.invalidateQueries({
         queryKey: impressionKeys.person(variables.userId),
       });

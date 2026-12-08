@@ -7,14 +7,14 @@
 
 ## 先做判断
 
-| 问题 | 放 Query | 放 Zustand |
-| --- | --- | --- |
-| 数据从服务端来？ | ✅ | ❌ |
-| 需要缓存、重试、去重、失效刷新？ | ✅ | ❌ |
-| 多个页面共享同一份数据？ | ✅ | ✅ |
-| 需要写磁盘、重启后还在？ | ❌（默认内存） | ✅ |
-| 只是 UI 偏好 / 本地集合（收藏、草稿、开关）？ | ❌ | ✅ |
-| 数据由用户操作产生、与服务器无关？ | ❌ | ✅ |
+| 问题                                          | 放 Query       | 放 Zustand |
+| --------------------------------------------- | -------------- | ---------- |
+| 数据从服务端来？                              | ✅             | ❌         |
+| 需要缓存、重试、去重、失效刷新？              | ✅             | ❌         |
+| 多个页面共享同一份数据？                      | ✅             | ✅         |
+| 需要写磁盘、重启后还在？                      | ❌（默认内存） | ✅         |
+| 只是 UI 偏好 / 本地集合（收藏、草稿、开关）？ | ❌             | ✅         |
+| 数据由用户操作产生、与服务器无关？            | ❌             | ✅         |
 
 一句话：**服务端状态用 Query，客户端状态用 Zustand**。两者都不用的（只在一个页面里的临时值）就用 `useState`。
 
@@ -24,36 +24,37 @@
 
 [src/api/queryClient.ts](../../src/api/queryClient.ts)：
 
-| 配置 | 值 | 含义 |
-| --- | --- | --- |
-| `staleTime` | 60s | 60s 内认为数据新鲜，切页面不重复请求 |
-| `gcTime` | 10min | 组件卸载后缓存保留 10 分钟 |
-| `retry` | 2 | 失败重试 2 次（移动网络抖动常见） |
-| mutations `retry` | 0 | 写操作不自动重试，避免重复提交 |
+| 配置              | 值    | 含义                                 |
+| ----------------- | ----- | ------------------------------------ |
+| `staleTime`       | 60s   | 60s 内认为数据新鲜，切页面不重复请求 |
+| `gcTime`          | 10min | 组件卸载后缓存保留 10 分钟           |
+| `retry`           | 2     | 失败重试 2 次（移动网络抖动常见）    |
+| mutations `retry` | 0     | 写操作不自动重试，避免重复提交       |
 
 ### query key 工厂
 
 ```ts
 export const impressionKeys = {
   all: ['impressions'] as const,
-  feed: () => [...impressionKeys.all, 'feed'] as const,
-  person: (userId: string) => [...impressionKeys.all, 'person', userId] as const,
+  members: () => [...impressionKeys.all, 'members'] as const,
+  person: (userId: string) =>
+    [...impressionKeys.all, 'person', userId] as const,
 };
 ```
 
 好处：
 
 - 失效整域：`invalidateQueries({ queryKey: impressionKeys.all })`
-- 失效列表：`invalidateQueries({ queryKey: impressionKeys.feed() })`
+- 失效列表：`invalidateQueries({ queryKey: impressionKeys.members() })`
 - 不会出现手写字符串导致 `['impressions']` 与 `['impression']` 对不上的问题
 
 ### 查询
 
 ```ts
-export function useTodayImpressions() {
+export function useCommunityMembers() {
   return useQuery({
-    queryKey: impressionKeys.feed(),
-    queryFn: fetchTodayImpressions,
+    queryKey: impressionKeys.members(),
+    queryFn: fetchCommunityMembers,
   });
 }
 ```
@@ -61,9 +62,16 @@ export function useTodayImpressions() {
 页面里用状态标志渲染，不要用 `data && ...` 猜：
 
 ```tsx
-if (feedQuery.isPending) return <StateView loading title="加载中" />;
-if (feedQuery.isError) return <StateView title="加载失败" actionLabel="重试" onAction={() => feedQuery.refetch()} />;
-const impressions = feedQuery.data ?? [];
+if (membersQuery.isPending) return <StateView loading title="加载中" />;
+if (membersQuery.isError)
+  return (
+    <StateView
+      title="加载失败"
+      actionLabel="重试"
+      onAction={() => membersQuery.refetch()}
+    />
+  );
+const members = membersQuery.data ?? [];
 ```
 
 ### 写操作 + 乐观更新
@@ -135,10 +143,11 @@ export const useSettingsStore = create<SettingsState>()(
         set({ notificationsEnabled }),
     }),
     {
-      name: 'feel/settings',                                   // AsyncStorage key
-      version: 1,                                              // 结构变更时配合 migrate
+      name: 'feel/settings', // AsyncStorage key
+      version: 1, // 结构变更时配合 migrate
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: state => ({                                  // 只存数据，不存函数
+      partialize: state => ({
+        // 只存数据，不存函数
         themeMode: state.themeMode,
         notificationsEnabled: state.notificationsEnabled,
       }),
@@ -167,9 +176,9 @@ export const useSettingsStore = create<SettingsState>()(
 用选择器，只订阅需要的字段，避免整个 store 变化导致全页重渲染：
 
 ```ts
-const themeMode = useSettingsStore(state => state.themeMode);       // ✅
+const themeMode = useSettingsStore(state => state.themeMode); // ✅
 const setThemeMode = useSettingsStore(state => state.setThemeMode); // 函数引用稳定，不会额外渲染
-const state = useSettingsStore();                                   // ❌ 任何字段变化都重渲染
+const state = useSettingsStore(); // ❌ 任何字段变化都重渲染
 ```
 
 派生值也可以放选择器里，例如「是否已连接」由 mock db 计算后放进 Query 结果，不必在组件里重复推导。
@@ -190,7 +199,7 @@ expect(useSettingsStore.getState().themeMode).toBe('dark');
 
 ```tsx
 const hydrated = useSettingsStore.persist.hasHydrated();
-if (!hydrated) return <Splash />;   // 或用 useSettingsStore.persist.onFinishHydration 触发重渲染
+if (!hydrated) return <Splash />; // 或用 useSettingsStore.persist.onFinishHydration 触发重渲染
 ```
 
 目前项目为了简单没做这层，需求明确时再加。

@@ -13,7 +13,7 @@ export type RootStackParamList = {
 
 /** 底部 Tab。 */
 export type TabParamList = {
-  Feed: undefined;
+  Community: undefined;
   Settings: undefined;
 };
 

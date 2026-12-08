@@ -83,10 +83,9 @@ export type DbState = {
   connections: Connection[];
 };
 
-export type ImpressionSummary = {
+export type CommunityMember = {
   user: User;
-  previewBadges: Badge[];
-  totalBadges: number;
+  badgeCount: number;
   lastActiveAt: string;
 };
 

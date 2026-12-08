@@ -1,7 +1,7 @@
 import { loadDb, resetDb as resetMockDb, saveDb } from './db';
 import { isMutual, topBadges } from './engine';
 import type {
-  ImpressionSummary,
+  CommunityMember,
   PersonDetail,
   ReactionKind,
   User,
@@ -16,29 +16,19 @@ function totalBadges(grants: { userId: string }[], userId: string): number {
   return grants.filter(grant => grant.userId === userId).length;
 }
 
-/** 今日 9 张：同社区里最近活跃的 9 人，排除自己与已跳过的人。 */
-export async function fetchTodayImpressions(): Promise<ImpressionSummary[]> {
+/** 社区成员列表：同社区其他玩家，按最近活跃降序（MVP 不做发现流）。 */
+export async function fetchCommunityMembers(): Promise<CommunityMember[]> {
   const db = await loadDb();
   await delay();
 
   const viewerId = db.currentUserId;
-  const skipped = new Set(
-    db.reactions
-      .filter(
-        reaction =>
-          reaction.fromUserId === viewerId && reaction.kind === 'pass',
-      )
-      .map(reaction => reaction.onUserId),
-  );
 
   return db.users
-    .filter(user => user.id !== viewerId && !skipped.has(user.id))
+    .filter(user => user.id !== viewerId)
     .sort((a, b) => b.lastActiveAt.localeCompare(a.lastActiveAt))
-    .slice(0, 9)
     .map(user => ({
       user,
-      previewBadges: topBadges(db.grants, db.rules, user.id, 3),
-      totalBadges: totalBadges(db.grants, user.id),
+      badgeCount: totalBadges(db.grants, user.id),
       lastActiveAt: user.lastActiveAt,
     }));
 }

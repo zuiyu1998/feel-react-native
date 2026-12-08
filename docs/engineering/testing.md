@@ -32,10 +32,10 @@ module.exports = {
 
 三块配置各自解决的问题：
 
-| 配置 | 原因 |
-| --- | --- |
-| `preset` | 提供 RN 的 babel 转换、平台后缀解析（`.ios.js` / `.android.js`）与原生模块 mock |
-| `setupFilesAfterEnv` | 在每个测试文件执行前注入 AsyncStorage 的内存 mock |
+| 配置                      | 原因                                                                                                        |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `preset`                  | 提供 RN 的 babel 转换、平台后缀解析（`.ios.js` / `.android.js`）与原生模块 mock                             |
+| `setupFilesAfterEnv`      | 在每个测试文件执行前注入 AsyncStorage 的内存 mock                                                           |
 | `transformIgnorePatterns` | 这些包以 **ESM** 发布，默认 Jest 不转译 `node_modules`，会报 `Cannot use import statement outside a module` |
 
 ⚠️ 覆盖 `transformIgnorePatterns` 时必须把 preset 默认白名单里的
@@ -63,7 +63,7 @@ jest.mock('@react-native-async-storage/async-storage', () => {
 
 ### store 单测（推荐主力）
 
-[__tests__/state.test.ts](../../__tests__/state.test.ts) 直接操作 store，不渲染组件：
+[**tests**/state.test.ts](../../__tests__/state.test.ts) 直接操作 store，不渲染组件：
 
 ```ts
 import { evaluateRules, topBadges } from '../src/mock/engine';
@@ -79,7 +79,7 @@ it('按影响力降序排列', () => {
 
 ### 渲染冒烟测试
 
-[__tests__/App.test.tsx](../../__tests__/App.test.tsx) 用 `react-test-renderer` 渲染整个 `App`，
+[**tests**/App.test.tsx](../../__tests__/App.test.tsx) 用 `react-test-renderer` 渲染整个 `App`，
 同时覆盖了 Provider 装配、导航器、图标组件的导入链路：
 
 ```tsx
@@ -107,7 +107,9 @@ function renderWithProviders(ui: React.ReactElement) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 } },
   });
-  return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+  return render(
+    <QueryClientProvider client={client}>{ui}</QueryClientProvider>,
+  );
 }
 ```
 
@@ -123,10 +125,10 @@ global.fetch = jest.fn(async () => ({
 
 ## 常见问题
 
-| 现象 | 原因 / 处理 |
-| --- | --- |
-| `Cannot use import statement outside a module` | 有新的 ESM 依赖没进 `transformIgnorePatterns` 白名单 |
-| `act(...)` 告警 | 渲染或状态更新没包在 `act` 里，或异步更新没 await |
-| 计时器/动画相关超时 | `jest.useFakeTimers()` 并在用例结束时 `jest.useRealTimers()` |
-| 测试间状态互相影响 | 忘记重置单例 store（`setState`）或复用了同一个 `QueryClient` |
-| `Invariant Violation: TurboModuleRegistry...` | 某原生模块在 Jest 里没有 mock，先在 `jest.setup.js` 里 mock 掉 |
+| 现象                                           | 原因 / 处理                                                    |
+| ---------------------------------------------- | -------------------------------------------------------------- |
+| `Cannot use import statement outside a module` | 有新的 ESM 依赖没进 `transformIgnorePatterns` 白名单           |
+| `act(...)` 告警                                | 渲染或状态更新没包在 `act` 里，或异步更新没 await              |
+| 计时器/动画相关超时                            | `jest.useFakeTimers()` 并在用例结束时 `jest.useRealTimers()`   |
+| 测试间状态互相影响                             | 忘记重置单例 store（`setState`）或复用了同一个 `QueryClient`   |
+| `Invariant Violation: TurboModuleRegistry...`  | 某原生模块在 Jest 里没有 mock，先在 `jest.setup.js` 里 mock 掉 |

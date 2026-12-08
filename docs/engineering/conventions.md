@@ -7,15 +7,15 @@
 
 ## 命名
 
-| 类型 | 规则 | 示例 |
-| --- | --- | --- |
-| 组件文件 | `PascalCase.tsx`，与组件同名 | `StateView.tsx` |
-| 页面 | `XxxScreen.tsx`，导出 `XxxScreen` | `ImpressionFeedScreen.tsx` |
-| Hook | `useXxx.ts`，导出 `useXxx` | `useAppTheme.ts` |
-| store | `xxxStore.ts`，导出 `useXxxStore` | `settingsStore.ts` |
-| API 模块 | 按业务域名，小写 | `impressions.ts`、`client.ts` |
-| 类型 | `PascalCase`，能描述含义 | `RootStackParamList`、`ThemeMode` |
-| 常量 | `UPPER_SNAKE_CASE`（模块级） | `API_BASE_URL`、`TAB_ICONS`（历史命名） |
+| 类型     | 规则                              | 示例                                    |
+| -------- | --------------------------------- | --------------------------------------- |
+| 组件文件 | `PascalCase.tsx`，与组件同名      | `StateView.tsx`                         |
+| 页面     | `XxxScreen.tsx`，导出 `XxxScreen` | `CommunityScreen.tsx`                   |
+| Hook     | `useXxx.ts`，导出 `useXxx`        | `useAppTheme.ts`                        |
+| store    | `xxxStore.ts`，导出 `useXxxStore` | `settingsStore.ts`                      |
+| API 模块 | 按业务域名，小写                  | `impressions.ts`、`client.ts`           |
+| 类型     | `PascalCase`，能描述含义          | `RootStackParamList`、`ThemeMode`       |
+| 常量     | `UPPER_SNAKE_CASE`（模块级）      | `API_BASE_URL`、`TAB_ICONS`（历史命名） |
 
 布尔变量用 `is/has/should` 前缀：`isPending`、`isFavorite`、`hasHydrated`。
 
