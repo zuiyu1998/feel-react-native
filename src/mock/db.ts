@@ -16,7 +16,24 @@ export async function loadDb(): Promise<DbState> {
   const raw = await AsyncStorage.getItem(STORAGE_KEY);
   if (raw) {
     try {
-      state = JSON.parse(raw) as DbState;
+      const parsed = JSON.parse(raw) as Partial<DbState>;
+      const seed = createSeedState();
+      const now = new Date().toISOString();
+      // 兼容旧版本持久化数据：补齐后续新增的字段，避免 undefined 崩溃或规则扫描不到文章。
+      state = {
+        ...seed,
+        ...parsed,
+        articles: (parsed.articles ?? seed.articles).map(article => ({
+          ...article,
+          status: article.status ?? 'published',
+          publishedAt: article.publishedAt ?? article.updatedAt ?? now,
+          updatedAt: article.updatedAt ?? article.publishedAt ?? now,
+        })),
+        hiddenBadgeIds: parsed.hiddenBadgeIds ?? [],
+        viewed: parsed.viewed ?? [],
+        savedArticleIds: parsed.savedArticleIds ?? [],
+        lastDispatch: parsed.lastDispatch ?? null,
+      };
     } catch {
       state = createSeedState();
     }

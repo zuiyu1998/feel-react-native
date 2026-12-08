@@ -13,16 +13,27 @@ export const devKeys = {
   badges: () => [...devKeys.all, 'badges'] as const,
 };
 
+/**
+ * 开发面板模拟阅读 / 推进 1 天会同时影响文章统计、徽章墙、用户详情与社区成员卡片，
+ * 这里直接全量失效，避免某一页显示旧数据（真机联调时踩过）。
+ */
+function invalidateEverything(queryClient: ReturnType<typeof useQueryClient>) {
+  queryClient.invalidateQueries();
+}
+
 /** 模拟 N 次阅读（开发面板用）。 */
 export function useSimulateReads() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ articleId, count }: { articleId: string; count: number }) =>
-      simulateReads(articleId, count),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: devKeys.all });
-    },
+    mutationFn: ({
+      articleId,
+      count,
+    }: {
+      articleId: string;
+      count: number;
+    }) => simulateReads(articleId, count),
+    onSuccess: () => invalidateEverything(queryClient),
   });
 }
 
@@ -32,9 +43,7 @@ export function useAdvanceDay() {
 
   return useMutation({
     mutationFn: advanceDay,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: devKeys.all });
-    },
+    onSuccess: () => invalidateEverything(queryClient),
   });
 }
 

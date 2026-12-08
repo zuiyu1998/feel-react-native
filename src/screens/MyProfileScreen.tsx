@@ -137,7 +137,7 @@ export function MyProfileScreen({ navigation }: TabScreenProps<'Profile'>) {
 
         {profile.preview.length === 0 ? (
           <StateView
-            description="去社区里读文章、发文章，数据达标后就会有第一枚徽章。"
+            description="去社区读文章吧，数据达标后就会有第一枚徽章。"
             icon="albums-outline"
             title="还没有徽章"
           />

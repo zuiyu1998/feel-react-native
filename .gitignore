@@ -79,3 +79,7 @@ yarn.lock
 
 # Gradle è‡ªåŠ¨ç”Ÿæˆçš„ JVM toolchain é…ç½®ï¼ˆæœºå™¨ç›¸å…³ï¼Œç”± updateDaemonJvm ç”Ÿæˆï¼‰
 android/gradle/gradle-daemon-jvm.properties
+
+# ±¾µØÁªµ÷½ØÍ¼ / ÁÙÊ±ÎÄ¼ş
+.tmp/
+
