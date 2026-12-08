@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useResetMockData } from '../api/impressions';
 import { AppButton } from '../components/AppButton';
 import { Screen } from '../components/Screen';
-import type { TabScreenProps } from '../navigation/types';
+import type { RootStackScreenProps } from '../navigation/types';
 import { useSettingsStore } from '../state/settingsStore';
 import type { ThemeMode } from '../state/settingsStore';
 import { useAppTheme } from '../theme/useAppTheme';
@@ -16,7 +16,9 @@ const THEME_OPTIONS: { label: string; value: ThemeMode }[] = [
   { label: '深色', value: 'dark' },
 ];
 
-export function SettingsScreen({ navigation }: TabScreenProps<'Settings'>) {
+export function SettingsScreen({
+  navigation,
+}: RootStackScreenProps<'Settings'>) {
   const theme = useAppTheme();
   const insets = useSafeAreaInsets();
 

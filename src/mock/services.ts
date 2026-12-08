@@ -5,6 +5,8 @@ import type {
   ArticleView,
   BadgeDetail,
   CommunityMember,
+  MyProfile,
+  MyProfileBadge,
   PersonDetail,
   ReactionKind,
 } from './types';
@@ -243,6 +245,69 @@ export async function fetchBadgeDetail(grantId: string): Promise<BadgeDetail> {
     snapshot: grant.snapshot,
     awardedAt: grant.awardedAt,
   };
+}
+
+// ── 我的 ──────────────────────────────────────────────
+
+export const MAX_HIDDEN_BADGES = 3;
+
+export async function fetchMyProfile(): Promise<MyProfile> {
+  const db = await loadDb();
+  await delay();
+
+  const user = db.users.find(item => item.id === db.currentUserId);
+  if (!user) {
+    throw new Error('找不到当前用户');
+  }
+
+  const wall: MyProfileBadge[] = topBadges(
+    db.grants,
+    db.rules,
+    db.currentUserId,
+    100,
+  ).map(badge => ({
+    ...badge,
+    hidden: db.hiddenBadgeIds.includes(badge.grantId),
+  }));
+
+  return {
+    user,
+    preview: wall.filter(badge => !badge.hidden).slice(0, 20),
+    wall,
+    hiddenCount: wall.filter(badge => badge.hidden).length,
+    maxHidden: MAX_HIDDEN_BADGES,
+  };
+}
+
+/** 隐藏 / 取消隐藏自己的徽章；隐藏上限 3 枚（D-18）。 */
+export async function setBadgeHidden(
+  grantId: string,
+  hidden: boolean,
+): Promise<{ hidden: boolean }> {
+  const db = await loadDb();
+  await delay();
+
+  const grant = db.grants.find(item => item.id === grantId);
+  if (!grant || grant.userId !== db.currentUserId) {
+    throw new Error('只能管理自己的徽章');
+  }
+
+  if (hidden) {
+    if (
+      !db.hiddenBadgeIds.includes(grantId) &&
+      db.hiddenBadgeIds.length >= MAX_HIDDEN_BADGES
+    ) {
+      throw new Error(`最多隐藏 ${MAX_HIDDEN_BADGES} 枚徽章`);
+    }
+    if (!db.hiddenBadgeIds.includes(grantId)) {
+      db.hiddenBadgeIds.push(grantId);
+    }
+  } else {
+    db.hiddenBadgeIds = db.hiddenBadgeIds.filter(id => id !== grantId);
+  }
+
+  await saveDb();
+  return { hidden };
 }
 
 // ── 开发面板 ──────────────────────────────────────────

@@ -12,12 +12,13 @@ export type RootStackParamList = {
   ArticleDetail: { articleId: string };
   BadgeDetail: { grantId: string };
   DevPanel: undefined;
+  Settings: undefined;
 };
 
 /** 底部 Tab。 */
 export type TabParamList = {
   Community: undefined;
-  Settings: undefined;
+  Profile: undefined;
 };
 
 export type RootStackScreenProps<T extends keyof RootStackParamList> =

@@ -5,8 +5,8 @@
 
 | 项       | 内容                                                                  |
 | -------- | --------------------------------------------------------------------- |
-| 路由     | Tab「设置」                                                           |
-| 入口     | 底部 Tab                                                              |
+| 路由     | Stack `Settings`（从「我的」右上角进入）                              |
+| 入口     | 我的 → 齿轮图标                                                       |
 | 数据     | `useSettingsStore`（持久化）、`useResetMockData()`                    |
 | 关联需求 | [mvp-scope](../mvp-scope.md) §4、[user-system](../user-system.md) §13 |
 

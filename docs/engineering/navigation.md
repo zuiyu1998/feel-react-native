@@ -1,4 +1,4 @@
-# 路由
+﻿# 路由
 
 > **状态：已完成** ｜ 最后更新：2026-12-07
 > 已定稿，可作为实现与评审依据；状态规则见 [README.md](../README.md#文档状态)。
@@ -13,11 +13,12 @@ NavigationContainer（theme 随深浅色切换）
     ├── Tabs  headerShown: false
     │   └── Tab  TabParamList
     │       ├── Community  ← src/screens/CommunityScreen.tsx
-    │       └── Settings   ← src/screens/SettingsScreen.tsx
+    │       └── Profile    ← src/screens/MyProfileScreen.tsx
     ├── PersonDetail   params: { userId: string }
     ├── ArticleDetail  params: { articleId: string }
     ├── BadgeDetail    params: { grantId: string }
-    └── DevPanel       无参数（设置页进入）
+    ├── DevPanel       无参数（设置页进入）
+    └── Settings       无参数（我的 → 齿轮）
 ```
 
 - 导航器装配：[src/navigation/RootNavigator.tsx](../../src/navigation/RootNavigator.tsx)
@@ -29,16 +30,20 @@ NavigationContainer（theme 随深浅色切换）
 export type RootStackParamList = {
   Tabs: NavigatorScreenParams<TabParamList>;
   PersonDetail: { userId: string };
+  ArticleDetail: { articleId: string };
+  BadgeDetail: { grantId: string };
+  DevPanel: undefined;
+  Settings: undefined;
 };
 
 export type TabParamList = {
   Community: undefined;
-  Settings: undefined;
+  Profile: undefined;
 };
 ```
 
 `Tabs` 用 `NavigatorScreenParams<TabParamList>` 表达「这个栈页面里嵌了一个 Tab 导航」，这样既能
-`navigate('Tabs', { screen: 'Settings' })`，也能在类型上约束 Tab 的子路由。
+`navigate('Tabs', { screen: 'Profile' })`，也能在类型上约束 Tab 的子路由。
 
 ## 为什么有 `TabScreenProps`
 

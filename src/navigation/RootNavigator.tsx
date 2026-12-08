@@ -8,6 +8,7 @@ import { ArticleDetailScreen } from '../screens/ArticleDetailScreen';
 import { BadgeDetailScreen } from '../screens/BadgeDetailScreen';
 import { CommunityScreen } from '../screens/CommunityScreen';
 import { DevPanelScreen } from '../screens/DevPanelScreen';
+import { MyProfileScreen } from '../screens/MyProfileScreen';
 import { PersonDetailScreen } from '../screens/PersonDetailScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { toNavigationTheme } from '../theme/theme';
@@ -28,10 +29,10 @@ const communityTabIcon = ({ focused, color, size }: TabBarIconProps) => (
   />
 );
 
-const settingsTabIcon = ({ focused, color, size }: TabBarIconProps) => (
+const profileTabIcon = ({ focused, color, size }: TabBarIconProps) => (
   <Icon
     color={color}
-    name={focused ? 'settings' : 'settings-outline'}
+    name={focused ? 'person' : 'person-outline'}
     size={size}
   />
 );
@@ -59,9 +60,9 @@ function TabsNavigator() {
         options={{ title: '社区', tabBarIcon: communityTabIcon }}
       />
       <Tab.Screen
-        component={SettingsScreen}
-        name="Settings"
-        options={{ title: '设置', tabBarIcon: settingsTabIcon }}
+        component={MyProfileScreen}
+        name="Profile"
+        options={{ title: '我的', tabBarIcon: profileTabIcon }}
       />
     </Tab.Navigator>
   );
@@ -106,6 +107,11 @@ export function RootNavigator() {
           component={DevPanelScreen}
           name="DevPanel"
           options={{ title: '开发面板', headerBackTitle: '返回' }}
+        />
+        <Stack.Screen
+          component={SettingsScreen}
+          name="Settings"
+          options={{ title: '设置', headerBackTitle: '返回' }}
         />
       </Stack.Navigator>
     </NavigationContainer>
