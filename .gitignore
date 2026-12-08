@@ -73,3 +73,9 @@ yarn-error.log
 !.yarn/releases
 !.yarn/sdks
 !.yarn/versions
+
+# 本项目统一使用 npm（package-lock.json），忽略 yarn 生成的锁文件
+yarn.lock
+
+# Gradle 自动生成的 JVM toolchain 配置（机器相关，由 updateDaemonJvm 生成）
+android/gradle/gradle-daemon-jvm.properties
