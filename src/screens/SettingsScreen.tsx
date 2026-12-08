@@ -102,23 +102,27 @@ export function SettingsScreen({
           </View>
         </Section>
 
-        <Section title="开发">
-          <View style={styles.row}>
-            <View style={styles.rowText}>
-              <Text style={[styles.rowTitle, { color: theme.colors.text }]}>
-                开发面板
-              </Text>
-              <Text style={[styles.rowHint, { color: theme.colors.textMuted }]}>
-                模拟阅读、推进 1 天（T+1 派发）、重置数据（仅内测使用）
-              </Text>
+        {__DEV__ ? (
+          <Section title="开发">
+            <View style={styles.row}>
+              <View style={styles.rowText}>
+                <Text style={[styles.rowTitle, { color: theme.colors.text }]}>
+                  开发面板
+                </Text>
+                <Text
+                  style={[styles.rowHint, { color: theme.colors.textMuted }]}
+                >
+                  模拟阅读、推进 1 天（T+1 派发）、重置数据（仅内测使用）
+                </Text>
+              </View>
+              <AppButton
+                label="打开"
+                onPress={() => navigation.navigate('DevPanel')}
+                variant="ghost"
+              />
             </View>
-            <AppButton
-              label="打开"
-              onPress={() => navigation.navigate('DevPanel')}
-              variant="ghost"
-            />
-          </View>
-        </Section>
+          </Section>
+        ) : null}
       </ScrollView>
     </Screen>
   );

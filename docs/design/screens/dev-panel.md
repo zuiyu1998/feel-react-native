@@ -5,8 +5,8 @@
 
 | 项       | 内容                                                                             |
 | -------- | -------------------------------------------------------------------------------- |
-| 路由     | Stack `DevPanel`（从设置页「开发」进入）                                         |
-| 入口     | 设置 → 开发 → 开发面板                                                           |
+| 路由     | Stack `DevPanel`（开发包：设置页「开发」进入；正式包不显示入口）                 |
+| 入口     | 开发包：设置 → 开发 → 开发面板（`__DEV__` 判定）                                 |
 | 出口     | 可跳转 `ArticleDetail`                                                           |
 | 数据     | `useMyArticles()`、`useSimulateReads()`、`useAdvanceDay()`、`useResetMockData()` |
 | 关联需求 | [mvp-scope](../mvp-scope.md) §2/§5                                               |
