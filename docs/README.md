@@ -62,7 +62,7 @@ docs/
 | [design/screens/article-detail.md](design/screens/article-detail.md) | 已完成 | 文章详情：阅读计数、收藏、作者入口              |
 | [design/screens/badge-detail.md](design/screens/badge-detail.md)     | 已完成 | 徽章详情：规则、达标快照、证据、影响力          |
 | [design/screens/my-profile.md](design/screens/my-profile.md)         | 进行中 | 我的：徽章墙、前 20 自我预览、隐藏管理          |
-| [design/screens/connections.md](design/screens/connections.md)       | 进行中 | 已连接：双向成立结果页（MVP 无对话）            |
+| [design/screens/connections.md](design/screens/connections.md)       | 已废除 | 已连接：双向成立结果页（MVP 无对话）            |
 | [design/screens/dev-panel.md](design/screens/dev-panel.md)           | 已完成 | 开发面板：模拟阅读、推进一天、重置数据          |
 
 ## 技术（docs/engineering/）
@@ -81,9 +81,10 @@ docs/
 
 ## 已废除
 
-| 原文档                                               | 状态            | 替代 / 说明                                                                                                    |
-| ---------------------------------------------------- | --------------- | -------------------------------------------------------------------------------------------------------------- |
-| [design/screens/editor.md](design/screens/editor.md) | 2026-12-08 取消 | MVP 不实现文章编辑器，文章来自种子数据；编辑器留待 v1.1（见 [article-system](design/article-system.md) §3/§4） |
+| 原文档                                                         | 状态            | 替代 / 说明                                                                                                    |
+| -------------------------------------------------------------- | --------------- | -------------------------------------------------------------------------------------------------------------- |
+| [design/screens/editor.md](design/screens/editor.md)           | 2026-12-08 取消 | MVP 不实现文章编辑器，文章来自种子数据；编辑器留待 v1.1（见 [article-system](design/article-system.md) §3/§4） |
+| [design/screens/connections.md](design/screens/connections.md) | 2026-12-08 取消 | MVP 不提供已连接列表；双向连接状态只在用户详情页展示（[mvp-scope](design/mvp-scope.md) §1）                    |
 
 ## 约定
 

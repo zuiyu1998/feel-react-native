@@ -7,7 +7,6 @@ import type {
   CommunityMember,
   PersonDetail,
   ReactionKind,
-  User,
 } from './types';
 
 const NETWORK_DELAY_MS = 180;
@@ -107,19 +106,6 @@ export async function sendFeedback(
 
   await saveDb();
   return { connected };
-}
-
-export async function fetchConnections(): Promise<User[]> {
-  const db = await loadDb();
-  await delay();
-
-  const viewerId = db.currentUserId;
-  const connectedIds = db.connections
-    .filter(connection => connection.userIds.includes(viewerId))
-    .map(connection => connection.userIds.find(id => id !== viewerId))
-    .filter((id): id is string => Boolean(id));
-
-  return db.users.filter(user => connectedIds.includes(user.id));
 }
 
 export async function resetMockData(): Promise<void> {

@@ -54,7 +54,7 @@ scripts/                  # 工具脚本（docs:check 文档状态校验等）
 | [docs/design/screens/article-detail.md](docs/design/screens/article-detail.md) | 已完成 | 文章详情：阅读计数、收藏、作者入口                                                                           |
 | [docs/design/screens/badge-detail.md](docs/design/screens/badge-detail.md)     | 已完成 | 徽章详情：规则、达标快照、证据、影响力                                                                       |
 | [docs/design/screens/my-profile.md](docs/design/screens/my-profile.md)         | 进行中 | 我的：徽章墙、前 20 自我预览、隐藏管理                                                                       |
-| [docs/design/screens/connections.md](docs/design/screens/connections.md)       | 进行中 | 已连接：双向成立结果页（MVP 无对话）                                                                         |
+| [docs/design/screens/connections.md](docs/design/screens/connections.md)       | 已废除 | 已连接：双向成立结果页（MVP 无对话）                                                                         |
 | [docs/design/screens/dev-panel.md](docs/design/screens/dev-panel.md)           | 已完成 | 开发面板：模拟阅读、推进一天、重置数据                                                                       |
 | [docs/engineering/architecture.md](docs/engineering/architecture.md)           | 已完成 | 分层架构、目录职责、一次请求的完整链路                                                                       |
 | [docs/engineering/navigation.md](docs/engineering/navigation.md)               | 已完成 | 导航结构、新增页面/Tab、传参与类型、深链                                                                     |

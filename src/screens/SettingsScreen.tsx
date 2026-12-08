@@ -2,7 +2,7 @@ import type { PropsWithChildren } from 'react';
 import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useConnections, useResetMockData } from '../api/impressions';
+import { useResetMockData } from '../api/impressions';
 import { AppButton } from '../components/AppButton';
 import { Screen } from '../components/Screen';
 import type { TabScreenProps } from '../navigation/types';
@@ -29,7 +29,6 @@ export function SettingsScreen({ navigation }: TabScreenProps<'Settings'>) {
     state => state.setNotificationsEnabled,
   );
 
-  const connections = useConnections();
   const resetMockData = useResetMockData();
 
   return (
@@ -77,19 +76,6 @@ export function SettingsScreen({ navigation }: TabScreenProps<'Settings'>) {
               }}
               value={notificationsEnabled}
             />
-          </View>
-        </Section>
-
-        <Section title="连接">
-          <View style={styles.row}>
-            <View style={styles.rowText}>
-              <Text style={[styles.rowTitle, { color: theme.colors.text }]}>
-                已连接 {connections.data?.length ?? 0} 人
-              </Text>
-              <Text style={[styles.rowHint, { color: theme.colors.textMuted }]}>
-                双向「有感觉 / 想认识」后成立（对话下个版本开放）
-              </Text>
-            </View>
           </View>
         </Section>
 

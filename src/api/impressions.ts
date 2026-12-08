@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
   fetchCommunityMembers,
-  fetchConnections,
   fetchPersonDetail,
   resetMockData,
   sendFeedback,
@@ -14,7 +13,6 @@ export const impressionKeys = {
   members: () => [...impressionKeys.all, 'members'] as const,
   person: (userId: string) =>
     [...impressionKeys.all, 'person', userId] as const,
-  connections: () => [...impressionKeys.all, 'connections'] as const,
 };
 
 export function useCommunityMembers() {
@@ -31,13 +29,6 @@ export function usePersonDetail(userId: string) {
   });
 }
 
-export function useConnections() {
-  return useQuery({
-    queryKey: impressionKeys.connections(),
-    queryFn: fetchConnections,
-  });
-}
-
 export function useFeedback() {
   const queryClient = useQueryClient();
 
@@ -48,9 +39,6 @@ export function useFeedback() {
       queryClient.invalidateQueries({ queryKey: impressionKeys.members() });
       queryClient.invalidateQueries({
         queryKey: impressionKeys.person(variables.userId),
-      });
-      queryClient.invalidateQueries({
-        queryKey: impressionKeys.connections(),
       });
     },
   });
