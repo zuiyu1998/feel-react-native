@@ -27,7 +27,7 @@ src/
   navigation/
     types.ts              # RootStackParamList、TabParamList、全局类型增强
     RootNavigator.tsx     # NavigationContainer + Stack + 底部 Tab
-  screens/                # Community / PersonDetail / ArticleDetail / BadgeDetail / Editor / DevPanel / Settings
+  screens/                # Community / PersonDetail / ArticleDetail / BadgeDetail / DevPanel / Settings
   state/                  # Zustand stores：settings
   theme/                  # 色板、useAppTheme、Navigation 主题映射
 docs/                     # 项目文档：design/（设计）+ engineering/（技术）
@@ -50,7 +50,7 @@ scripts/                  # 工具脚本（docs:check 文档状态校验等）
 | [docs/design/screens/community.md](docs/design/screens/community.md)           | 已完成 | 社区页：成员列表（活跃排序），点入用户详情                                                                   |
 | [docs/design/screens/person-detail.md](docs/design/screens/person-detail.md)   | 已完成 | 用户详情：第一印象前 20 + 三档反馈 + 已连接状态                                                              |
 | [docs/design/screens/settings.md](docs/design/screens/settings.md)             | 已完成 | 设置：主题、通知、已连接数、重置演示数据                                                                     |
-| [docs/design/screens/editor.md](docs/design/screens/editor.md)                 | 已完成 | 写文章：块级编辑、草稿、发布检查                                                                             |
+| [docs/design/screens/editor.md](docs/design/screens/editor.md)                 | 已废除 | 写文章：块级编辑、草稿、发布检查                                                                             |
 | [docs/design/screens/article-detail.md](docs/design/screens/article-detail.md) | 已完成 | 文章详情：阅读计数、收藏、作者入口                                                                           |
 | [docs/design/screens/badge-detail.md](docs/design/screens/badge-detail.md)     | 已完成 | 徽章详情：规则、达标快照、证据、影响力                                                                       |
 | [docs/design/screens/my-profile.md](docs/design/screens/my-profile.md)         | 进行中 | 我的：徽章墙、前 20 自我预览、隐藏管理                                                                       |

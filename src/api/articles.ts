@@ -2,11 +2,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
   fetchArticle,
-  publishArticle,
   recordArticleView,
   toggleArticleSave,
 } from '../mock/services';
-import { impressionKeys } from './impressions';
 
 export const articleKeys = {
   all: ['articles'] as const,
@@ -44,19 +42,6 @@ export function useToggleArticleSave(articleId: string) {
       queryClient.invalidateQueries({
         queryKey: articleKeys.detail(articleId),
       });
-    },
-  });
-}
-
-export function usePublishArticle() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (input: { title: string; body: string }) =>
-      publishArticle(input),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: articleKeys.all });
-      queryClient.invalidateQueries({ queryKey: impressionKeys.members() });
     },
   });
 }

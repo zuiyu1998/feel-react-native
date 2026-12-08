@@ -391,7 +391,7 @@ impression = badges.filter(hidden = false)
 ```
 Tab: 社区（Communities）│ 我的（Profile）    ＋ 全局「写文章」入口
 
-Creation（Stack，从任意 Tab 进入）
+Creation（Stack，从任意 Tab 进入）   ← 编辑器 MVP 不实现（v1.1），当前文章来自种子数据
   ├── Editor                 块级编辑器 + 草稿 + 发布检查
   ├── ArticleDetail          正文 + 统计 + 作者入口（点作者 → PersonDetail）
   ├── DraftBox               草稿箱

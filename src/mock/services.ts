@@ -206,37 +206,6 @@ export async function toggleArticleSave(
   return { saved: !saved };
 }
 
-export async function publishArticle(input: {
-  title: string;
-  body: string;
-}): Promise<Article> {
-  const db = await loadDb();
-  await delay();
-
-  const now = new Date().toISOString();
-  const article: Article = {
-    id: `a-${Date.now()}`,
-    authorId: db.currentUserId,
-    communityId: db.community.id,
-    title: input.title.trim(),
-    body: input.body.trim(),
-    status: 'published',
-    publishedAt: now,
-    updatedAt: now,
-  };
-
-  db.articles.push(article);
-  db.stats.push({
-    articleId: article.id,
-    views: 0,
-    uniqueViews: 0,
-    savedBy: 0,
-  });
-
-  await saveDb();
-  return article;
-}
-
 export async function fetchMyArticles(): Promise<Article[]> {
   const db = await loadDb();
   await delay();

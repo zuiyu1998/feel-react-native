@@ -17,7 +17,6 @@ NavigationContainer（theme 随深浅色切换）
     ├── PersonDetail   params: { userId: string }
     ├── ArticleDetail  params: { articleId: string }
     ├── BadgeDetail    params: { grantId: string }
-    ├── Editor         无参数（发布后 replace 到 ArticleDetail）
     └── DevPanel       无参数（设置页进入）
 ```
 

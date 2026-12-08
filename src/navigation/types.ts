@@ -11,7 +11,6 @@ export type RootStackParamList = {
   PersonDetail: { userId: string };
   ArticleDetail: { articleId: string };
   BadgeDetail: { grantId: string };
-  Editor: undefined;
   DevPanel: undefined;
 };
 

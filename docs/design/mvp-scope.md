@@ -99,7 +99,7 @@ type MockConnection = { userIds: [string, string]; createdAt: string };
 
 ## 4. 页面范围
 
-> 每个页面的详细设计见 [`screens/`](screens/)：community / person-detail / settings / editor / article-detail / badge-detail / my-profile / connections / dev-panel。
+> 每个页面的详细设计见 [`screens/`](screens/)：community / person-detail / settings / article-detail / badge-detail / my-profile / connections / dev-panel。
 
 | 页面              | 内容                                                    | 是否 MVP                     |
 | ----------------- | ------------------------------------------------------- | ---------------------------- |
@@ -107,7 +107,6 @@ type MockConnection = { userIds: [string, string]; createdAt: string };
 | PersonDetail      | 第一印象前 20（3 列网格）+ 三档反馈 + 辅助信息          | ✅                           |
 | ArticleDetail     | 正文 + 阅读计数（进入即计一次 UV）+ 收藏 + **作者入口** | ✅                           |
 | BadgeDetail       | 规则说明 + 证据文章 + 达标快照                          | ✅                           |
-| Editor            | 标题 + 文本 + 发布（本地草稿）                          | ✅                           |
 | Connections       | 已连接列表（无对话入口）                                | ✅                           |
 | MyProfile         | 徽章墙 + 前 20 自我预览                                 | ✅                           |
 | DevPanel          | 模拟阅读 / 推进 1 天 / 重置数据                         | ✅（仅开发）                 |
@@ -116,13 +115,13 @@ type MockConnection = { userIds: [string, string]; createdAt: string };
 | 运营后台          | —                                                       | ❌                           |
 | 举报 / 审核       | —                                                       | ❌（内部演示不涉及公开内容） |
 
-导航沿用现有 Stack + Tab：Tab 为「社区 / 我的（MVP-A 先放设置）」，Stack 增加 `PersonDetail`、`ArticleDetail`、`BadgeDetail`、`Editor`、`Connections`、`DevPanel`。
+导航沿用现有 Stack + Tab：Tab 为「社区 / 我的（MVP-A 先放设置）」，Stack 增加 `PersonDetail`、`ArticleDetail`、`BadgeDetail`、`Connections`、`DevPanel`。
 
 ## 5. 核心闭环（演示脚本）
 
 ```
 1. 启动（mock 登录，默认进入「跑步」社区）
-2. 写一篇文章并发布
+2. 打开种子文章（林一的第一篇）
 3. 打开 DevPanel → 模拟 6 次阅读 → 推进 1 天
 4. 回到「我的」→ 徽章墙出现「第一篇文章被读过」
 5. 在社区成员列表点开某个人 → 详情页前 20 → 点「有感觉」
@@ -136,7 +135,7 @@ type MockConnection = { userIds: [string, string]; createdAt: string };
 | 阶段           | 内容                                                            | 验收                                         |
 | -------------- | --------------------------------------------------------------- | -------------------------------------------- |
 | M1-A（3–4 天） | mock db + seed + 接口层；社区页（成员列表）、PersonDetail、反馈 | 成员列表可点入、详情前 20 排序正确、反馈落库 |
-| M1-B（3–4 天） | Editor、ArticleDetail、统计模拟、T+1 派发、BadgeDetail          | DevPanel 推进后能看到徽章派发与证据快照      |
+| M1-B（3–4 天） | ArticleDetail、统计模拟、T+1 派发、BadgeDetail                  | DevPanel 推进后能看到徽章派发与证据快照      |
 | M1-C（2–3 天） | MyProfile、Connections、DevPanel 完善、空态与错误态             | 演示脚本 6 步一次跑通                        |
 
 ## 7. 验收指标（演示口径）

@@ -58,7 +58,7 @@ docs/
 | [design/screens/community.md](design/screens/community.md)           | 已完成 | 社区页：成员列表（活跃排序），点入用户详情      |
 | [design/screens/person-detail.md](design/screens/person-detail.md)   | 已完成 | 用户详情：第一印象前 20 + 三档反馈 + 已连接状态 |
 | [design/screens/settings.md](design/screens/settings.md)             | 已完成 | 设置：主题、通知、已连接数、重置演示数据        |
-| [design/screens/editor.md](design/screens/editor.md)                 | 已完成 | 写文章：块级编辑、草稿、发布检查                |
+| [design/screens/editor.md](design/screens/editor.md)                 | 已废除 | 写文章：块级编辑、草稿、发布检查                |
 | [design/screens/article-detail.md](design/screens/article-detail.md) | 已完成 | 文章详情：阅读计数、收藏、作者入口              |
 | [design/screens/badge-detail.md](design/screens/badge-detail.md)     | 已完成 | 徽章详情：规则、达标快照、证据、影响力          |
 | [design/screens/my-profile.md](design/screens/my-profile.md)         | 进行中 | 我的：徽章墙、前 20 自我预览、隐藏管理          |
@@ -81,7 +81,9 @@ docs/
 
 ## 已废除
 
-暂无。有文档被替代时在这里登记「原文档 → 替代文档」。
+| 原文档                                               | 状态            | 替代 / 说明                                                                                                    |
+| ---------------------------------------------------- | --------------- | -------------------------------------------------------------------------------------------------------------- |
+| [design/screens/editor.md](design/screens/editor.md) | 2026-12-08 取消 | MVP 不实现文章编辑器，文章来自种子数据；编辑器留待 v1.1（见 [article-system](design/article-system.md) §3/§4） |
 
 ## 约定
 
