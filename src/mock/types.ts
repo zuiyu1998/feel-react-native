@@ -95,6 +95,13 @@ export type CommunityMember = {
   lastActiveAt: string;
 };
 
+/** 社区代表作：一篇文章 + 作者 + 统计 */
+export type CommunityArticle = {
+  article: Article;
+  author: User;
+  stats: ArticleStats;
+};
+
 export type PersonDetail = {
   user: User;
   badges: Badge[];

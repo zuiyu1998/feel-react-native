@@ -1,21 +1,25 @@
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useCommunityArticles } from '../api/articles';
 import { useCommunityMembers } from '../api/impressions';
 import { Icon } from '../components/Icon';
 import { Screen } from '../components/Screen';
 import { StateView } from '../components/StateView';
-import type { CommunityMember } from '../mock/types';
+import type { CommunityArticle, CommunityMember } from '../mock/types';
 import type { TabScreenProps } from '../navigation/types';
 import { useAppTheme } from '../theme/useAppTheme';
+
+const FEATURED_ARTICLE_LIMIT = 5;
 
 export function CommunityScreen({ navigation }: TabScreenProps<'Community'>) {
   const theme = useAppTheme();
   const membersQuery = useCommunityMembers();
+  const articlesQuery = useCommunityArticles();
 
-  if (membersQuery.isPending) {
+  if (membersQuery.isPending || articlesQuery.isPending) {
     return (
       <Screen>
-        <StateView loading title="正在加载社区成员…" />
+        <StateView loading title="正在加载社区…" />
       </Screen>
     );
   }
@@ -36,6 +40,8 @@ export function CommunityScreen({ navigation }: TabScreenProps<'Community'>) {
   }
 
   const members = membersQuery.data ?? [];
+  const articles = articlesQuery.data ?? [];
+  const featured = articles.slice(0, FEATURED_ARTICLE_LIMIT);
 
   return (
     <Screen>
@@ -50,7 +56,52 @@ export function CommunityScreen({ navigation }: TabScreenProps<'Community'>) {
               #跑步
             </Text>
             <Text style={[styles.hint, { color: theme.colors.textMuted }]}>
-              成员 {members.length} 位 · 点成员查看 TA 的第一印象
+              成员 {members.length} 位 · 代表作 {articles.length} 篇
+            </Text>
+
+            <Text
+              style={[styles.sectionTitle, { color: theme.colors.textMuted }]}
+            >
+              代表作
+            </Text>
+
+            {articlesQuery.isError ? (
+              <Text style={[styles.hint, { color: theme.colors.danger }]}>
+                代表作加载失败，点此重试
+              </Text>
+            ) : null}
+
+            {featured.map(item => (
+              <ArticleRow
+                key={item.article.id}
+                item={item}
+                onPress={() =>
+                  navigation.navigate('ArticleDetail', {
+                    articleId: item.article.id,
+                  })
+                }
+              />
+            ))}
+
+            {articles.length > FEATURED_ARTICLE_LIMIT ? (
+              <Text style={[styles.hint, { color: theme.colors.textMuted }]}>
+                共 {articles.length} 篇 · 展示最新 {FEATURED_ARTICLE_LIMIT} 篇
+              </Text>
+            ) : null}
+
+            {articles.length === 0 ? (
+              <Text style={[styles.hint, { color: theme.colors.textMuted }]}>
+                社区还没有文章，等第一篇作品。
+              </Text>
+            ) : null}
+
+            <Text
+              style={[styles.sectionTitle, { color: theme.colors.textMuted }]}
+            >
+              成员
+            </Text>
+            <Text style={[styles.hint, { color: theme.colors.textMuted }]}>
+              点成员查看 TA 的第一印象
             </Text>
           </View>
         }
@@ -71,6 +122,45 @@ export function CommunityScreen({ navigation }: TabScreenProps<'Community'>) {
         )}
       />
     </Screen>
+  );
+}
+
+function ArticleRow({
+  item,
+  onPress,
+}: {
+  item: CommunityArticle;
+  onPress: () => void;
+}) {
+  const theme = useAppTheme();
+  const { article, author, stats } = item;
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={[
+        styles.articleRow,
+        {
+          backgroundColor: theme.colors.card,
+          borderColor: theme.colors.border,
+        },
+      ]}
+    >
+      <View style={styles.articleText}>
+        <Text
+          numberOfLines={2}
+          style={[styles.articleTitle, { color: theme.colors.text }]}
+        >
+          {article.title}
+        </Text>
+        <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
+          {author.nickname} · {stats.uniqueViews} 人读过 · {stats.savedBy} 收藏
+          · {formatDate(article.publishedAt ?? article.updatedAt)}
+        </Text>
+      </View>
+      <Icon color={theme.colors.textMuted} name="chevron-forward" size={18} />
+    </Pressable>
   );
 }
 
@@ -124,6 +214,11 @@ function formatActive(iso: string): string {
   return hours < 24 ? `${hours} 小时前` : `${Math.round(hours / 24)} 天前`;
 }
 
+function formatDate(iso: string): string {
+  const date = new Date(iso);
+  return `${date.getMonth() + 1}/${date.getDate()}`;
+}
+
 function Separator() {
   return <View style={styles.separator} />;
 }
@@ -134,8 +229,8 @@ const styles = StyleSheet.create({
     paddingBottom: 32,
   },
   header: {
-    gap: 4,
-    marginBottom: 12,
+    gap: 10,
+    marginBottom: 14,
   },
   community: {
     fontSize: 20,
@@ -143,6 +238,31 @@ const styles = StyleSheet.create({
   },
   hint: {
     fontSize: 12,
+    lineHeight: 18,
+  },
+  sectionTitle: {
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 0.8,
+    marginTop: 4,
+  },
+  articleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+  },
+  articleText: {
+    flex: 1,
+    gap: 5,
+  },
+  articleTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    lineHeight: 20,
   },
   row: {
     flexDirection: 'row',

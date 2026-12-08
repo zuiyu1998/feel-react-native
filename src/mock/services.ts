@@ -4,6 +4,7 @@ import type {
   Article,
   ArticleView,
   BadgeDetail,
+  CommunityArticle,
   CommunityMember,
   MyProfile,
   MyProfileBadge,
@@ -35,6 +36,38 @@ export async function fetchCommunityMembers(): Promise<CommunityMember[]> {
       badgeCount: totalBadges(db.grants, user.id),
       lastActiveAt: user.lastActiveAt,
     }));
+}
+
+/** 社区代表作：本社区已发布文章，按发布时间倒序（MVP 不做推荐算法）。 */
+export async function fetchCommunityArticles(): Promise<CommunityArticle[]> {
+  const db = await loadDb();
+  await delay();
+
+  return db.articles
+    .filter(
+      article =>
+        article.communityId === db.community.id &&
+        article.status === 'published',
+    )
+    .sort((a, b) =>
+      (b.publishedAt ?? b.updatedAt).localeCompare(
+        a.publishedAt ?? a.updatedAt,
+      ),
+    )
+    .map(article => {
+      const author = db.users.find(user => user.id === article.authorId);
+      if (!author) {
+        return null;
+      }
+      const stats = db.stats.find(item => item.articleId === article.id) ?? {
+        articleId: article.id,
+        views: 0,
+        uniqueViews: 0,
+        savedBy: 0,
+      };
+      return { article, author, stats };
+    })
+    .filter((item): item is CommunityArticle => item !== null);
 }
 
 export async function fetchPersonDetail(userId: string): Promise<PersonDetail> {

@@ -26,13 +26,8 @@ export function useSimulateReads() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({
-      articleId,
-      count,
-    }: {
-      articleId: string;
-      count: number;
-    }) => simulateReads(articleId, count),
+    mutationFn: ({ articleId, count }: { articleId: string; count: number }) =>
+      simulateReads(articleId, count),
     onSuccess: () => invalidateEverything(queryClient),
   });
 }

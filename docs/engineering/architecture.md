@@ -60,11 +60,11 @@
 
 ```
 CommunityScreen
-  └─ useCommunityMembers()                                // src/api/impressions.ts
-       └─ useQuery({ queryKey: ['impressions','members'], queryFn: fetchCommunityMembers })
-            └─ fetchCommunityMembers()                    // src/mock/services.ts
-                 └─ loadDb()                              // src/mock/db.ts（AsyncStorage 持久化）
-                      └─ topBadges / evaluateRules        // src/mock/engine.ts（纯函数，可单测）
+  ├─ useCommunityMembers()                                // src/api/impressions.ts
+  │    └─ fetchCommunityMembers()                         // src/mock/services.ts
+  └─ useCommunityArticles()                               // src/api/articles.ts
+       └─ fetchCommunityArticles()                        // 本社区已发布文章，按时间倒序
+            └─ loadDb() + topBadges / evaluateRules        // src/mock/db.ts、engine.ts
 
 返回后：Query 缓存 → FlatList 渲染
 进入详情：PersonDetail ← usePersonDetail(userId)
