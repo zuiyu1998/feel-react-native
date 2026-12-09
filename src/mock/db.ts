@@ -29,7 +29,6 @@ export async function loadDb(): Promise<DbState> {
           publishedAt: article.publishedAt ?? article.updatedAt ?? now,
           updatedAt: article.updatedAt ?? article.publishedAt ?? now,
         })),
-        hiddenBadgeIds: parsed.hiddenBadgeIds ?? [],
         viewed: parsed.viewed ?? [],
         savedArticleIds: parsed.savedArticleIds ?? [],
         lastDispatch: parsed.lastDispatch ?? null,

@@ -1,19 +1,10 @@
-import {
-  Alert,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useMyProfile, useToggleBadgeHidden } from '../api/profile';
-import { AppButton } from '../components/AppButton';
+import { useMyProfile } from '../api/profile';
 import { Icon } from '../components/Icon';
 import { Screen } from '../components/Screen';
 import { StateView } from '../components/StateView';
-import type { MyProfileBadge } from '../mock/types';
 import type { TabScreenProps } from '../navigation/types';
 import { useAppTheme } from '../theme/useAppTheme';
 
@@ -21,7 +12,6 @@ export function MyProfileScreen({ navigation }: TabScreenProps<'Profile'>) {
   const theme = useAppTheme();
   const insets = useSafeAreaInsets();
   const profileQuery = useMyProfile();
-  const toggleHidden = useToggleBadgeHidden();
 
   if (profileQuery.isPending) {
     return (
@@ -48,15 +38,6 @@ export function MyProfileScreen({ navigation }: TabScreenProps<'Profile'>) {
 
   const profile = profileQuery.data;
 
-  const handleToggle = (badge: MyProfileBadge) => {
-    toggleHidden.mutate(
-      { grantId: badge.grantId, hidden: !badge.hidden },
-      {
-        onError: error => Alert.alert('无法修改', (error as Error).message),
-      },
-    );
-  };
-
   return (
     <Screen>
       <ScrollView
@@ -79,9 +60,7 @@ export function MyProfileScreen({ navigation }: TabScreenProps<'Profile'>) {
               {profile.user.nickname}
             </Text>
             <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
-              徽章 {profile.wall.length} 枚 · 已隐藏 {profile.hiddenCount}/
-              {profile.maxHidden}
-              {profile.hiddenCount >= profile.maxHidden ? '（已达上限）' : ''}
+              徽章 {profile.wall.length} 枚
             </Text>
           </View>
           <Pressable
@@ -102,7 +81,7 @@ export function MyProfileScreen({ navigation }: TabScreenProps<'Profile'>) {
           第一印象预览 · 前 20（只读）
         </Text>
         <Text style={[styles.hint, { color: theme.colors.textMuted }]}>
-          这是别人在详情页看到的样子；排序由影响力决定，不能调整。
+          这是别人在详情页看到的样子：由影响力决定，不能调整、不能隐藏。
         </Text>
 
         <View style={styles.grid}>
@@ -149,8 +128,12 @@ export function MyProfileScreen({ navigation }: TabScreenProps<'Profile'>) {
         </Text>
 
         {profile.wall.map(badge => (
-          <View
+          <Pressable
             key={badge.grantId}
+            accessibilityRole="button"
+            onPress={() =>
+              navigation.navigate('BadgeDetail', { grantId: badge.grantId })
+            }
             style={[
               styles.row,
               {
@@ -159,39 +142,24 @@ export function MyProfileScreen({ navigation }: TabScreenProps<'Profile'>) {
               },
             ]}
           >
-            <Pressable
-              accessibilityRole="button"
-              onPress={() =>
-                navigation.navigate('BadgeDetail', { grantId: badge.grantId })
-              }
-              style={styles.rowText}
-            >
+            <View style={styles.rowText}>
               <Text style={[styles.rowTitle, { color: theme.colors.text }]}>
                 {badge.name}
-                {badge.hidden ? '（已隐藏）' : ''}
               </Text>
               <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
                 影响力 {badge.influence} · {formatDate(badge.awardedAt)}
               </Text>
-            </Pressable>
-            <AppButton
-              disabled={
-                toggleHidden.isPending ||
-                (!badge.hidden && profile.hiddenCount >= profile.maxHidden)
-              }
-              label={badge.hidden ? '取消隐藏' : '隐藏'}
-              onPress={() => handleToggle(badge)}
-              variant="ghost"
+            </View>
+            <Icon
+              color={theme.colors.textMuted}
+              name="chevron-forward"
+              size={18}
             />
-          </View>
+          </Pressable>
         ))}
 
         <Text style={[styles.hint, { color: theme.colors.textMuted }]}>
-          隐藏是隐私开关：隐藏后由第 21
-          名补位，不改变影响力，也不能用来「只留光鲜的」。
-          {profile.hiddenCount >= profile.maxHidden
-            ? '已达到隐藏上限，取消一枚后才能隐藏新的徽章。'
-            : ''}
+          徽章由作品数据达标后派发：不能购买、不能隐藏、不能挑选，排序只由影响力决定。
         </Text>
       </ScrollView>
     </Screen>

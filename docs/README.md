@@ -1,4 +1,4 @@
-# 文档索引
+﻿# 文档索引
 
 > **状态：已完成** ｜ 最后更新：2026-12-07
 > 本文件是索引，负责维护文档清单与状态；状态规则见下方「文档状态」。
@@ -61,7 +61,7 @@ docs/
 | [design/screens/editor.md](design/screens/editor.md)                 | 已废除 | 写文章：块级编辑、草稿、发布检查                |
 | [design/screens/article-detail.md](design/screens/article-detail.md) | 已完成 | 文章详情：阅读计数、收藏、作者入口              |
 | [design/screens/badge-detail.md](design/screens/badge-detail.md)     | 已完成 | 徽章详情：规则、达标快照、证据、影响力          |
-| [design/screens/my-profile.md](design/screens/my-profile.md)         | 已完成 | 我的：徽章墙、前 20 自我预览、隐藏管理          |
+| [design/screens/my-profile.md](design/screens/my-profile.md)         | 已完成 | 我的：徽章墙、前 20 自我预览                    |
 | [design/screens/connections.md](design/screens/connections.md)       | 已废除 | 已连接：双向成立结果页（MVP 无对话）            |
 | [design/screens/dev-panel.md](design/screens/dev-panel.md)           | 已完成 | 开发面板：模拟阅读、推进一天、重置数据          |
 

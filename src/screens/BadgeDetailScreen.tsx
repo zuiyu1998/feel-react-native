@@ -1,7 +1,6 @@
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { useBadgeDetail, useToggleBadgeHiddenFromDetail } from '../api/badges';
-import { AppButton } from '../components/AppButton';
+import { useBadgeDetail } from '../api/badges';
 import { Screen } from '../components/Screen';
 import { StateView } from '../components/StateView';
 import type { RootStackScreenProps } from '../navigation/types';
@@ -14,7 +13,6 @@ export function BadgeDetailScreen({
   const { grantId } = route.params;
   const theme = useAppTheme();
   const badgeQuery = useBadgeDetail(grantId);
-  const toggleHidden = useToggleBadgeHiddenFromDetail(grantId);
 
   if (badgeQuery.isPending) {
     return (
@@ -39,8 +37,7 @@ export function BadgeDetailScreen({
     );
   }
 
-  const { badge, rule, article, snapshot, awardedAt, isMine, hidden } =
-    badgeQuery.data;
+  const { badge, rule, article, snapshot, awardedAt } = badgeQuery.data;
 
   return (
     <Screen>
@@ -53,29 +50,10 @@ export function BadgeDetailScreen({
         </Text>
         <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
           {formatDateTime(awardedAt)} 获得 · 影响力由运营设定
-          {isMine && hidden ? ' · 已隐藏' : ''}
         </Text>
-
-        {isMine ? (
-          <View style={styles.hideRow}>
-            <AppButton
-              disabled={toggleHidden.isPending}
-              label={hidden ? '取消隐藏' : '隐藏这枚徽章'}
-              onPress={() =>
-                toggleHidden.mutate(!hidden, {
-                  onError: (error: Error) =>
-                    Alert.alert('无法修改', error.message),
-                })
-              }
-              variant="ghost"
-            />
-            <Text style={[styles.hint, { color: theme.colors.textMuted }]}>
-              {hidden
-                ? '已隐藏：不再出现在第一印象，可在「我的」取消隐藏。'
-                : '隐藏后不再出现在第一印象；每人最多隐藏 3 枚。'}
-            </Text>
-          </View>
-        ) : null}
+        <Text style={[styles.hint, { color: theme.colors.textMuted }]}>
+          徽章由作品数据达标后派发，不能购买、不能隐藏、不能挑选。
+        </Text>
 
         <Section title="规则">
           <Text style={[styles.text, { color: theme.colors.text }]}>
@@ -188,10 +166,6 @@ const styles = StyleSheet.create({
   influence: {
     fontSize: 14,
     fontWeight: '700',
-  },
-  hideRow: {
-    gap: 8,
-    alignItems: 'flex-start',
   },
   hint: {
     fontSize: 11,

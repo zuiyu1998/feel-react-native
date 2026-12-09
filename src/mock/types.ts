@@ -84,7 +84,6 @@ export type DbState = {
   reactions: Reaction[];
   connections: Connection[];
   savedArticleIds: string[];
-  hiddenBadgeIds: string[];
   viewed: { articleId: string; date: string }[];
   lastDispatch: { at: string; granted: number } | null;
 };
@@ -127,17 +126,11 @@ export type BadgeDetail = {
   article: { id: string; title: string } | null;
   snapshot: Grant['snapshot'];
   awardedAt: string;
-  isMine: boolean;
-  hidden: boolean;
 };
 
-/** 我的页面：徽章墙 + 前 20 自我预览 */
-export type MyProfileBadge = Badge & { hidden: boolean };
-
+/** 我的页面：徽章墙 + 前 20 自我预览（徽章不可隐藏或挑选） */
 export type MyProfile = {
   user: User;
   preview: Badge[];
-  wall: MyProfileBadge[];
-  hiddenCount: number;
-  maxHidden: number;
+  wall: Badge[];
 };

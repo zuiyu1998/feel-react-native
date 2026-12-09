@@ -252,7 +252,6 @@ export function createSeedState(): DbState {
     reactions: SEEDED_REACTIONS,
     connections: [],
     savedArticleIds: [],
-    hiddenBadgeIds: [],
     viewed: [],
     lastDispatch: null,
   };
