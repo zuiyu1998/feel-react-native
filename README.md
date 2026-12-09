@@ -53,7 +53,7 @@ scripts/                  # 工具脚本（docs:check 文档状态校验等）
 | [docs/design/screens/editor.md](docs/design/screens/editor.md)                 | 已废除 | 写文章：块级编辑、草稿、发布检查                                                                             |
 | [docs/design/screens/article-detail.md](docs/design/screens/article-detail.md) | 已完成 | 作品详情：图文 / 视频封面、收藏、楼中楼评论、作者入口                                                        |
 | [docs/design/screens/badge-detail.md](docs/design/screens/badge-detail.md)     | 已完成 | 徽章详情：规则、达标快照、证据、影响力                                                                       |
-| [docs/design/screens/my-profile.md](docs/design/screens/my-profile.md)         | 进行中 | 我的：B 站式个人中心（数据三格 / 创作数据 / 徽章墙）                                                         |
+| [docs/design/screens/my-profile.md](docs/design/screens/my-profile.md)         | 已完成 | 我的：B 站式个人中心（数据三格 / 创作数据 / 徽章墙）                                                         |
 | [docs/design/screens/recommended.md](docs/design/screens/recommended.md)       | 已完成 | 推荐：双列封面流（图文 / 视频），点作者进第一印象                                                            |
 | [docs/design/screens/activity.md](docs/design/screens/activity.md)             | 已完成 | 动态：已连接 / 互动过的人的新文章与徽章                                                                      |
 | [docs/design/screens/login.md](docs/design/screens/login.md)                   | 已完成 | 登录：手机号 + 固定验证码，游客可浏览                                                                        |

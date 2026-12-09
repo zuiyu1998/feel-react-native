@@ -166,10 +166,20 @@ export type BadgeDetail = {
 };
 
 /** 我的页面：徽章墙 + 前 20 自我预览（徽章不可隐藏或挑选） */
+export type ProfileStats = {
+  workCount: number;
+  articleCount: number;
+  videoCount: number;
+  totalUniqueViews: number;
+  totalSaves: number;
+};
+
 export type MyProfile = {
   user: User;
   preview: Badge[];
   wall: Badge[];
+  stats: ProfileStats;
+  recentWorks: CommunityArticle[];
 };
 
 /** 会话：是否登录 + 当前用户 */

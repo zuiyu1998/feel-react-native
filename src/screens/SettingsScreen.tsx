@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useResetMockData } from '../api/impressions';
-import { useLogout, useSession } from '../api/session';
+import { useSession } from '../api/session';
 import { AppButton } from '../components/AppButton';
 import { Screen } from '../components/Screen';
 import type { RootStackScreenProps } from '../navigation/types';
@@ -34,7 +34,6 @@ export function SettingsScreen({
 
   const resetMockData = useResetMockData();
   const session = useSession();
-  const logout = useLogout();
 
   return (
     <Screen>
@@ -52,23 +51,11 @@ export function SettingsScreen({
               </Text>
               <Text style={[styles.rowHint, { color: theme.colors.textMuted }]}>
                 {session.data?.signedIn
-                  ? '已登录 · 手机号 + 验证码（mock）'
+                  ? '已登录 · 退出登录在「我的」页底部'
                   : '游客态：只能浏览，写操作需要登录'}
               </Text>
             </View>
-            {session.data?.signedIn ? (
-              <AppButton
-                disabled={logout.isPending}
-                label="退出登录"
-                onPress={() =>
-                  logout.mutate(undefined, {
-                    onSuccess: () =>
-                      navigation.navigate('Tabs', { screen: 'Profile' }),
-                  })
-                }
-                variant="ghost"
-              />
-            ) : (
+            {session.data?.signedIn ? null : (
               <AppButton
                 label="登录"
                 onPress={() => navigation.navigate('Login')}

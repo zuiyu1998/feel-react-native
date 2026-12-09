@@ -92,7 +92,11 @@ function TabsNavigator() {
       <Tab.Screen
         component={MyProfileScreen}
         name="Profile"
-        options={{ title: '我的', tabBarIcon: profileTabIcon }}
+        options={{
+          headerShown: false,
+          title: '我的',
+          tabBarIcon: profileTabIcon,
+        }}
       />
     </Tab.Navigator>
   );

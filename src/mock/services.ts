@@ -298,10 +298,58 @@ export async function fetchMyProfile(): Promise<MyProfile> {
   // 徽章不可隐藏、不可挑选：徽章墙与预览都来自同一份按影响力排序的结果。
   const wall = topBadges(db.grants, db.rules, db.currentUserId, 100);
 
+  const myWorks = db.articles
+    .filter(
+      article =>
+        article.authorId === db.currentUserId && article.status === 'published',
+    )
+    .sort((a, b) =>
+      (b.publishedAt ?? b.updatedAt).localeCompare(
+        a.publishedAt ?? a.updatedAt,
+      ),
+    );
+
+  const statsOf = (articleId: string) =>
+    db.stats.find(item => item.articleId === articleId) ?? {
+      articleId,
+      views: 0,
+      uniqueViews: 0,
+      savedBy: 0,
+    };
+
+  const stats = myWorks.reduce(
+    (acc, article) => {
+      const item = statsOf(article.id);
+
+      return {
+        workCount: acc.workCount + 1,
+        articleCount: acc.articleCount + (article.kind === 'article' ? 1 : 0),
+        videoCount: acc.videoCount + (article.kind === 'video' ? 1 : 0),
+        totalUniqueViews: acc.totalUniqueViews + item.uniqueViews,
+        totalSaves: acc.totalSaves + item.savedBy,
+      };
+    },
+    {
+      workCount: 0,
+      articleCount: 0,
+      videoCount: 0,
+      totalUniqueViews: 0,
+      totalSaves: 0,
+    },
+  );
+
+  const recentWorks = myWorks.slice(0, 3).map(article => ({
+    article,
+    author: user,
+    stats: statsOf(article.id),
+  }));
+
   return {
     user,
     preview: wall.slice(0, 20),
     wall,
+    stats,
+    recentWorks,
   };
 }
 
