@@ -338,18 +338,11 @@ export async function fetchMyProfile(): Promise<MyProfile> {
     },
   );
 
-  const recentWorks = myWorks.slice(0, 3).map(article => ({
-    article,
-    author: user,
-    stats: statsOf(article.id),
-  }));
-
   return {
     user,
     preview: wall.slice(0, 20),
     wall,
     stats,
-    recentWorks,
   };
 }
 

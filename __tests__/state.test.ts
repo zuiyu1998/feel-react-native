@@ -273,7 +273,7 @@ describe('my profile', () => {
     await resetMockData();
   });
 
-  it('汇总我的作品数据与最近作品', async () => {
+  it('汇总我的作品数据', async () => {
     const profile = await fetchMyProfile();
 
     expect(profile.stats.workCount).toBe(1);
@@ -281,8 +281,6 @@ describe('my profile', () => {
     expect(profile.stats.videoCount).toBe(0);
     expect(profile.stats.totalUniqueViews).toBe(12);
     expect(profile.stats.totalSaves).toBe(1);
-    expect(profile.recentWorks).toHaveLength(1);
-    expect(profile.recentWorks[0].article.id).toBe('a1');
   });
 });
 

@@ -179,7 +179,6 @@ export type MyProfile = {
   preview: Badge[];
   wall: Badge[];
   stats: ProfileStats;
-  recentWorks: CommunityArticle[];
 };
 
 /** 会话：是否登录 + 当前用户 */

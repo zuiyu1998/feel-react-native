@@ -1,5 +1,4 @@
-import { useRef, useState } from 'react';
-import type { ComponentProps, ElementRef } from 'react';
+import type { ComponentProps } from 'react';
 import {
   Alert,
   Pressable,
@@ -16,7 +15,6 @@ import { useRefetchOnFocus } from '../api/useRefetchOnFocus';
 import { Icon } from '../components/Icon';
 import { Screen } from '../components/Screen';
 import { StateView } from '../components/StateView';
-import type { CommunityArticle } from '../mock/types';
 import type { TabScreenProps } from '../navigation/types';
 import { useAppTheme } from '../theme/useAppTheme';
 
@@ -27,9 +25,6 @@ export function MyProfileScreen({ navigation }: TabScreenProps<'Profile'>) {
   const profileQuery = useMyProfile();
   const logout = useLogout();
   useRefetchOnFocus();
-
-  const scrollRef = useRef<ElementRef<typeof ScrollView>>(null);
-  const [worksY, setWorksY] = useState(0);
 
   if (session.isPending) {
     return (
@@ -58,11 +53,8 @@ export function MyProfileScreen({ navigation }: TabScreenProps<'Profile'>) {
           </Pressable>
         </View>
         <StateView
-          actionIcon="log-in-outline"
-          actionLabel="登录"
           description="登录后才能查看自己的徽章墙与作品；游客仍可浏览社区。"
           icon="person-outline"
-          onAction={() => navigation.navigate('Login')}
           title="还没有登录"
         />
       </Screen>
@@ -106,13 +98,6 @@ export function MyProfileScreen({ navigation }: TabScreenProps<'Profile'>) {
     ]);
   };
 
-  const scrollToWorks = () => {
-    scrollRef.current?.scrollTo({
-      y: Math.max(worksY - 12, 0),
-      animated: true,
-    });
-  };
-
   return (
     <Screen>
       <ScrollView
@@ -120,7 +105,6 @@ export function MyProfileScreen({ navigation }: TabScreenProps<'Profile'>) {
           styles.content,
           { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 32 },
         ]}
-        ref={scrollRef}
       >
         <View style={styles.header}>
           <View
@@ -191,54 +175,6 @@ export function MyProfileScreen({ navigation }: TabScreenProps<'Profile'>) {
             ]}
           />
           <StatCell label="收藏" value={stats.totalSaves} />
-        </View>
-
-        <View onLayout={event => setWorksY(event.nativeEvent.layout.y)}>
-          <View style={styles.sectionHeader}>
-            <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>
-              创作数据
-            </Text>
-            {profile.recentWorks.length > 0 ? (
-              <Pressable
-                accessibilityRole="button"
-                hitSlop={8}
-                onPress={scrollToWorks}
-              >
-                <Text
-                  style={[
-                    styles.sectionLink,
-                    { color: theme.colors.textMuted },
-                  ]}
-                >
-                  全部 ›
-                </Text>
-              </Pressable>
-            ) : null}
-          </View>
-
-          {profile.recentWorks.length === 0 ? (
-            <Text style={[styles.hint, { color: theme.colors.textMuted }]}>
-              还没有作品：编辑器在 v1.1 开放，当前用种子文章演示数据链路。
-            </Text>
-          ) : (
-            <ScrollView
-              contentContainerStyle={styles.worksRow}
-              horizontal
-              showsHorizontalScrollIndicator={false}
-            >
-              {profile.recentWorks.map(item => (
-                <WorkCard
-                  item={item}
-                  key={item.article.id}
-                  onPress={() =>
-                    navigation.navigate('ArticleDetail', {
-                      articleId: item.article.id,
-                    })
-                  }
-                />
-              ))}
-            </ScrollView>
-          )}
         </View>
 
         <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>
@@ -333,12 +269,6 @@ export function MyProfileScreen({ navigation }: TabScreenProps<'Profile'>) {
             onPress={() => navigation.navigate('EditProfile')}
           />
           <QuickEntry
-            icon="albums-outline"
-            label="我的作品"
-            hint={`${stats.workCount} 篇`}
-            onPress={scrollToWorks}
-          />
-          <QuickEntry
             icon="settings-outline"
             label="设置"
             hint="主题 / 通知"
@@ -383,46 +313,6 @@ function StatCell({ label, value }: { label: string; value: number }) {
   );
 }
 
-function WorkCard({
-  item,
-  onPress,
-}: {
-  item: CommunityArticle;
-  onPress: () => void;
-}) {
-  const theme = useAppTheme();
-  const { article, stats } = item;
-  const isVideo = article.kind === 'video';
-
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={styles.workCard}
-    >
-      <View style={[styles.workCover, { backgroundColor: article.coverColor }]}>
-        <Icon color="#ffffff" name={isVideo ? 'play' : 'reader'} size={16} />
-        {isVideo && article.durationSeconds ? (
-          <View style={styles.durationBadge}>
-            <Text style={styles.durationText}>
-              {formatDuration(article.durationSeconds)}
-            </Text>
-          </View>
-        ) : null}
-      </View>
-      <Text
-        numberOfLines={1}
-        style={[styles.workTitle, { color: theme.colors.text }]}
-      >
-        {article.title}
-      </Text>
-      <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
-        {stats.uniqueViews} {isVideo ? '播放' : '阅读'}
-      </Text>
-    </Pressable>
-  );
-}
-
 function QuickEntry({
   icon,
   label,
@@ -464,12 +354,6 @@ function QuickEntry({
 function formatDate(iso: string): string {
   const date = new Date(iso);
   return `${date.getMonth() + 1}/${date.getDate()}`;
-}
-
-function formatDuration(seconds: number): string {
-  const minutes = Math.floor(seconds / 60);
-  const rest = seconds % 60;
-  return `${minutes}:${String(rest).padStart(2, '0')}`;
 }
 
 const styles = StyleSheet.create({
@@ -537,57 +421,14 @@ const styles = StyleSheet.create({
     width: StyleSheet.hairlineWidth,
     height: 28,
   },
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 8,
-  },
   sectionTitle: {
     fontSize: 16,
     fontWeight: '700',
     marginTop: 4,
   },
-  sectionLink: {
-    fontSize: 12,
-  },
   hint: {
     fontSize: 11,
     lineHeight: 17,
-  },
-  worksRow: {
-    gap: 10,
-    paddingBottom: 2,
-  },
-  workCard: {
-    width: 150,
-    gap: 6,
-  },
-  workCover: {
-    width: '100%',
-    aspectRatio: 16 / 9,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  durationBadge: {
-    position: 'absolute',
-    right: 6,
-    bottom: 6,
-    backgroundColor: 'rgba(0,0,0,0.55)',
-    borderRadius: 4,
-    paddingHorizontal: 5,
-    paddingVertical: 2,
-  },
-  durationText: {
-    color: '#ffffff',
-    fontSize: 10,
-    fontWeight: '600',
-  },
-  workTitle: {
-    fontSize: 13,
-    fontWeight: '600',
   },
   grid: {
     flexDirection: 'row',
