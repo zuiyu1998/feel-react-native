@@ -81,6 +81,7 @@ export function MyProfileScreen({ navigation }: TabScreenProps<'Profile'>) {
             <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
               徽章 {profile.wall.length} 枚 · 已隐藏 {profile.hiddenCount}/
               {profile.maxHidden}
+              {profile.hiddenCount >= profile.maxHidden ? '（已达上限）' : ''}
             </Text>
           </View>
           <Pressable
@@ -188,6 +189,9 @@ export function MyProfileScreen({ navigation }: TabScreenProps<'Profile'>) {
         <Text style={[styles.hint, { color: theme.colors.textMuted }]}>
           隐藏是隐私开关：隐藏后由第 21
           名补位，不改变影响力，也不能用来「只留光鲜的」。
+          {profile.hiddenCount >= profile.maxHidden
+            ? '已达到隐藏上限，取消一枚后才能隐藏新的徽章。'
+            : ''}
         </Text>
       </ScrollView>
     </Screen>

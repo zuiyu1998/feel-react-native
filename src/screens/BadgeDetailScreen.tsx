@@ -1,6 +1,7 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { useBadgeDetail } from '../api/badges';
+import { useBadgeDetail, useToggleBadgeHiddenFromDetail } from '../api/badges';
+import { AppButton } from '../components/AppButton';
 import { Screen } from '../components/Screen';
 import { StateView } from '../components/StateView';
 import type { RootStackScreenProps } from '../navigation/types';
@@ -13,6 +14,7 @@ export function BadgeDetailScreen({
   const { grantId } = route.params;
   const theme = useAppTheme();
   const badgeQuery = useBadgeDetail(grantId);
+  const toggleHidden = useToggleBadgeHiddenFromDetail(grantId);
 
   if (badgeQuery.isPending) {
     return (
@@ -37,7 +39,8 @@ export function BadgeDetailScreen({
     );
   }
 
-  const { badge, rule, article, snapshot, awardedAt } = badgeQuery.data;
+  const { badge, rule, article, snapshot, awardedAt, isMine, hidden } =
+    badgeQuery.data;
 
   return (
     <Screen>
@@ -50,7 +53,29 @@ export function BadgeDetailScreen({
         </Text>
         <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
           {formatDateTime(awardedAt)} 获得 · 影响力由运营设定
+          {isMine && hidden ? ' · 已隐藏' : ''}
         </Text>
+
+        {isMine ? (
+          <View style={styles.hideRow}>
+            <AppButton
+              disabled={toggleHidden.isPending}
+              label={hidden ? '取消隐藏' : '隐藏这枚徽章'}
+              onPress={() =>
+                toggleHidden.mutate(!hidden, {
+                  onError: (error: Error) =>
+                    Alert.alert('无法修改', error.message),
+                })
+              }
+              variant="ghost"
+            />
+            <Text style={[styles.hint, { color: theme.colors.textMuted }]}>
+              {hidden
+                ? '已隐藏：不再出现在第一印象，可在「我的」取消隐藏。'
+                : '隐藏后不再出现在第一印象；每人最多隐藏 3 枚。'}
+            </Text>
+          </View>
+        ) : null}
 
         <Section title="规则">
           <Text style={[styles.text, { color: theme.colors.text }]}>
@@ -72,22 +97,22 @@ export function BadgeDetailScreen({
 
         <Section title="证据文章">
           {article ? (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() =>
-                navigation.navigate('ArticleDetail', {
-                  articleId: article.id,
-                })
-              }
-              style={styles.evidence}
-            >
-              <Text style={[styles.text, { color: theme.colors.primary }]}>
+            <View style={styles.evidence}>
+              <Text
+                accessibilityRole="button"
+                onPress={() =>
+                  navigation.navigate('ArticleDetail', {
+                    articleId: article.id,
+                  })
+                }
+                style={[styles.text, { color: theme.colors.primary }]}
+              >
                 {article.title}
               </Text>
               <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
                 查看原文 ›
               </Text>
-            </Pressable>
+            </View>
           ) : (
             <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
               原文已删除，证据快照仍可查。
@@ -163,6 +188,14 @@ const styles = StyleSheet.create({
   influence: {
     fontSize: 14,
     fontWeight: '700',
+  },
+  hideRow: {
+    gap: 8,
+    alignItems: 'flex-start',
+  },
+  hint: {
+    fontSize: 11,
+    lineHeight: 16,
   },
   section: {
     gap: 8,

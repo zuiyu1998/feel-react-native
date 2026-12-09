@@ -127,6 +127,8 @@ export type BadgeDetail = {
   article: { id: string; title: string } | null;
   snapshot: Grant['snapshot'];
   awardedAt: string;
+  isMine: boolean;
+  hidden: boolean;
 };
 
 /** 我的页面：徽章墙 + 前 20 自我预览 */

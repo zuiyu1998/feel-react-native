@@ -277,6 +277,8 @@ export async function fetchBadgeDetail(grantId: string): Promise<BadgeDetail> {
     article: article ? { id: article.id, title: article.title } : null,
     snapshot: grant.snapshot,
     awardedAt: grant.awardedAt,
+    isMine: grant.userId === db.currentUserId,
+    hidden: db.hiddenBadgeIds.includes(grantId),
   };
 }
 
