@@ -62,6 +62,8 @@ docs/
 | [design/screens/article-detail.md](design/screens/article-detail.md) | 已完成 | 文章详情：阅读计数、收藏、作者入口               |
 | [design/screens/badge-detail.md](design/screens/badge-detail.md)     | 已完成 | 徽章详情：规则、达标快照、证据、影响力           |
 | [design/screens/my-profile.md](design/screens/my-profile.md)         | 已完成 | 我的：徽章墙、前 20 自我预览、我的作品、编辑资料 |
+| [design/screens/recommended.md](design/screens/recommended.md)       | 已完成 | 推荐：按热度推荐文章，点作者进第一印象           |
+| [design/screens/activity.md](design/screens/activity.md)             | 已完成 | 动态：已连接 / 互动过的人的新文章与徽章          |
 | [design/screens/login.md](design/screens/login.md)                   | 已完成 | 登录：手机号 + 固定验证码，游客可浏览            |
 | [design/screens/edit-profile.md](design/screens/edit-profile.md)     | 已完成 | 编辑资料：昵称（30 天限改）+ 头像颜色            |
 | [design/screens/connections.md](design/screens/connections.md)       | 已废除 | 已连接：双向成立结果页（MVP 无对话）             |

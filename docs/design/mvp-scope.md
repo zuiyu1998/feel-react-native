@@ -108,6 +108,8 @@ type MockConnection = { userIds: [string, string]; createdAt: string };
 | ArticleDetail     | 正文 + 阅读计数（进入即计一次 UV）+ 收藏 + **作者入口** | ✅                           |
 | BadgeDetail       | 规则说明 + 证据文章 + 达标快照                          | ✅                           |
 | MyProfile         | 徽章墙 + 前 20 自我预览 + 我的作品 + 编辑资料入口       | ✅                           |
+| Recommended       | 推荐文章（热度排序，最多 20 篇）                        | ✅                           |
+| Activity          | 动态：已连接 / 互动过的人的新文章与徽章                 | ✅                           |
 | Login             | 手机号 + 固定验证码登录；游客可浏览                     | ✅                           |
 | EditProfile       | 昵称（30 天限改）+ 头像颜色                             | ✅                           |
 | DevPanel          | 模拟阅读 / 推进 1 天 / 重置数据                         | ✅（仅开发）                 |
@@ -116,7 +118,7 @@ type MockConnection = { userIds: [string, string]; createdAt: string };
 | 运营后台          | —                                                       | ❌                           |
 | 举报 / 审核       | —                                                       | ❌（内部演示不涉及公开内容） |
 
-导航沿用现有 Stack + Tab：Tab 为「社区 / 我的（MVP-A 先放设置）」，Stack 增加 `PersonDetail`、`ArticleDetail`、`BadgeDetail`、`DevPanel`。
+导航沿用现有 Stack + Tab：Tab 为「推荐 / 动态 / 社区 / 我的」，Stack 增加 `PersonDetail`、`ArticleDetail`、`BadgeDetail`、`DevPanel`。
 
 ## 5. 核心闭环（演示脚本）
 

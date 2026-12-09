@@ -1,6 +1,7 @@
 import { loadDb, resetDb as resetMockDb, saveDb } from './db';
 import { dispatchGrants, isMutual, topBadges } from './engine';
 import type {
+  ActivityEvent,
   Article,
   ArticleView,
   BadgeDetail,
@@ -300,6 +301,125 @@ export async function fetchMyProfile(): Promise<MyProfile> {
     preview: wall.slice(0, 20),
     wall,
   };
+}
+
+// ── 推荐 / 动态 ──────────────────────────────────────
+
+/** 推荐文章：本社区已发布文章按热度排序（去重阅读 + 收藏 ×5）。 */
+export async function fetchRecommendedArticles(): Promise<CommunityArticle[]> {
+  const db = await loadDb();
+  await delay();
+
+  const scored = db.articles
+    .filter(
+      article =>
+        article.communityId === db.community.id &&
+        article.status === 'published',
+    )
+    .map(article => {
+      const stats = db.stats.find(item => item.articleId === article.id) ?? {
+        articleId: article.id,
+        views: 0,
+        uniqueViews: 0,
+        savedBy: 0,
+      };
+      return {
+        article,
+        stats,
+        score: stats.uniqueViews + stats.savedBy * 5,
+      };
+    })
+    .sort((a, b) => {
+      if (b.score !== a.score) {
+        return b.score - a.score;
+      }
+      return (b.article.publishedAt ?? b.article.updatedAt).localeCompare(
+        a.article.publishedAt ?? a.article.updatedAt,
+      );
+    })
+    .slice(0, 20);
+
+  return scored
+    .map(item => {
+      const author = db.users.find(user => user.id === item.article.authorId);
+      return author
+        ? { article: item.article, author, stats: item.stats }
+        : null;
+    })
+    .filter((item): item is CommunityArticle => item !== null);
+}
+
+/**
+ * 动态：已连接或互动过的人（我反馈过 / 反馈过我）的文章发布与徽章派发。
+ */
+export async function fetchActivityFeed(): Promise<ActivityEvent[]> {
+  const db = await loadDb();
+  await delay();
+
+  const me = db.currentUserId;
+  const related = new Set<string>();
+
+  for (const connection of db.connections) {
+    if (connection.userIds.includes(me)) {
+      connection.userIds.filter(id => id !== me).forEach(id => related.add(id));
+    }
+  }
+  for (const reaction of db.reactions) {
+    if (reaction.fromUserId === me) {
+      related.add(reaction.onUserId);
+    }
+    if (reaction.onUserId === me) {
+      related.add(reaction.fromUserId);
+    }
+  }
+  related.delete(me);
+
+  const events: ActivityEvent[] = [];
+
+  for (const article of db.articles) {
+    if (
+      article.status !== 'published' ||
+      !related.has(article.authorId) ||
+      !article.publishedAt
+    ) {
+      continue;
+    }
+    const user = db.users.find(item => item.id === article.authorId);
+    if (!user) {
+      continue;
+    }
+    events.push({
+      id: `article:${article.id}`,
+      kind: 'article',
+      at: article.publishedAt,
+      user,
+      article: { id: article.id, title: article.title },
+    });
+  }
+
+  for (const grant of db.grants) {
+    if (!related.has(grant.userId)) {
+      continue;
+    }
+    const user = db.users.find(item => item.id === grant.userId);
+    const rule = db.rules.find(item => item.id === grant.ruleId);
+    if (!user || !rule) {
+      continue;
+    }
+    events.push({
+      id: `badge:${grant.id}`,
+      kind: 'badge',
+      at: grant.awardedAt,
+      user,
+      badge: {
+        grantId: grant.id,
+        name: rule.name,
+        influence: rule.influence,
+      },
+    });
+  }
+
+  return events.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 30);
 }
 
 // ── 会话 / 资料 ──────────────────────────────────────

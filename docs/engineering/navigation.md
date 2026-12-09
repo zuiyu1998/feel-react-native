@@ -37,6 +37,8 @@ export type RootStackParamList = {
 };
 
 export type TabParamList = {
+  Recommended: undefined;
+  Activity: undefined;
   Community: undefined;
   Profile: undefined;
 };

@@ -4,6 +4,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useMemo } from 'react';
 
 import { Icon } from '../components/Icon';
+import { ActivityScreen } from '../screens/ActivityScreen';
 import { ArticleDetailScreen } from '../screens/ArticleDetailScreen';
 import { BadgeDetailScreen } from '../screens/BadgeDetailScreen';
 import { CommunityScreen } from '../screens/CommunityScreen';
@@ -12,6 +13,7 @@ import { EditProfileScreen } from '../screens/EditProfileScreen';
 import { LoginScreen } from '../screens/LoginScreen';
 import { MyProfileScreen } from '../screens/MyProfileScreen';
 import { PersonDetailScreen } from '../screens/PersonDetailScreen';
+import { RecommendedScreen } from '../screens/RecommendedScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { toNavigationTheme } from '../theme/theme';
 import { useAppTheme } from '../theme/useAppTheme';
@@ -23,6 +25,18 @@ const Tab = createBottomTabNavigator<TabParamList>();
 type TabBarIconProps = { focused: boolean; color: string; size: number };
 
 // 定义在组件外：避免每次渲染都创建新组件，导致子树重挂载。
+const recommendedTabIcon = ({ focused, color, size }: TabBarIconProps) => (
+  <Icon
+    color={color}
+    name={focused ? 'compass' : 'compass-outline'}
+    size={size}
+  />
+);
+
+const activityTabIcon = ({ focused, color, size }: TabBarIconProps) => (
+  <Icon color={color} name={focused ? 'pulse' : 'pulse-outline'} size={size} />
+);
+
 const communityTabIcon = ({ focused, color, size }: TabBarIconProps) => (
   <Icon
     color={color}
@@ -56,6 +70,16 @@ function TabsNavigator() {
         tabBarInactiveTintColor: theme.colors.textMuted,
       }}
     >
+      <Tab.Screen
+        component={RecommendedScreen}
+        name="Recommended"
+        options={{ title: '推荐', tabBarIcon: recommendedTabIcon }}
+      />
+      <Tab.Screen
+        component={ActivityScreen}
+        name="Activity"
+        options={{ title: '动态', tabBarIcon: activityTabIcon }}
+      />
       <Tab.Screen
         component={CommunityScreen}
         name="Community"

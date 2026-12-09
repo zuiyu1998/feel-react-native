@@ -4,6 +4,7 @@ import {
   fetchArticle,
   fetchCommunityArticles,
   fetchMyArticles,
+  fetchRecommendedArticles,
   recordArticleView,
   toggleArticleSave,
 } from '../mock/services';
@@ -13,6 +14,7 @@ export const articleKeys = {
   detail: (articleId: string) =>
     [...articleKeys.all, 'detail', articleId] as const,
   community: () => [...articleKeys.all, 'community'] as const,
+  recommended: () => [...articleKeys.all, 'recommended'] as const,
   mine: () => [...articleKeys.all, 'mine'] as const,
 };
 
@@ -34,6 +36,13 @@ export function useCommunityArticles() {
   return useQuery({
     queryKey: articleKeys.community(),
     queryFn: fetchCommunityArticles,
+  });
+}
+
+export function useRecommendedArticles() {
+  return useQuery({
+    queryKey: articleKeys.recommended(),
+    queryFn: fetchRecommendedArticles,
   });
 }
 

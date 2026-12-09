@@ -144,3 +144,13 @@ export type Session = {
   signedIn: boolean;
   user: User | null;
 };
+
+/** 动态：关注/互动过的人的文章发布与徽章派发 */
+export type ActivityEvent = {
+  id: string;
+  kind: 'article' | 'badge';
+  at: string;
+  user: User;
+  article?: { id: string; title: string };
+  badge?: { grantId: string; name: string; influence: number };
+};
