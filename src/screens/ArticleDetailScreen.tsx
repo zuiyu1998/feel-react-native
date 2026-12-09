@@ -1,11 +1,19 @@
 import { useEffect, useRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 
 import {
   useArticle,
   useRecordArticleView,
   useToggleArticleSave,
 } from '../api/articles';
+import { useSession } from '../api/session';
 import { AppButton } from '../components/AppButton';
 import { Icon } from '../components/Icon';
 import { Screen } from '../components/Screen';
@@ -22,6 +30,7 @@ export function ArticleDetailScreen({
   const articleQuery = useArticle(articleId);
   const recordView = useRecordArticleView(articleId);
   const toggleSave = useToggleArticleSave(articleId);
+  const session = useSession();
   const counted = useRef(false);
 
   useEffect(() => {
@@ -119,7 +128,16 @@ export function ArticleDetailScreen({
           disabled={toggleSave.isPending}
           icon={saved ? 'star' : 'star-outline'}
           label={saved ? '已收藏' : '收藏'}
-          onPress={() => toggleSave.mutate()}
+          onPress={() => {
+            if (!session.data?.signedIn) {
+              Alert.alert('需要登录', '登录后才能收藏文章。', [
+                { text: '取消', style: 'cancel' },
+                { text: '去登录', onPress: () => navigation.navigate('Login') },
+              ]);
+              return;
+            }
+            toggleSave.mutate();
+          }}
           variant={saved ? 'ghost' : 'primary'}
         />
       </ScrollView>

@@ -8,6 +8,8 @@ import { ArticleDetailScreen } from '../screens/ArticleDetailScreen';
 import { BadgeDetailScreen } from '../screens/BadgeDetailScreen';
 import { CommunityScreen } from '../screens/CommunityScreen';
 import { DevPanelScreen } from '../screens/DevPanelScreen';
+import { EditProfileScreen } from '../screens/EditProfileScreen';
+import { LoginScreen } from '../screens/LoginScreen';
 import { MyProfileScreen } from '../screens/MyProfileScreen';
 import { PersonDetailScreen } from '../screens/PersonDetailScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
@@ -112,6 +114,16 @@ export function RootNavigator() {
           component={SettingsScreen}
           name="Settings"
           options={{ title: '设置', headerBackTitle: '返回' }}
+        />
+        <Stack.Screen
+          component={LoginScreen}
+          name="Login"
+          options={{ title: '登录', headerBackTitle: '返回' }}
+        />
+        <Stack.Screen
+          component={EditProfileScreen}
+          name="EditProfile"
+          options={{ title: '编辑资料', headerBackTitle: '返回' }}
         />
       </Stack.Navigator>
     </NavigationContainer>

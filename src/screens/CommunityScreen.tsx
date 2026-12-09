@@ -2,6 +2,7 @@ import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useCommunityArticles } from '../api/articles';
 import { useCommunityMembers } from '../api/impressions';
+import { useRefetchOnFocus } from '../api/useRefetchOnFocus';
 import { Icon } from '../components/Icon';
 import { Screen } from '../components/Screen';
 import { StateView } from '../components/StateView';
@@ -15,6 +16,7 @@ export function CommunityScreen({ navigation }: TabScreenProps<'Community'>) {
   const theme = useAppTheme();
   const membersQuery = useCommunityMembers();
   const articlesQuery = useCommunityArticles();
+  useRefetchOnFocus();
 
   if (membersQuery.isPending || articlesQuery.isPending) {
     return (

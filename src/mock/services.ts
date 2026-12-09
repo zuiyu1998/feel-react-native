@@ -9,6 +9,8 @@ import type {
   MyProfile,
   PersonDetail,
   ReactionKind,
+  Session,
+  User,
 } from './types';
 
 const NETWORK_DELAY_MS = 180;
@@ -298,6 +300,117 @@ export async function fetchMyProfile(): Promise<MyProfile> {
     preview: wall.slice(0, 20),
     wall,
   };
+}
+
+// ── 会话 / 资料 ──────────────────────────────────────
+
+/** 资料编辑可选的头像颜色（系统生成的几何头像，不做照片墙）。 */
+export const AVATAR_COLORS = [
+  '#2f6fed',
+  '#0f9d58',
+  '#f29900',
+  '#d93025',
+  '#7b1fa2',
+  '#00838f',
+  '#ad1457',
+  '#3949ab',
+] as const;
+
+const PHONE_PATTERN = /^1\d{10}$/;
+
+export async function fetchSession(): Promise<Session> {
+  const db = await loadDb();
+  await delay();
+
+  const user = db.users.find(item => item.id === db.currentUserId) ?? null;
+  return { signedIn: db.signedIn, user };
+}
+
+/** mock 登录：手机号格式校验通过即登录（验证码由界面固定为 123456）。 */
+export async function login(phone: string): Promise<Session> {
+  if (!PHONE_PATTERN.test(phone.trim())) {
+    throw new Error('请输入 11 位手机号');
+  }
+
+  const db = await loadDb();
+  await delay();
+
+  db.signedIn = true;
+  await saveDb();
+
+  const user = db.users.find(item => item.id === db.currentUserId) ?? null;
+  return { signedIn: true, user };
+}
+
+export async function logout(): Promise<void> {
+  const db = await loadDb();
+  await delay();
+
+  db.signedIn = false;
+  await saveDb();
+}
+
+export async function updateProfile(input: {
+  nickname: string;
+  avatarColor: string;
+}): Promise<User> {
+  const db = await loadDb();
+  await delay();
+
+  if (!db.signedIn) {
+    throw new Error('请先登录');
+  }
+
+  const user = db.users.find(item => item.id === db.currentUserId);
+  if (!user) {
+    throw new Error('找不到当前用户');
+  }
+
+  const nickname = input.nickname.trim();
+  if (nickname.length < 2 || nickname.length > 20) {
+    throw new Error('昵称需要 2–20 个字符');
+  }
+  if (
+    db.users.some(item => item.id !== user.id && item.nickname === nickname)
+  ) {
+    throw new Error('这个昵称已被占用');
+  }
+
+  if (nickname !== user.nickname) {
+    if (user.nicknameChangedAt) {
+      const days =
+        (Date.now() - new Date(user.nicknameChangedAt).getTime()) / 86400000;
+      if (days < 30) {
+        throw new Error(
+          `昵称 30 天内只能修改一次，还需 ${Math.ceil(30 - days)} 天`,
+        );
+      }
+    }
+    user.nickname = nickname;
+    user.initial = nickname.slice(0, 1);
+    user.nicknameChangedAt = new Date().toISOString();
+  }
+
+  user.avatarColor = input.avatarColor;
+  await saveDb();
+  return user;
+}
+
+/** 开发面板 / 演示用：切换当前登录用户。 */
+export async function switchUser(userId: string): Promise<Session> {
+  const db = await loadDb();
+  await delay();
+
+  const user = db.users.find(item => item.id === userId);
+  if (!user) {
+    throw new Error('用户不存在');
+  }
+
+  db.currentUserId = userId;
+  db.signedIn = true;
+  await saveDb();
+
+  return { signedIn: true, user };
 }
 
 // ── 开发面板 ──────────────────────────────────────────

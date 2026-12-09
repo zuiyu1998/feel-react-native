@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { useMyArticles, useMyBadges } from '../api/dev';
-import { useAdvanceDay, useSimulateReads } from '../api/dev';
-import { useResetMockData } from '../api/impressions';
+import { useMyArticles } from '../api/articles';
+import { useAdvanceDay, useMyBadges, useSimulateReads } from '../api/dev';
+import { useCommunityMembers, useResetMockData } from '../api/impressions';
+import { useSession, useSwitchUser } from '../api/session';
 import { AppButton } from '../components/AppButton';
 import { Screen } from '../components/Screen';
 import { StateView } from '../components/StateView';
+import type { User } from '../mock/types';
 import type { RootStackScreenProps } from '../navigation/types';
 import { useAppTheme } from '../theme/useAppTheme';
 
@@ -14,12 +16,23 @@ export function DevPanelScreen({
   navigation,
 }: RootStackScreenProps<'DevPanel'>) {
   const theme = useAppTheme();
+  const session = useSession();
+  const members = useCommunityMembers();
+  const switchUser = useSwitchUser();
   const mine = useMyArticles();
   const myBadges = useMyBadges();
   const simulate = useSimulateReads();
   const advance = useAdvanceDay();
   const reset = useResetMockData();
   const [message, setMessage] = useState<string | null>(null);
+
+  const currentUser = session.data?.user ?? null;
+  const switchableUsers: User[] = [
+    ...(currentUser ? [currentUser] : []),
+    ...(members.data ?? [])
+      .map(item => item.user)
+      .filter(user => user.id !== currentUser?.id),
+  ];
 
   return (
     <Screen>
@@ -37,6 +50,49 @@ export function DevPanelScreen({
             ⚠️ 演示数据 · 仅开发使用
           </Text>
         </View>
+
+        <Text style={[styles.sectionTitle, { color: theme.colors.textMuted }]}>
+          切换账号（当前：{currentUser?.nickname ?? '未登录'}）
+        </Text>
+
+        {switchableUsers.map(user => {
+          const isCurrent = user.id === currentUser?.id;
+
+          return (
+            <View
+              key={user.id}
+              style={[
+                styles.switchRow,
+                {
+                  backgroundColor: theme.colors.card,
+                  borderColor: theme.colors.border,
+                },
+              ]}
+            >
+              <View style={styles.articleText}>
+                <Text
+                  style={[styles.articleTitle, { color: theme.colors.text }]}
+                >
+                  {user.nickname}
+                  {isCurrent ? '（当前）' : ''}
+                </Text>
+                <Text style={[styles.hint, { color: theme.colors.textMuted }]}>
+                  {user.id} · 徽章与反馈按该账号计算
+                </Text>
+              </View>
+              <AppButton
+                disabled={isCurrent || switchUser.isPending}
+                label={isCurrent ? '当前' : '切换'}
+                onPress={() =>
+                  switchUser.mutate(user.id, {
+                    onSuccess: () => setMessage(`已切换为 ${user.nickname}`),
+                  })
+                }
+                variant="ghost"
+              />
+            </View>
+          );
+        })}
 
         <Text style={[styles.sectionTitle, { color: theme.colors.textMuted }]}>
           我的文章
@@ -223,6 +279,18 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     padding: 12,
     gap: 10,
+  },
+  switchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 12,
+  },
+  articleText: {
+    flex: 1,
+    gap: 4,
   },
   articleTitle: {
     fontSize: 14,

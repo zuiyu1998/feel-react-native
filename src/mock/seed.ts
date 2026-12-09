@@ -21,6 +21,7 @@ const USERS: User[] = [
     lastActiveAt: '2026-12-07T21:40:00.000Z',
     commentCount: 42,
     repliesReceived: 12,
+    nicknameChangedAt: null,
   },
   {
     id: 'u2',
@@ -31,6 +32,7 @@ const USERS: User[] = [
     lastActiveAt: '2026-12-07T21:30:00.000Z',
     commentCount: 320,
     repliesReceived: 85,
+    nicknameChangedAt: null,
   },
   {
     id: 'u3',
@@ -41,6 +43,7 @@ const USERS: User[] = [
     lastActiveAt: '2026-12-07T21:10:00.000Z',
     commentCount: 180,
     repliesReceived: 64,
+    nicknameChangedAt: null,
   },
   {
     id: 'u4',
@@ -51,6 +54,7 @@ const USERS: User[] = [
     lastActiveAt: '2026-12-07T20:55:00.000Z',
     commentCount: 96,
     repliesReceived: 31,
+    nicknameChangedAt: null,
   },
   {
     id: 'u5',
@@ -61,6 +65,7 @@ const USERS: User[] = [
     lastActiveAt: '2026-12-07T20:30:00.000Z',
     commentCount: 58,
     repliesReceived: 20,
+    nicknameChangedAt: null,
   },
   {
     id: 'u6',
@@ -71,6 +76,7 @@ const USERS: User[] = [
     lastActiveAt: '2026-12-07T20:05:00.000Z',
     commentCount: 210,
     repliesReceived: 47,
+    nicknameChangedAt: null,
   },
   {
     id: 'u7',
@@ -81,6 +87,7 @@ const USERS: User[] = [
     lastActiveAt: '2026-12-07T19:40:00.000Z',
     commentCount: 33,
     repliesReceived: 9,
+    nicknameChangedAt: null,
   },
   {
     id: 'u8',
@@ -91,6 +98,7 @@ const USERS: User[] = [
     lastActiveAt: '2026-12-07T19:20:00.000Z',
     commentCount: 74,
     repliesReceived: 26,
+    nicknameChangedAt: null,
   },
   {
     id: 'u9',
@@ -101,6 +109,7 @@ const USERS: User[] = [
     lastActiveAt: '2026-12-07T18:50:00.000Z',
     commentCount: 15,
     repliesReceived: 4,
+    nicknameChangedAt: null,
   },
   {
     id: 'u10',
@@ -111,6 +120,7 @@ const USERS: User[] = [
     lastActiveAt: '2026-12-07T18:20:00.000Z',
     commentCount: 8,
     repliesReceived: 2,
+    nicknameChangedAt: null,
   },
   {
     id: 'u11',
@@ -121,6 +131,7 @@ const USERS: User[] = [
     lastActiveAt: '2026-12-07T17:50:00.000Z',
     commentCount: 61,
     repliesReceived: 18,
+    nicknameChangedAt: null,
   },
   {
     id: 'u12',
@@ -131,6 +142,7 @@ const USERS: User[] = [
     lastActiveAt: '2026-12-07T17:20:00.000Z',
     commentCount: 27,
     repliesReceived: 7,
+    nicknameChangedAt: null,
   },
 ];
 
@@ -243,6 +255,7 @@ export function createSeedState(): DbState {
 
   return {
     currentUserId: CURRENT_USER_ID,
+    signedIn: true,
     users: USERS,
     community: COMMUNITY,
     articles,

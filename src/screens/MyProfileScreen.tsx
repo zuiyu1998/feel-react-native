@@ -1,7 +1,10 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useMyArticles } from '../api/articles';
 import { useMyProfile } from '../api/profile';
+import { useSession } from '../api/session';
+import { useRefetchOnFocus } from '../api/useRefetchOnFocus';
 import { Icon } from '../components/Icon';
 import { Screen } from '../components/Screen';
 import { StateView } from '../components/StateView';
@@ -11,7 +14,33 @@ import { useAppTheme } from '../theme/useAppTheme';
 export function MyProfileScreen({ navigation }: TabScreenProps<'Profile'>) {
   const theme = useAppTheme();
   const insets = useSafeAreaInsets();
+  const session = useSession();
   const profileQuery = useMyProfile();
+  const myArticles = useMyArticles();
+  useRefetchOnFocus();
+
+  if (session.isPending) {
+    return (
+      <Screen>
+        <StateView loading title="正在读取登录状态…" />
+      </Screen>
+    );
+  }
+
+  if (!session.data?.signedIn) {
+    return (
+      <Screen>
+        <StateView
+          actionIcon="log-in-outline"
+          actionLabel="登录"
+          description="登录后才能查看自己的徽章墙与作品；游客仍可浏览社区。"
+          icon="person-outline"
+          onAction={() => navigation.navigate('Login')}
+          title="还没有登录"
+        />
+      </Screen>
+    );
+  }
 
   if (profileQuery.isPending) {
     return (
@@ -37,6 +66,7 @@ export function MyProfileScreen({ navigation }: TabScreenProps<'Profile'>) {
   }
 
   const profile = profileQuery.data;
+  const articles = myArticles.data ?? [];
 
   return (
     <Screen>
@@ -64,10 +94,24 @@ export function MyProfileScreen({ navigation }: TabScreenProps<'Profile'>) {
             </Text>
           </View>
           <Pressable
+            accessibilityLabel="编辑资料"
+            accessibilityRole="button"
+            hitSlop={8}
+            onPress={() => navigation.navigate('EditProfile')}
+            style={styles.iconButton}
+          >
+            <Icon
+              color={theme.colors.textMuted}
+              name="create-outline"
+              size={20}
+            />
+          </Pressable>
+          <Pressable
+            accessibilityLabel="设置"
             accessibilityRole="button"
             hitSlop={8}
             onPress={() => navigation.navigate('Settings')}
-            style={styles.settingsButton}
+            style={styles.iconButton}
           >
             <Icon
               color={theme.colors.textMuted}
@@ -158,6 +202,52 @@ export function MyProfileScreen({ navigation }: TabScreenProps<'Profile'>) {
           </Pressable>
         ))}
 
+        <Text style={[styles.sectionTitle, { color: theme.colors.textMuted }]}>
+          我的作品
+        </Text>
+
+        {articles.length === 0 ? (
+          <Text style={[styles.hint, { color: theme.colors.textMuted }]}>
+            还没有作品：编辑器在 v1.1 开放，当前用种子文章演示数据链路。
+          </Text>
+        ) : (
+          articles.map(article => (
+            <Pressable
+              key={article.id}
+              accessibilityRole="button"
+              onPress={() =>
+                navigation.navigate('ArticleDetail', {
+                  articleId: article.id,
+                })
+              }
+              style={[
+                styles.row,
+                {
+                  backgroundColor: theme.colors.card,
+                  borderColor: theme.colors.border,
+                },
+              ]}
+            >
+              <View style={styles.rowText}>
+                <Text
+                  numberOfLines={1}
+                  style={[styles.rowTitle, { color: theme.colors.text }]}
+                >
+                  {article.title}
+                </Text>
+                <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
+                  {formatDate(article.publishedAt ?? article.updatedAt)}
+                </Text>
+              </View>
+              <Icon
+                color={theme.colors.textMuted}
+                name="chevron-forward"
+                size={18}
+              />
+            </Pressable>
+          ))
+        )}
+
         <Text style={[styles.hint, { color: theme.colors.textMuted }]}>
           徽章由作品数据达标后派发：不能购买、不能隐藏、不能挑选，排序只由影响力决定。
         </Text>
@@ -204,7 +294,7 @@ const styles = StyleSheet.create({
   meta: {
     fontSize: 12,
   },
-  settingsButton: {
+  iconButton: {
     padding: 6,
   },
   sectionTitle: {

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   fetchArticle,
   fetchCommunityArticles,
+  fetchMyArticles,
   recordArticleView,
   toggleArticleSave,
 } from '../mock/services';
@@ -12,12 +13,20 @@ export const articleKeys = {
   detail: (articleId: string) =>
     [...articleKeys.all, 'detail', articleId] as const,
   community: () => [...articleKeys.all, 'community'] as const,
+  mine: () => [...articleKeys.all, 'mine'] as const,
 };
 
 export function useArticle(articleId: string) {
   return useQuery({
     queryKey: articleKeys.detail(articleId),
     queryFn: () => fetchArticle(articleId),
+  });
+}
+
+export function useMyArticles() {
+  return useQuery({
+    queryKey: articleKeys.mine(),
+    queryFn: fetchMyArticles,
   });
 }
 

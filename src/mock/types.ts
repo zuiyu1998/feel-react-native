@@ -11,6 +11,8 @@ export type User = {
   lastActiveAt: string;
   commentCount: number;
   repliesReceived: number;
+  /** 最近一次修改昵称的时间；null 表示从未修改（30 天限改一次）。 */
+  nicknameChangedAt: string | null;
 };
 
 export type Article = {
@@ -75,6 +77,8 @@ export type Connection = {
 
 export type DbState = {
   currentUserId: UserId;
+  /** 是否已登录；false 为游客态（可浏览，写操作需登录）。 */
+  signedIn: boolean;
   users: User[];
   community: { id: string; name: string };
   articles: Article[];
@@ -133,4 +137,10 @@ export type MyProfile = {
   user: User;
   preview: Badge[];
   wall: Badge[];
+};
+
+/** 会话：是否登录 + 当前用户 */
+export type Session = {
+  signedIn: boolean;
+  user: User | null;
 };

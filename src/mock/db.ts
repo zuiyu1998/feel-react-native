@@ -29,6 +29,11 @@ export async function loadDb(): Promise<DbState> {
           publishedAt: article.publishedAt ?? article.updatedAt ?? now,
           updatedAt: article.updatedAt ?? article.publishedAt ?? now,
         })),
+        users: (parsed.users ?? seed.users).map(user => ({
+          ...user,
+          nicknameChangedAt: user.nicknameChangedAt ?? null,
+        })),
+        signedIn: parsed.signedIn ?? true,
         viewed: parsed.viewed ?? [],
         savedArticleIds: parsed.savedArticleIds ?? [],
         lastDispatch: parsed.lastDispatch ?? null,

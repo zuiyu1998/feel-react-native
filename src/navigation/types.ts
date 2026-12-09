@@ -13,6 +13,8 @@ export type RootStackParamList = {
   BadgeDetail: { grantId: string };
   DevPanel: undefined;
   Settings: undefined;
+  Login: undefined;
+  EditProfile: undefined;
 };
 
 /** 底部 Tab。 */

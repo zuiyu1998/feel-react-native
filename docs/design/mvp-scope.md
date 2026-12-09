@@ -107,7 +107,9 @@ type MockConnection = { userIds: [string, string]; createdAt: string };
 | PersonDetail      | 第一印象前 20（3 列网格）+ 三档反馈 + 辅助信息          | ✅                           |
 | ArticleDetail     | 正文 + 阅读计数（进入即计一次 UV）+ 收藏 + **作者入口** | ✅                           |
 | BadgeDetail       | 规则说明 + 证据文章 + 达标快照                          | ✅                           |
-| MyProfile         | 徽章墙 + 前 20 自我预览                                 | ✅                           |
+| MyProfile         | 徽章墙 + 前 20 自我预览 + 我的作品 + 编辑资料入口       | ✅                           |
+| Login             | 手机号 + 固定验证码登录；游客可浏览                     | ✅                           |
+| EditProfile       | 昵称（30 天限改）+ 头像颜色                             | ✅                           |
 | DevPanel          | 模拟阅读 / 推进 1 天 / 重置数据                         | ✅（仅开发）                 |
 | 私信 / 对话       | —                                                       | ❌                           |
 | 社区列表 / 多社区 | —                                                       | ❌                           |
@@ -119,7 +121,7 @@ type MockConnection = { userIds: [string, string]; createdAt: string };
 ## 5. 核心闭环（演示脚本）
 
 ```
-1. 启动（mock 登录，默认进入「跑步」社区）
+1. 启动 → 「我的」→ 登录（手机号 + 123456）或选择游客浏览
 2. 打开种子文章（林一的第一篇）
 3. 打开 DevPanel → 模拟 6 次阅读 → 推进 1 天
 4. 回到「我的」→ 徽章墙出现「第一篇文章被读过」

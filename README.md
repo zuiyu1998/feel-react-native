@@ -49,11 +49,13 @@ scripts/                  # 工具脚本（docs:check 文档状态校验等）
 | [docs/design/mvp-scope.md](docs/design/mvp-scope.md)                           | 已完成 | MVP 范围与实施评估：单社区 + 纯客户端 + mock 数据、不做私信/后端，含 mock 架构、里程碑与验收指标             |
 | [docs/design/screens/community.md](docs/design/screens/community.md)           | 已完成 | 社区页：成员列表（活跃排序），点入用户详情                                                                   |
 | [docs/design/screens/person-detail.md](docs/design/screens/person-detail.md)   | 已完成 | 用户详情：第一印象前 20 + 三档反馈 + 已连接状态                                                              |
-| [docs/design/screens/settings.md](docs/design/screens/settings.md)             | 已完成 | 设置：主题、通知、已连接数、重置演示数据                                                                     |
+| [docs/design/screens/settings.md](docs/design/screens/settings.md)             | 已完成 | 设置：账号、主题、通知、重置演示数据                                                                         |
 | [docs/design/screens/editor.md](docs/design/screens/editor.md)                 | 已废除 | 写文章：块级编辑、草稿、发布检查                                                                             |
 | [docs/design/screens/article-detail.md](docs/design/screens/article-detail.md) | 已完成 | 文章详情：阅读计数、收藏、作者入口                                                                           |
 | [docs/design/screens/badge-detail.md](docs/design/screens/badge-detail.md)     | 已完成 | 徽章详情：规则、达标快照、证据、影响力                                                                       |
-| [docs/design/screens/my-profile.md](docs/design/screens/my-profile.md)         | 已完成 | 我的：徽章墙、前 20 自我预览                                                                                 |
+| [docs/design/screens/my-profile.md](docs/design/screens/my-profile.md)         | 已完成 | 我的：徽章墙、前 20 自我预览、我的作品、编辑资料                                                             |
+| [docs/design/screens/login.md](docs/design/screens/login.md)                   | 已完成 | 登录：手机号 + 固定验证码，游客可浏览                                                                        |
+| [docs/design/screens/edit-profile.md](docs/design/screens/edit-profile.md)     | 已完成 | 编辑资料：昵称（30 天限改）+ 头像颜色                                                                        |
 | [docs/design/screens/connections.md](docs/design/screens/connections.md)       | 已废除 | 已连接：双向成立结果页（MVP 无对话）                                                                         |
 | [docs/design/screens/dev-panel.md](docs/design/screens/dev-panel.md)           | 已完成 | 开发面板：模拟阅读、推进一天、重置数据                                                                       |
 | [docs/engineering/architecture.md](docs/engineering/architecture.md)           | 已完成 | 分层架构、目录职责、一次请求的完整链路                                                                       |

@@ -1,7 +1,15 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useFeedback, usePersonDetail } from '../api/impressions';
+import { useSession } from '../api/session';
 import { AppButton } from '../components/AppButton';
 import { Icon } from '../components/Icon';
 import { Screen } from '../components/Screen';
@@ -19,6 +27,18 @@ export function PersonDetailScreen({
   const insets = useSafeAreaInsets();
   const detailQuery = usePersonDetail(userId);
   const feedback = useFeedback();
+  const session = useSession();
+
+  const requireLogin = (action: () => void) => {
+    if (session.data?.signedIn) {
+      action();
+      return;
+    }
+    Alert.alert('需要登录', '登录后才能给出反馈。', [
+      { text: '取消', style: 'cancel' },
+      { text: '去登录', onPress: () => navigation.navigate('Login') },
+    ]);
+  };
 
   if (detailQuery.isPending) {
     return (
@@ -128,20 +148,26 @@ export function PersonDetailScreen({
             <AppButton
               label="有感觉"
               onPress={() =>
-                feedback.mutate({ userId: detail.user.id, kind: 'feel' })
+                requireLogin(() =>
+                  feedback.mutate({ userId: detail.user.id, kind: 'feel' }),
+                )
               }
             />
             <AppButton
               label="想认识"
               onPress={() =>
-                feedback.mutate({ userId: detail.user.id, kind: 'want' })
+                requireLogin(() =>
+                  feedback.mutate({ userId: detail.user.id, kind: 'want' }),
+                )
               }
               variant="ghost"
             />
             <AppButton
               label="跳过"
               onPress={() =>
-                feedback.mutate({ userId: detail.user.id, kind: 'pass' })
+                requireLogin(() =>
+                  feedback.mutate({ userId: detail.user.id, kind: 'pass' }),
+                )
               }
               variant="ghost"
             />

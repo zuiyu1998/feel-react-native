@@ -125,6 +125,11 @@ AppState.addEventListener('change', status => {
 
 这样 App 回到前台时，过期的数据会自动重取。离线感知（`onlineManager` + NetInfo）暂未接入。
 
+## Tab 聚焦刷新
+
+Tab 页面不会随切换卸载，后台失效的查询不会自动重取（真机联调时：改名后「我的」仍显示旧昵称）。
+src/api/useRefetchOnFocus.ts 在页面重新获得焦点时统一 invalidateQueries()；社区页与「我的」页已接入。
+
 ## Zustand
 
 ### store 结构

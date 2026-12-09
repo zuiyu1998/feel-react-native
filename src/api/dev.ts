@@ -1,15 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import {
-  advanceDay,
-  fetchMyArticles,
-  fetchMyBadges,
-  simulateReads,
-} from '../mock/services';
+import { advanceDay, fetchMyBadges, simulateReads } from '../mock/services';
 
 export const devKeys = {
   all: ['dev'] as const,
-  articles: () => [...devKeys.all, 'articles'] as const,
   badges: () => [...devKeys.all, 'badges'] as const,
 };
 
@@ -39,13 +33,6 @@ export function useAdvanceDay() {
   return useMutation({
     mutationFn: advanceDay,
     onSuccess: () => invalidateEverything(queryClient),
-  });
-}
-
-export function useMyArticles() {
-  return useQuery({
-    queryKey: devKeys.articles(),
-    queryFn: fetchMyArticles,
   });
 }
 
