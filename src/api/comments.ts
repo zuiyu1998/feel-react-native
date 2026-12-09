@@ -23,7 +23,13 @@ export function useAddComment(articleId: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (body: string) => addComment(articleId, body),
+    mutationFn: ({
+      body,
+      parentId,
+    }: {
+      body: string;
+      parentId?: string | null;
+    }) => addComment(articleId, body, parentId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: commentKeys.all });
     },

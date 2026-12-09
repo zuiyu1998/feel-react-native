@@ -65,7 +65,7 @@
 | D-31 | 首月徽章门槛          | 「第一篇文章被 **5 人**读过」                                                                                                                                 | [mvp-scope](mvp-scope.md) §3                                                           |
 | D-32 | 第一印象的入口        | **去掉列表页（发现流）**：入口改为社区成员列表与文章作者，详情页是唯一判断与表态处；D-10（摘要 3 枚）随之废止                                                 | [product-vision](product-vision.md) §5.4.3、[mvp-scope](mvp-scope.md) §1               |
 | D-33 | 用户能否隐藏徽章      | **不能**：取消隐藏开关与上限（D-18 作废）；前 20 完全由影响力决定，隐私靠退出社区 / 关闭推荐 / 证据脱敏                                                       | [product-vision](product-vision.md) §5.4.4                                             |
-| D-35 | 评论是否进 MVP        | **进**：文章详情支持扁平评论（200 字、登录可发、只能删自己的、不产徽章）；不做楼中楼 / 点赞 / 举报                                                            | [article-system](article-system.md) §评论、[article-detail](screens/article-detail.md) |
+| D-35 | 评论是否进 MVP        | **进**：文章详情支持**两层楼中楼**（200 字、登录可发、只能删自己的、回复显示「回复 @昵称」、删一级评论级联删回复、不产徽章）；不做三层以上 / 点赞 / 举报      | [article-system](article-system.md) §评论、[article-detail](screens/article-detail.md) |
 | D-34 | 推荐 / 动态是否进 MVP | **进**：推荐按热度推荐文章（20 篇，去重阅读 + 收藏 ×5）；动态只看已连接/互动过的人（文章发布、徽章派发）；**不推荐人**，D-32 的「第一印象不做人卡片流」仍有效 | [product-vision](product-vision.md) §5.4.3、[mvp-scope](mvp-scope.md) §4               |
 
 ## 待验证假设（不是决策，需要数据检验）

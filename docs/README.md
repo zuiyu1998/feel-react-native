@@ -59,7 +59,7 @@ docs/
 | [design/screens/person-detail.md](design/screens/person-detail.md)   | 已完成 | 用户详情：第一印象前 20 + 三档反馈 + 已连接状态  |
 | [design/screens/settings.md](design/screens/settings.md)             | 已完成 | 设置：账号、主题、通知、重置演示数据             |
 | [design/screens/editor.md](design/screens/editor.md)                 | 已废除 | 写文章：块级编辑、草稿、发布检查                 |
-| [design/screens/article-detail.md](design/screens/article-detail.md) | 已完成 | 文章详情：阅读计数、收藏、评论、作者入口         |
+| [design/screens/article-detail.md](design/screens/article-detail.md) | 已完成 | 文章详情：阅读计数、收藏、楼中楼评论、作者入口   |
 | [design/screens/badge-detail.md](design/screens/badge-detail.md)     | 已完成 | 徽章详情：规则、达标快照、证据、影响力           |
 | [design/screens/my-profile.md](design/screens/my-profile.md)         | 已完成 | 我的：徽章墙、前 20 自我预览、我的作品、编辑资料 |
 | [design/screens/recommended.md](design/screens/recommended.md)       | 已完成 | 推荐：按热度推荐文章，点作者进第一印象           |

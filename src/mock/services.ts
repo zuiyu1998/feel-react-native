@@ -5,6 +5,7 @@ import type {
   Article,
   ArticleView,
   BadgeDetail,
+  CommentThread,
   CommentWithAuthor,
   CommunityArticle,
   CommunityMember,
@@ -306,27 +307,50 @@ export async function fetchMyProfile(): Promise<MyProfile> {
 
 export const MAX_COMMENT_LENGTH = 200;
 
-/** 文章评论：新的在前，带作者信息。 */
+/** 文章评论：两级楼中楼（一级评论按时间倒序，回复按时间正序）。 */
 export async function fetchArticleComments(
   articleId: string,
-): Promise<CommentWithAuthor[]> {
+): Promise<CommentThread[]> {
   const db = await loadDb();
   await delay();
 
-  return db.comments
+  const withAuthor = db.comments
     .filter(comment => comment.articleId === articleId)
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .map(comment => {
       const author = db.users.find(user => user.id === comment.authorId);
-      return author ? { ...comment, author } : null;
+      if (!author) {
+        return null;
+      }
+      const replyTo = comment.replyToUserId
+        ? db.users.find(user => user.id === comment.replyToUserId)
+        : null;
+      return {
+        ...comment,
+        author,
+        replyToNickname: replyTo?.nickname ?? null,
+      };
     })
     .filter((item): item is CommentWithAuthor => item !== null);
+
+  return withAuthor
+    .filter(comment => !comment.parentId)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .map(comment => ({
+      comment,
+      replies: withAuthor
+        .filter(reply => reply.parentId === comment.id)
+        .sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+    }));
 }
 
-/** 发表评论：情绪表达，不产徽章；仅登录用户可发。 */
+/**
+ * 发表评论 / 回复：情绪表达，不产徽章；仅登录用户可发。
+ * parentId 传被回复的那条评论（一级或回复），统一挂到一级评论下，只做两层。
+ */
 export async function addComment(
   articleId: string,
   body: string,
+  parentId?: string | null,
 ): Promise<CommentWithAuthor> {
   const db = await loadDb();
   await delay();
@@ -351,17 +375,36 @@ export async function addComment(
     throw new Error('文章不存在');
   }
 
+  let rootId: string | null = null;
+  let replyToUserId: string | null = null;
+  if (parentId) {
+    const parent = db.comments.find(item => item.id === parentId);
+    if (!parent || parent.articleId !== articleId) {
+      throw new Error('回复的评论不存在');
+    }
+    rootId = parent.parentId ?? parent.id;
+    replyToUserId = parent.authorId;
+  }
+
   const comment = {
     id: `comment-${Date.now()}`,
     articleId,
     authorId: db.currentUserId,
+    parentId: rootId,
+    replyToUserId,
     body: content,
     createdAt: new Date().toISOString(),
   };
 
   db.comments.push(comment);
   await saveDb();
-  return { ...comment, author };
+  return {
+    ...comment,
+    author,
+    replyToNickname: replyToUserId
+      ? db.users.find(user => user.id === replyToUserId)?.nickname ?? null
+      : null,
+  };
 }
 
 /** 删除自己的评论。 */
@@ -383,7 +426,10 @@ export async function deleteComment(
     throw new Error('只能删除自己的评论');
   }
 
-  db.comments = db.comments.filter(item => item.id !== commentId);
+  // 删除一级评论时连同其回复一起删除；删除回复只影响本人这条。
+  db.comments = db.comments.filter(
+    item => item.id !== commentId && item.parentId !== commentId,
+  );
   await saveDb();
   return { deleted: true };
 }

@@ -1,8 +1,10 @@
 import {
   addComment,
+  deleteComment,
   fetchArticleComments,
   logout,
   resetMockData,
+  switchUser,
 } from '../src/mock/services';
 import {
   dispatchGrants,
@@ -211,11 +213,37 @@ describe('comments', () => {
 
   it('登录后发表评论并出现在列表首位', async () => {
     const created = await addComment('a1', '第一次评论');
-    const comments = await fetchArticleComments('a1');
+    const threads = await fetchArticleComments('a1');
 
-    expect(comments[0].id).toBe(created.id);
-    expect(comments[0].body).toBe('第一次评论');
-    expect(comments[0].author.id).toBe('u1');
+    expect(threads[0].comment.id).toBe(created.id);
+    expect(threads[0].comment.body).toBe('第一次评论');
+    expect(threads[0].comment.author.id).toBe('u1');
+  });
+
+  it('回复挂到一级评论下，并记录被回复者', async () => {
+    const reply = await addComment('a2', '收到，谢谢', 'c3');
+    const threads = await fetchArticleComments('a2');
+    const thread = threads.find(item => item.comment.id === 'c3');
+
+    expect(thread).toBeTruthy();
+    expect(thread?.replies.some(item => item.id === reply.id)).toBe(true);
+    expect(reply.parentId).toBe('c3');
+    expect(reply.replyToNickname).toBe('小满');
+  });
+
+  it('回复的回复仍挂在一级评论下', async () => {
+    const reply = await addComment('a2', '再回复一条', 'c8');
+
+    expect(reply.parentId).toBe('c3');
+    expect(reply.replyToNickname).toBe('阿岚');
+  });
+
+  it('删除一级评论会级联删除回复', async () => {
+    await switchUser('u4');
+    await deleteComment('c3');
+
+    const threads = await fetchArticleComments('a2');
+    expect(threads.some(item => item.comment.id === 'c3')).toBe(false);
   });
 
   it('空评论与超长评论被拒绝', async () => {

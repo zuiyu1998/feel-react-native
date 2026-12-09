@@ -44,6 +44,11 @@ export function ArticleDetailScreen({
   const session = useSession();
   const counted = useRef(false);
   const [draft, setDraft] = useState('');
+  const [replyTarget, setReplyTarget] = useState<{
+    id: string;
+    nickname: string;
+  } | null>(null);
+  const [replyDraft, setReplyDraft] = useState('');
 
   useEffect(() => {
     if (!counted.current) {
@@ -78,39 +83,88 @@ export function ArticleDetailScreen({
   }
 
   const { article, author, stats, saved, communityName } = articleQuery.data;
-  const comments = commentsQuery.data ?? [];
+  const threads = commentsQuery.data ?? [];
+  const totalComments = threads.reduce(
+    (sum, thread) => sum + 1 + thread.replies.length,
+    0,
+  );
   const currentUserId = session.data?.user?.id ?? null;
 
+  const requireLogin = (message: string, action: () => void) => {
+    if (session.data?.signedIn) {
+      action();
+      return;
+    }
+    Alert.alert('需要登录', message, [
+      { text: '取消', style: 'cancel' },
+      { text: '去登录', onPress: () => navigation.navigate('Login') },
+    ]);
+  };
+
   const submitComment = () => {
-    if (!session.data?.signedIn) {
-      Alert.alert('需要登录', '登录后才能评论。', [
-        { text: '取消', style: 'cancel' },
-        { text: '去登录', onPress: () => navigation.navigate('Login') },
-      ]);
+    requireLogin('登录后才能评论。', () => {
+      if (draft.trim().length === 0) {
+        Alert.alert('评论不能为空', '写点什么再发布吧。');
+        return;
+      }
+      addComment.mutate(
+        { body: draft },
+        {
+          onSuccess: () => setDraft(''),
+          onError: (error: Error) => Alert.alert('发布失败', error.message),
+        },
+      );
+    });
+  };
+
+  const submitReply = () => {
+    if (!replyTarget) {
       return;
     }
-    if (draft.trim().length === 0) {
-      Alert.alert('评论不能为空', '写点什么再发布吧。');
-      return;
-    }
-    addComment.mutate(draft, {
-      onSuccess: () => setDraft(''),
-      onError: (error: Error) => Alert.alert('发布失败', error.message),
+    requireLogin('登录后才能回复。', () => {
+      if (replyDraft.trim().length === 0) {
+        Alert.alert('回复不能为空', '写点什么再发布吧。');
+        return;
+      }
+      addComment.mutate(
+        { body: replyDraft, parentId: replyTarget.id },
+        {
+          onSuccess: () => {
+            setReplyDraft('');
+            setReplyTarget(null);
+          },
+          onError: (error: Error) => Alert.alert('回复失败', error.message),
+        },
+      );
     });
   };
 
   const confirmDelete = (comment: CommentWithAuthor) => {
-    Alert.alert('删除评论', '删除后不可恢复，确定删除？', [
-      { text: '取消', style: 'cancel' },
-      {
-        text: '删除',
-        style: 'destructive',
-        onPress: () =>
-          deleteComment.mutate(comment.id, {
-            onError: (error: Error) => Alert.alert('删除失败', error.message),
-          }),
-      },
-    ]);
+    const isRoot = !comment.parentId;
+    Alert.alert(
+      '删除评论',
+      isRoot
+        ? '删除后不可恢复，该评论下的回复也会一起删除。'
+        : '删除后不可恢复，确定删除？',
+      [
+        { text: '取消', style: 'cancel' },
+        {
+          text: '删除',
+          style: 'destructive',
+          onPress: () =>
+            deleteComment.mutate(comment.id, {
+              onError: (error: Error) => Alert.alert('删除失败', error.message),
+            }),
+        },
+      ],
+    );
+  };
+
+  const startReply = (comment: CommentWithAuthor) => {
+    requireLogin('登录后才能回复。', () => {
+      setReplyDraft('');
+      setReplyTarget({ id: comment.id, nickname: comment.author.nickname });
+    });
   };
 
   return (
@@ -174,16 +228,9 @@ export function ArticleDetailScreen({
           disabled={toggleSave.isPending}
           icon={saved ? 'star' : 'star-outline'}
           label={saved ? '已收藏' : '收藏'}
-          onPress={() => {
-            if (!session.data?.signedIn) {
-              Alert.alert('需要登录', '登录后才能收藏文章。', [
-                { text: '取消', style: 'cancel' },
-                { text: '去登录', onPress: () => navigation.navigate('Login') },
-              ]);
-              return;
-            }
-            toggleSave.mutate();
-          }}
+          onPress={() =>
+            requireLogin('登录后才能收藏文章。', () => toggleSave.mutate())
+          }
           variant={saved ? 'ghost' : 'primary'}
         />
 
@@ -191,7 +238,7 @@ export function ArticleDetailScreen({
           <Text
             style={[styles.sectionTitle, { color: theme.colors.textMuted }]}
           >
-            评论 {comments.length} 条
+            评论 {totalComments} 条
           </Text>
 
           <View
@@ -234,76 +281,245 @@ export function ArticleDetailScreen({
           ) : null}
           {commentsQuery.isError ? (
             <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
-              评论加载失败，下拉或重进页面重试。
+              评论加载失败，重进页面重试。
             </Text>
           ) : null}
-          {comments.length === 0 && !commentsQuery.isPending ? (
+          {threads.length === 0 && !commentsQuery.isPending ? (
             <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
               还没有评论，来写第一条。
             </Text>
           ) : null}
 
-          {comments.map(comment => (
-            <View
-              key={comment.id}
-              style={[
-                styles.comment,
-                {
-                  backgroundColor: theme.colors.card,
-                  borderColor: theme.colors.border,
-                },
-              ]}
-            >
-              <View style={styles.commentHeader}>
-                <View
-                  style={[
-                    styles.commentAvatar,
-                    { backgroundColor: comment.author.avatarColor },
-                  ]}
-                >
-                  <Text style={styles.commentAvatarText}>
-                    {comment.author.initial}
-                  </Text>
-                </View>
+          {threads.map(thread => {
+            const { comment, replies } = thread;
+
+            return (
+              <View
+                key={comment.id}
+                style={[
+                  styles.comment,
+                  {
+                    backgroundColor: theme.colors.card,
+                    borderColor: theme.colors.border,
+                  },
+                ]}
+              >
+                <CommentHeader
+                  comment={comment}
+                  isMine={comment.author.id === currentUserId}
+                  onDelete={() => confirmDelete(comment)}
+                />
                 <Text
-                  style={[styles.commentName, { color: theme.colors.text }]}
+                  style={[styles.commentBody, { color: theme.colors.text }]}
                 >
-                  {comment.author.nickname}
+                  {comment.body}
                 </Text>
-                <Text
-                  style={[
-                    styles.commentTime,
-                    { color: theme.colors.textMuted },
-                  ]}
-                >
-                  {formatDateTime(comment.createdAt)}
-                </Text>
-                {comment.author.id === currentUserId ? (
-                  <Pressable
-                    accessibilityLabel="删除评论"
-                    accessibilityRole="button"
-                    hitSlop={8}
-                    onPress={() => confirmDelete(comment)}
+                <CommentActions
+                  label={
+                    replies.length > 0 ? `${replies.length} 条回复` : '回复'
+                  }
+                  onReply={() => startReply(comment)}
+                />
+
+                {replyTarget?.id === comment.id ? (
+                  <ReplyComposer
+                    nickname={replyTarget.nickname}
+                    onChangeText={setReplyDraft}
+                    onCancel={() => setReplyTarget(null)}
+                    onSubmit={submitReply}
+                    pending={addComment.isPending}
+                    value={replyDraft}
+                  />
+                ) : null}
+
+                {replies.length > 0 ? (
+                  <View
+                    style={[
+                      styles.replies,
+                      { borderLeftColor: theme.colors.border },
+                    ]}
                   >
-                    <Text
-                      style={[
-                        styles.deleteText,
-                        { color: theme.colors.textMuted },
-                      ]}
-                    >
-                      删除
-                    </Text>
-                  </Pressable>
+                    {replies.map(reply => (
+                      <View key={reply.id} style={styles.reply}>
+                        <CommentHeader
+                          compact
+                          comment={reply}
+                          isMine={reply.author.id === currentUserId}
+                          onDelete={() => confirmDelete(reply)}
+                        />
+                        <Text
+                          style={[
+                            styles.commentBody,
+                            { color: theme.colors.text },
+                          ]}
+                        >
+                          {reply.replyToNickname ? (
+                            <Text style={{ color: theme.colors.textMuted }}>
+                              回复 @{reply.replyToNickname}：
+                            </Text>
+                          ) : null}
+                          {reply.body}
+                        </Text>
+                        <CommentActions
+                          label="回复"
+                          onReply={() => startReply(reply)}
+                        />
+                        {replyTarget?.id === reply.id ? (
+                          <ReplyComposer
+                            nickname={replyTarget.nickname}
+                            onChangeText={setReplyDraft}
+                            onCancel={() => setReplyTarget(null)}
+                            onSubmit={submitReply}
+                            pending={addComment.isPending}
+                            value={replyDraft}
+                          />
+                        ) : null}
+                      </View>
+                    ))}
+                  </View>
                 ) : null}
               </View>
-              <Text style={[styles.commentBody, { color: theme.colors.text }]}>
-                {comment.body}
-              </Text>
-            </View>
-          ))}
+            );
+          })}
         </View>
       </ScrollView>
     </Screen>
+  );
+}
+
+function CommentHeader({
+  comment,
+  isMine,
+  onDelete,
+  compact = false,
+}: {
+  comment: CommentWithAuthor;
+  isMine: boolean;
+  onDelete: () => void;
+  compact?: boolean;
+}) {
+  const theme = useAppTheme();
+  const size = compact ? 24 : 30;
+
+  return (
+    <View style={styles.commentHeader}>
+      <View
+        style={[
+          styles.commentAvatar,
+          {
+            backgroundColor: comment.author.avatarColor,
+            width: size,
+            height: size,
+            borderRadius: size / 2,
+          },
+        ]}
+      >
+        <Text
+          style={[styles.commentAvatarText, { fontSize: compact ? 11 : 13 }]}
+        >
+          {comment.author.initial}
+        </Text>
+      </View>
+      <Text
+        style={[
+          styles.commentName,
+          { color: theme.colors.text, fontSize: compact ? 12 : 13 },
+        ]}
+      >
+        {comment.author.nickname}
+      </Text>
+      <Text style={[styles.commentTime, { color: theme.colors.textMuted }]}>
+        {formatDateTime(comment.createdAt)}
+      </Text>
+      {isMine ? (
+        <Pressable
+          accessibilityLabel="删除评论"
+          accessibilityRole="button"
+          hitSlop={8}
+          onPress={onDelete}
+        >
+          <Text style={[styles.deleteText, { color: theme.colors.textMuted }]}>
+            删除
+          </Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+function CommentActions({
+  label,
+  onReply,
+}: {
+  label: string;
+  onReply: () => void;
+}) {
+  const theme = useAppTheme();
+
+  return (
+    <View style={styles.commentActions}>
+      <Pressable accessibilityRole="button" hitSlop={8} onPress={onReply}>
+        <Text style={[styles.actionText, { color: theme.colors.primary }]}>
+          {label}
+        </Text>
+      </Pressable>
+    </View>
+  );
+}
+
+function ReplyComposer({
+  nickname,
+  value,
+  onChangeText,
+  onSubmit,
+  onCancel,
+  pending,
+}: {
+  nickname: string;
+  value: string;
+  onChangeText: (text: string) => void;
+  onSubmit: () => void;
+  onCancel: () => void;
+  pending: boolean;
+}) {
+  const theme = useAppTheme();
+
+  return (
+    <View
+      style={[
+        styles.replyComposer,
+        {
+          backgroundColor: theme.colors.background,
+          borderColor: theme.colors.border,
+        },
+      ]}
+    >
+      <TextInput
+        accessibilityLabel={`回复 ${nickname}`}
+        autoFocus
+        maxLength={MAX_COMMENT_LENGTH}
+        multiline
+        onChangeText={onChangeText}
+        placeholder={`回复 @${nickname}…`}
+        placeholderTextColor={theme.colors.textMuted}
+        style={[styles.replyInput, { color: theme.colors.text }]}
+        value={value}
+      />
+      <View style={styles.composerFooter}>
+        <Text style={[styles.counter, { color: theme.colors.textMuted }]}>
+          {value.length}/{MAX_COMMENT_LENGTH}
+        </Text>
+        <View style={styles.replyButtons}>
+          <AppButton label="取消" onPress={onCancel} variant="ghost" />
+          <AppButton
+            disabled={pending}
+            label="回复"
+            onPress={onSubmit}
+            variant="primary"
+          />
+        </View>
+      </View>
+    </View>
   );
 }
 
@@ -374,7 +590,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   commentSection: {
-    gap: 10,
+    gap: 12,
     marginTop: 6,
   },
   sectionTitle: {
@@ -413,19 +629,14 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   commentAvatar: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
     alignItems: 'center',
     justifyContent: 'center',
   },
   commentAvatarText: {
     color: '#ffffff',
-    fontSize: 12,
     fontWeight: '700',
   },
   commentName: {
-    fontSize: 13,
     fontWeight: '600',
   },
   commentTime: {
@@ -438,5 +649,40 @@ const styles = StyleSheet.create({
   commentBody: {
     fontSize: 14,
     lineHeight: 21,
+  },
+  commentActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+  },
+  actionText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  replies: {
+    marginLeft: 14,
+    marginTop: 6,
+    paddingLeft: 10,
+    borderLeftWidth: 2,
+    gap: 10,
+  },
+  reply: {
+    gap: 6,
+  },
+  replyComposer: {
+    borderWidth: 1,
+    borderRadius: 10,
+    padding: 10,
+    gap: 8,
+    marginTop: 4,
+  },
+  replyInput: {
+    fontSize: 13,
+    minHeight: 44,
+    textAlignVertical: 'top',
+  },
+  replyButtons: {
+    flexDirection: 'row',
+    gap: 8,
   },
 });

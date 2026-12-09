@@ -75,16 +75,30 @@ export type Connection = {
   createdAt: string;
 };
 
-/** 评论：情绪表达，扁平结构，不产徽章。 */
+/** 评论：情绪表达，两层楼中楼（parentId 指向一级评论），不产徽章。 */
 export type Comment = {
   id: string;
   articleId: string;
   authorId: UserId;
+  /** 一级评论为 null；回复统一指向一级评论 id（只做两层）。 */
+  parentId: string | null;
+  /** 回复某条回复时记录被回复者，用于展示「回复 @昵称」。 */
+  replyToUserId: UserId | null;
   body: string;
   createdAt: string;
 };
 
-export type CommentWithAuthor = Comment & { author: User };
+export type CommentWithAuthor = Comment & {
+  author: User;
+  /** 回复的回复展示「回复 @昵称」；一级评论为 null。 */
+  replyToNickname: string | null;
+};
+
+/** 一级评论 + 它的回复（按时间正序）。 */
+export type CommentThread = {
+  comment: CommentWithAuthor;
+  replies: CommentWithAuthor[];
+};
 
 export type DbState = {
   currentUserId: UserId;
