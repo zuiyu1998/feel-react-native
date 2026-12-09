@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Alert,
+  Keyboard,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -49,6 +50,21 @@ export function ArticleDetailScreen({
     nickname: string;
   } | null>(null);
   const [replyDraft, setReplyDraft] = useState('');
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', event =>
+      setKeyboardHeight(event.endCoordinates.height),
+    );
+    const hide = Keyboard.addListener('keyboardDidHide', () =>
+      setKeyboardHeight(0),
+    );
+
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
 
   useEffect(() => {
     if (!counted.current) {
@@ -169,7 +185,13 @@ export function ArticleDetailScreen({
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.content,
+          replyTarget ? styles.contentWithReplyBar : null,
+        ]}
+        keyboardShouldPersistTaps="handled"
+      >
         <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
           #{communityName} ·{' '}
           {formatDate(article.publishedAt ?? article.updatedAt)}
@@ -321,17 +343,6 @@ export function ArticleDetailScreen({
                   onReply={() => startReply(comment)}
                 />
 
-                {replyTarget?.id === comment.id ? (
-                  <ReplyComposer
-                    nickname={replyTarget.nickname}
-                    onChangeText={setReplyDraft}
-                    onCancel={() => setReplyTarget(null)}
-                    onSubmit={submitReply}
-                    pending={addComment.isPending}
-                    value={replyDraft}
-                  />
-                ) : null}
-
                 {replies.length > 0 ? (
                   <View
                     style={[
@@ -364,16 +375,6 @@ export function ArticleDetailScreen({
                           label="回复"
                           onReply={() => startReply(reply)}
                         />
-                        {replyTarget?.id === reply.id ? (
-                          <ReplyComposer
-                            nickname={replyTarget.nickname}
-                            onChangeText={setReplyDraft}
-                            onCancel={() => setReplyTarget(null)}
-                            onSubmit={submitReply}
-                            pending={addComment.isPending}
-                            value={replyDraft}
-                          />
-                        ) : null}
                       </View>
                     ))}
                   </View>
@@ -383,6 +384,54 @@ export function ArticleDetailScreen({
           })}
         </View>
       </ScrollView>
+
+      {replyTarget ? (
+        <View
+          style={[
+            styles.replyBar,
+            {
+              bottom: keyboardHeight,
+              backgroundColor: theme.colors.card,
+              borderTopColor: theme.colors.border,
+            },
+          ]}
+        >
+          <View style={styles.replyBarHeader}>
+            <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
+              回复 @{replyTarget.nickname}
+            </Text>
+            <Text style={[styles.counter, { color: theme.colors.textMuted }]}>
+              {replyDraft.length}/{MAX_COMMENT_LENGTH}
+            </Text>
+          </View>
+          <TextInput
+            accessibilityLabel={`回复 ${replyTarget.nickname}`}
+            autoFocus
+            maxLength={MAX_COMMENT_LENGTH}
+            multiline
+            onChangeText={setReplyDraft}
+            placeholder={`回复 @${replyTarget.nickname}…`}
+            placeholderTextColor={theme.colors.textMuted}
+            style={[styles.replyBarInput, { color: theme.colors.text }]}
+            value={replyDraft}
+          />
+          <View style={styles.replyBarActions}>
+            <AppButton
+              label="取消"
+              onPress={() => {
+                setReplyTarget(null);
+                Keyboard.dismiss();
+              }}
+              variant="ghost"
+            />
+            <AppButton
+              disabled={addComment.isPending}
+              label="回复"
+              onPress={submitReply}
+            />
+          </View>
+        </View>
+      ) : null}
     </Screen>
   );
 }
@@ -463,62 +512,6 @@ function CommentActions({
           {label}
         </Text>
       </Pressable>
-    </View>
-  );
-}
-
-function ReplyComposer({
-  nickname,
-  value,
-  onChangeText,
-  onSubmit,
-  onCancel,
-  pending,
-}: {
-  nickname: string;
-  value: string;
-  onChangeText: (text: string) => void;
-  onSubmit: () => void;
-  onCancel: () => void;
-  pending: boolean;
-}) {
-  const theme = useAppTheme();
-
-  return (
-    <View
-      style={[
-        styles.replyComposer,
-        {
-          backgroundColor: theme.colors.background,
-          borderColor: theme.colors.border,
-        },
-      ]}
-    >
-      <TextInput
-        accessibilityLabel={`回复 ${nickname}`}
-        autoFocus
-        maxLength={MAX_COMMENT_LENGTH}
-        multiline
-        onChangeText={onChangeText}
-        placeholder={`回复 @${nickname}…`}
-        placeholderTextColor={theme.colors.textMuted}
-        style={[styles.replyInput, { color: theme.colors.text }]}
-        value={value}
-      />
-      <View style={styles.composerFooter}>
-        <Text style={[styles.counter, { color: theme.colors.textMuted }]}>
-          {value.length}/{MAX_COMMENT_LENGTH}
-        </Text>
-        <View style={styles.replyButtons}>
-          <AppButton label="取消" onPress={onCancel} variant="ghost" />
-          <AppButton
-            disabled={pending}
-            label="回复"
-            onPress={onSubmit}
-            variant="primary"
-          />
-        </View>
-      </View>
     </View>
   );
 }
@@ -668,6 +661,35 @@ const styles = StyleSheet.create({
   },
   reply: {
     gap: 6,
+  },
+  contentWithReplyBar: {
+    paddingBottom: 200,
+  },
+  replyBar: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    borderTopWidth: 1,
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 12,
+    gap: 8,
+  },
+  replyBarHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  replyBarInput: {
+    fontSize: 14,
+    minHeight: 52,
+    maxHeight: 120,
+    textAlignVertical: 'top',
+  },
+  replyBarActions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: 8,
   },
   replyComposer: {
     borderWidth: 1,
