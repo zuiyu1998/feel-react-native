@@ -45,6 +45,7 @@ export function ArticleDetailScreen({
   const session = useSession();
   const counted = useRef(false);
   const [draft, setDraft] = useState('');
+  const [composerOpen, setComposerOpen] = useState(false);
   const [replyTarget, setReplyTarget] = useState<{
     id: string;
     nickname: string;
@@ -126,7 +127,10 @@ export function ArticleDetailScreen({
       addComment.mutate(
         { body: draft },
         {
-          onSuccess: () => setDraft(''),
+          onSuccess: () => {
+            setDraft('');
+            setComposerOpen(false);
+          },
           onError: (error: Error) => Alert.alert('发布失败', error.message),
         },
       );
@@ -183,12 +187,14 @@ export function ArticleDetailScreen({
     });
   };
 
+  const composerVisible = Boolean(replyTarget) || composerOpen;
+
   return (
     <Screen>
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          replyTarget ? styles.contentWithReplyBar : null,
+          composerVisible ? styles.contentWithReplyBar : null,
         ]}
         keyboardShouldPersistTaps="handled"
       >
@@ -263,38 +269,28 @@ export function ArticleDetailScreen({
             评论 {totalComments} 条
           </Text>
 
-          <View
+          <Pressable
+            accessibilityRole="button"
+            onPress={() =>
+              requireLogin('登录后才能评论。', () => setComposerOpen(true))
+            }
             style={[
-              styles.composer,
+              styles.composerTrigger,
               {
                 backgroundColor: theme.colors.card,
                 borderColor: theme.colors.border,
               },
             ]}
           >
-            <TextInput
-              accessibilityLabel="写评论"
-              maxLength={MAX_COMMENT_LENGTH}
-              multiline
-              onChangeText={setDraft}
-              placeholder={
-                session.data?.signedIn ? '说点什么…' : '登录后参与评论'
-              }
-              placeholderTextColor={theme.colors.textMuted}
-              style={[styles.input, { color: theme.colors.text }]}
-              value={draft}
-            />
-            <View style={styles.composerFooter}>
-              <Text style={[styles.counter, { color: theme.colors.textMuted }]}>
-                {draft.length}/{MAX_COMMENT_LENGTH}
-              </Text>
-              <AppButton
-                disabled={addComment.isPending}
-                label="发布"
-                onPress={submitComment}
-              />
-            </View>
-          </View>
+            <Text
+              style={[
+                styles.placeholderText,
+                { color: theme.colors.textMuted },
+              ]}
+            >
+              {session.data?.signedIn ? '说点什么…' : '登录后参与评论'}
+            </Text>
+          </Pressable>
 
           {commentsQuery.isPending ? (
             <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
@@ -385,7 +381,7 @@ export function ArticleDetailScreen({
         </View>
       </ScrollView>
 
-      {replyTarget ? (
+      {composerVisible ? (
         <View
           style={[
             styles.replyBar,
@@ -398,36 +394,41 @@ export function ArticleDetailScreen({
         >
           <View style={styles.replyBarHeader}>
             <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
-              回复 @{replyTarget.nickname}
+              {replyTarget ? `回复 @${replyTarget.nickname}` : '写评论'}
             </Text>
             <Text style={[styles.counter, { color: theme.colors.textMuted }]}>
-              {replyDraft.length}/{MAX_COMMENT_LENGTH}
+              {(replyTarget ? replyDraft : draft).length}/{MAX_COMMENT_LENGTH}
             </Text>
           </View>
           <TextInput
-            accessibilityLabel={`回复 ${replyTarget.nickname}`}
+            accessibilityLabel={
+              replyTarget ? `回复 ${replyTarget.nickname}` : '写评论'
+            }
             autoFocus
             maxLength={MAX_COMMENT_LENGTH}
             multiline
-            onChangeText={setReplyDraft}
-            placeholder={`回复 @${replyTarget.nickname}…`}
+            onChangeText={replyTarget ? setReplyDraft : setDraft}
+            placeholder={
+              replyTarget ? `回复 @${replyTarget.nickname}…` : '说点什么…'
+            }
             placeholderTextColor={theme.colors.textMuted}
             style={[styles.replyBarInput, { color: theme.colors.text }]}
-            value={replyDraft}
+            value={replyTarget ? replyDraft : draft}
           />
           <View style={styles.replyBarActions}>
             <AppButton
               label="取消"
               onPress={() => {
                 setReplyTarget(null);
+                setComposerOpen(false);
                 Keyboard.dismiss();
               }}
               variant="ghost"
             />
             <AppButton
               disabled={addComment.isPending}
-              label="回复"
-              onPress={submitReply}
+              label={replyTarget ? '回复' : '发布'}
+              onPress={replyTarget ? submitReply : submitComment}
             />
           </View>
         </View>
@@ -590,6 +591,15 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     letterSpacing: 0.8,
+  },
+  composerTrigger: {
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 14,
+  },
+  placeholderText: {
+    fontSize: 14,
   },
   composer: {
     borderWidth: 1,
