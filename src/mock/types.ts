@@ -75,6 +75,17 @@ export type Connection = {
   createdAt: string;
 };
 
+/** 评论：情绪表达，扁平结构，不产徽章。 */
+export type Comment = {
+  id: string;
+  articleId: string;
+  authorId: UserId;
+  body: string;
+  createdAt: string;
+};
+
+export type CommentWithAuthor = Comment & { author: User };
+
 export type DbState = {
   currentUserId: UserId;
   /** 是否已登录；false 为游客态（可浏览，写操作需登录）。 */
@@ -87,6 +98,7 @@ export type DbState = {
   grants: Grant[];
   reactions: Reaction[];
   connections: Connection[];
+  comments: Comment[];
   savedArticleIds: string[];
   viewed: { articleId: string; date: string }[];
   lastDispatch: { at: string; granted: number } | null;

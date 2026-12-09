@@ -3,6 +3,7 @@ import type {
   Article,
   ArticleStats,
   BadgeRule,
+  Comment,
   DbState,
   Reaction,
   User,
@@ -147,6 +148,51 @@ const USERS: User[] = [
 ];
 
 /** [作者, 标题, 去重阅读数, 收藏数] —— 数据写死，保证演示可复现。 */
+const COMMENTS: Comment[] = [
+  {
+    id: 'c1',
+    articleId: 'a1',
+    authorId: 'u2',
+    body: '膝盖疼真的要注意，跑前热身加个靠墙静蹲会好很多。',
+    createdAt: '2026-12-03T10:20:00.000Z',
+  },
+  {
+    id: 'c2',
+    articleId: 'a1',
+    authorId: 'u5',
+    body: '10 公里首跑就这个配速，很强了，我当年是走下来的。',
+    createdAt: '2026-12-04T02:05:00.000Z',
+  },
+  {
+    id: 'c3',
+    articleId: 'a2',
+    authorId: 'u4',
+    body: '5:10 的配速太顶了，计划表能分享一下吗？',
+    createdAt: '2026-11-22T09:30:00.000Z',
+  },
+  {
+    id: 'c4',
+    articleId: 'a2',
+    authorId: 'u6',
+    body: '复盘写得很细，收藏了，下周照着练。',
+    createdAt: '2026-11-23T13:10:00.000Z',
+  },
+  {
+    id: 'c5',
+    articleId: 'a5',
+    authorId: 'u2',
+    body: '跑鞋这块确实水很深，第二类我踩过坑。',
+    createdAt: '2026-11-25T08:40:00.000Z',
+  },
+  {
+    id: 'c6',
+    articleId: 'a7',
+    authorId: 'u3',
+    body: '12 周计划表已存，跟着跑一个月再来反馈。',
+    createdAt: '2026-12-01T11:15:00.000Z',
+  },
+];
+
 const ARTICLE_SEEDS: Array<[string, string, number, number]> = [
   ['u1', '第一次跑完 10 公里：膝盖疼了三天', 12, 1],
   ['u2', '半马复盘：从 6:30 配速到 5:10', 168, 14],
@@ -264,6 +310,7 @@ export function createSeedState(): DbState {
     grants: evaluateRules(articles, stats, RULES),
     reactions: SEEDED_REACTIONS,
     connections: [],
+    comments: COMMENTS,
     savedArticleIds: [],
     viewed: [],
     lastDispatch: null,

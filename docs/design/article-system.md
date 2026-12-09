@@ -188,6 +188,13 @@ type ArticleStats = {
 `{ views, uniqueViews, savedBy, quotedBy, capturedAt }`；徽章规则的条件只读 `ArticleStats` 与
 `Citation`，不读正文内容（`condition` 里只能引用已注册字段）。
 
+## 评论（MVP）
+
+- 评论是**情绪表达**：挂在文章下、扁平结构、200 字上限，**不产徽章、不进第一印象**（v7）。
+- 只有登录用户可发；游客可读。作者只可删除自己的评论。
+- MVP 不做楼中楼、点赞、举报与分页；评论按时间倒序展示。
+- 数据模型：`Comment { id, articleId, authorId, body, createdAt }`，种子数据带 6 条示例评论。
+
 ## 9. 与其它系统的关系
 
 | 系统     | 关系                                                   |

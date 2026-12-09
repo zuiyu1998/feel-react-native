@@ -5,6 +5,7 @@ import type {
   Article,
   ArticleView,
   BadgeDetail,
+  CommentWithAuthor,
   CommunityArticle,
   CommunityMember,
   MyProfile,
@@ -301,6 +302,90 @@ export async function fetchMyProfile(): Promise<MyProfile> {
     preview: wall.slice(0, 20),
     wall,
   };
+}
+
+export const MAX_COMMENT_LENGTH = 200;
+
+/** 文章评论：新的在前，带作者信息。 */
+export async function fetchArticleComments(
+  articleId: string,
+): Promise<CommentWithAuthor[]> {
+  const db = await loadDb();
+  await delay();
+
+  return db.comments
+    .filter(comment => comment.articleId === articleId)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .map(comment => {
+      const author = db.users.find(user => user.id === comment.authorId);
+      return author ? { ...comment, author } : null;
+    })
+    .filter((item): item is CommentWithAuthor => item !== null);
+}
+
+/** 发表评论：情绪表达，不产徽章；仅登录用户可发。 */
+export async function addComment(
+  articleId: string,
+  body: string,
+): Promise<CommentWithAuthor> {
+  const db = await loadDb();
+  await delay();
+
+  if (!db.signedIn) {
+    throw new Error('登录后才能评论');
+  }
+
+  const author = db.users.find(user => user.id === db.currentUserId);
+  if (!author) {
+    throw new Error('找不到当前用户');
+  }
+
+  const content = body.trim();
+  if (content.length === 0) {
+    throw new Error('评论不能为空');
+  }
+  if (content.length > MAX_COMMENT_LENGTH) {
+    throw new Error(`评论最多 ${MAX_COMMENT_LENGTH} 字`);
+  }
+  if (!db.articles.some(article => article.id === articleId)) {
+    throw new Error('文章不存在');
+  }
+
+  const comment = {
+    id: `comment-${Date.now()}`,
+    articleId,
+    authorId: db.currentUserId,
+    body: content,
+    createdAt: new Date().toISOString(),
+  };
+
+  db.comments.push(comment);
+  await saveDb();
+  return { ...comment, author };
+}
+
+/** 删除自己的评论。 */
+export async function deleteComment(
+  commentId: string,
+): Promise<{ deleted: boolean }> {
+  const db = await loadDb();
+  await delay();
+
+  if (!db.signedIn) {
+    throw new Error('登录后才能删除评论');
+  }
+
+  const comment = db.comments.find(item => item.id === commentId);
+  if (!comment) {
+    throw new Error('评论不存在');
+  }
+  if (comment.authorId !== db.currentUserId) {
+    throw new Error('只能删除自己的评论');
+  }
+
+  db.comments = db.comments.filter(item => item.id !== commentId);
+  await saveDb();
+  return { deleted: true };
 }
 
 // ── 推荐 / 动态 ──────────────────────────────────────

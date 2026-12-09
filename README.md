@@ -51,7 +51,7 @@ scripts/                  # 工具脚本（docs:check 文档状态校验等）
 | [docs/design/screens/person-detail.md](docs/design/screens/person-detail.md)   | 已完成 | 用户详情：第一印象前 20 + 三档反馈 + 已连接状态                                                              |
 | [docs/design/screens/settings.md](docs/design/screens/settings.md)             | 已完成 | 设置：账号、主题、通知、重置演示数据                                                                         |
 | [docs/design/screens/editor.md](docs/design/screens/editor.md)                 | 已废除 | 写文章：块级编辑、草稿、发布检查                                                                             |
-| [docs/design/screens/article-detail.md](docs/design/screens/article-detail.md) | 已完成 | 文章详情：阅读计数、收藏、作者入口                                                                           |
+| [docs/design/screens/article-detail.md](docs/design/screens/article-detail.md) | 已完成 | 文章详情：阅读计数、收藏、评论、作者入口                                                                     |
 | [docs/design/screens/badge-detail.md](docs/design/screens/badge-detail.md)     | 已完成 | 徽章详情：规则、达标快照、证据、影响力                                                                       |
 | [docs/design/screens/my-profile.md](docs/design/screens/my-profile.md)         | 已完成 | 我的：徽章墙、前 20 自我预览、我的作品、编辑资料                                                             |
 | [docs/design/screens/recommended.md](docs/design/screens/recommended.md)       | 已完成 | 推荐：按热度推荐文章，点作者进第一印象                                                                       |

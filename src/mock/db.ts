@@ -34,6 +34,8 @@ export async function loadDb(): Promise<DbState> {
           nicknameChangedAt: user.nicknameChangedAt ?? null,
         })),
         signedIn: parsed.signedIn ?? true,
+        // 旧版本没有 comments 字段：回填种子评论（显式空数组则尊重用户删除结果）。
+        comments: parsed.comments ?? seed.comments,
         viewed: parsed.viewed ?? [],
         savedArticleIds: parsed.savedArticleIds ?? [],
         lastDispatch: parsed.lastDispatch ?? null,

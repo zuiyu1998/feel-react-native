@@ -1,4 +1,10 @@
 import {
+  addComment,
+  fetchArticleComments,
+  logout,
+  resetMockData,
+} from '../src/mock/services';
+import {
   dispatchGrants,
   evaluateRules,
   isMutual,
@@ -195,6 +201,35 @@ describe('dispatchGrants', () => {
         '2026-12-08T00:00:00.000Z',
       ),
     ).toHaveLength(0);
+  });
+});
+
+describe('comments', () => {
+  beforeEach(async () => {
+    await resetMockData();
+  });
+
+  it('登录后发表评论并出现在列表首位', async () => {
+    const created = await addComment('a1', '第一次评论');
+    const comments = await fetchArticleComments('a1');
+
+    expect(comments[0].id).toBe(created.id);
+    expect(comments[0].body).toBe('第一次评论');
+    expect(comments[0].author.id).toBe('u1');
+  });
+
+  it('空评论与超长评论被拒绝', async () => {
+    await expect(addComment('a1', '   ')).rejects.toThrow('评论不能为空');
+    await expect(addComment('a1', 'a'.repeat(201))).rejects.toThrow(
+      '评论最多 200 字',
+    );
+  });
+
+  it('游客不能发表评论', async () => {
+    await logout();
+    await expect(addComment('a1', '游客评论')).rejects.toThrow(
+      '登录后才能评论',
+    );
   });
 });
 
