@@ -258,6 +258,29 @@ const ARTICLE_SEEDS: Array<[string, string, number, number]> = [
   ['u12', '跑量周记：第 8 周', 6, 0],
 ];
 
+const COVER_COLORS = [
+  '#2f6fed',
+  '#0f9d58',
+  '#f29900',
+  '#d93025',
+  '#7b1fa2',
+  '#00838f',
+  '#ad1457',
+  '#3949ab',
+];
+
+/** [作者, 标题, 去重播放, 收藏, 时长（秒）, 封面色] */
+const VIDEO_SEEDS: Array<[string, string, number, number, number, string]> = [
+  ['u2', '晨跑 5 公里实录：配速 5:30，心率 152', 326, 48, 425, '#2f6fed'],
+  ['u3', '跑鞋开箱：这双碳板到底值不值', 218, 39, 612, '#0f9d58'],
+  ['u5', '雨天 10 公里：装备与路线全记录', 96, 12, 338, '#f29900'],
+  ['u4', '拉伸热身跟练 8 分钟（可跟做）', 412, 55, 480, '#7b1fa2'],
+  ['u6', '第一次跑半马：全程 vlog', 188, 21, 1024, '#d93025'],
+  ['u7', '坡度跑技巧：上坡不崩的 3 个细节', 74, 8, 295, '#00838f'],
+  ['u8', '夜跑装备测评：头灯 / 反光背心', 63, 6, 356, '#ad1457'],
+  ['u9', '马拉松补给站实录', 52, 4, 240, '#3949ab'],
+];
+
 const RULES: BadgeRule[] = [
   {
     id: 'r-first-read',
@@ -308,7 +331,7 @@ const SEEDED_REACTIONS: Reaction[] = [
 ];
 
 export function createSeedState(): DbState {
-  const articles: Article[] = ARTICLE_SEEDS.map(
+  const articleWorks: Article[] = ARTICLE_SEEDS.map(
     ([authorId, title, ,], index) => {
       const publishedAt = new Date(
         Date.UTC(2026, 10, 20 + (index % 15), 8, 0, 0),
@@ -325,18 +348,51 @@ export function createSeedState(): DbState {
         status: 'published' as const,
         publishedAt,
         updatedAt: publishedAt,
+        kind: 'article' as const,
+        coverColor: COVER_COLORS[index % COVER_COLORS.length],
+        durationSeconds: null,
       };
     },
   );
 
-  const stats: ArticleStats[] = ARTICLE_SEEDS.map(
-    ([, , uniqueViews, savedBy], index) => ({
+  const videoWorks: Article[] = VIDEO_SEEDS.map(
+    ([authorId, title, , , duration, color], index) => {
+      const publishedAt = new Date(
+        Date.UTC(2026, 11, 1 + index, 8, 0, 0),
+      ).toISOString();
+
+      return {
+        id: `v${index + 1}`,
+        authorId,
+        communityId: COMMUNITY.id,
+        title,
+        body: '（演示数据）视频作品占位：MVP 不接入播放器，仅展示封面、时长与统计数据。',
+        status: 'published' as const,
+        publishedAt,
+        updatedAt: publishedAt,
+        kind: 'video' as const,
+        coverColor: color,
+        durationSeconds: duration,
+      };
+    },
+  );
+
+  const articles: Article[] = [...articleWorks, ...videoWorks];
+
+  const stats: ArticleStats[] = [
+    ...ARTICLE_SEEDS.map(([, , uniqueViews, savedBy], index) => ({
       articleId: `a${index + 1}`,
       views: uniqueViews * 3 + 7,
       uniqueViews,
       savedBy,
-    }),
-  );
+    })),
+    ...VIDEO_SEEDS.map(([, , uniqueViews, savedBy], index) => ({
+      articleId: `v${index + 1}`,
+      views: uniqueViews * 4 + 13,
+      uniqueViews,
+      savedBy,
+    })),
+  ];
 
   return {
     currentUserId: CURRENT_USER_ID,

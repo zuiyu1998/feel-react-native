@@ -28,6 +28,9 @@ export async function loadDb(): Promise<DbState> {
           status: article.status ?? 'published',
           publishedAt: article.publishedAt ?? article.updatedAt ?? now,
           updatedAt: article.updatedAt ?? article.publishedAt ?? now,
+          kind: article.kind ?? 'article',
+          coverColor: article.coverColor ?? '#334155',
+          durationSeconds: article.durationSeconds ?? null,
         })),
         users: (parsed.users ?? seed.users).map(user => ({
           ...user,

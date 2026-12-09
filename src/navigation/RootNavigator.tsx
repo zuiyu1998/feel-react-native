@@ -122,7 +122,7 @@ export function RootNavigator() {
         <Stack.Screen
           component={ArticleDetailScreen}
           name="ArticleDetail"
-          options={{ title: '文章', headerBackTitle: '返回' }}
+          options={{ title: '作品', headerBackTitle: '返回' }}
         />
         <Stack.Screen
           component={BadgeDetailScreen}

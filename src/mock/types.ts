@@ -15,6 +15,8 @@ export type User = {
   nicknameChangedAt: string | null;
 };
 
+export type ContentKind = 'article' | 'video';
+
 export type Article = {
   id: string;
   authorId: UserId;
@@ -24,6 +26,11 @@ export type Article = {
   status: 'draft' | 'published';
   publishedAt: string | null;
   updatedAt: string;
+  /** 作品类型：图文 / 视频（MVP 视频为封面占位，不接入播放器）。 */
+  kind: ContentKind;
+  coverColor: string;
+  /** 视频时长（秒）；图文为 null。 */
+  durationSeconds: number | null;
 };
 
 export type ArticleStats = {

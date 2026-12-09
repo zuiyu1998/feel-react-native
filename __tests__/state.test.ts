@@ -152,6 +152,9 @@ describe('dispatchGrants', () => {
       status: 'published' as const,
       publishedAt: '2026-12-01T00:00:00.000Z',
       updatedAt: '2026-12-01T00:00:00.000Z',
+      kind: 'article' as const,
+      coverColor: '#2f6fed',
+      durationSeconds: null,
     },
     {
       id: 'a2',
@@ -162,6 +165,9 @@ describe('dispatchGrants', () => {
       status: 'draft' as const,
       publishedAt: null,
       updatedAt: '2026-12-01T00:00:00.000Z',
+      kind: 'article' as const,
+      coverColor: '#2f6fed',
+      durationSeconds: null,
     },
   ];
   const stats = [{ articleId: 'a1', views: 30, uniqueViews: 10, savedBy: 6 }];

@@ -188,6 +188,12 @@ type ArticleStats = {
 `{ views, uniqueViews, savedBy, quotedBy, capturedAt }`；徽章规则的条件只读 `ArticleStats` 与
 `Citation`，不读正文内容（`condition` 里只能引用已注册字段）。
 
+## 作品类型（MVP）
+
+- 作品有 `kind`：`article`（图文）与 `video`（视频）；推荐页按作品类型筛选与展示。
+- 视频在 MVP 中为**封面占位**：`coverColor` + `durationSeconds`，不接入播放器与上传。
+- 统计、收藏、评论、徽章规则对视频与图文一视同仁（同样由数据达标派发）。
+
 ## 评论（MVP）
 
 - 评论是**情绪表达**：挂在文章下、**两层楼中楼**（X / B 站形态）、200 字上限，**不产徽章、不进第一印象**（v7）。

@@ -241,13 +241,37 @@ export function ArticleDetailScreen({
           />
         </Pressable>
 
-        <Text style={[styles.body, { color: theme.colors.text }]}>
-          {article.body}
-        </Text>
+        {article.kind === 'video' ? (
+          <View
+            style={[styles.videoCover, { backgroundColor: article.coverColor }]}
+          >
+            <View style={styles.playCircle}>
+              <Icon color="#ffffff" name="play" size={30} />
+            </View>
+            {article.durationSeconds ? (
+              <View style={styles.durationBadge}>
+                <Text style={styles.durationText}>
+                  {formatDuration(article.durationSeconds)}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+        ) : (
+          <Text style={[styles.body, { color: theme.colors.text }]}>
+            {article.body}
+          </Text>
+        )}
+        {article.kind === 'video' ? (
+          <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
+            视频内容为演示占位：MVP 不接入播放器，仅展示封面、时长与统计数据。
+          </Text>
+        ) : null}
 
         <View style={styles.statsRow}>
           <Text style={[styles.stat, { color: theme.colors.textMuted }]}>
-            👁 {stats.uniqueViews} 人读过 · 阅读 {stats.views}
+            👁 {stats.uniqueViews}{' '}
+            {article.kind === 'video' ? '人看过' : '人读过'} ·{' '}
+            {article.kind === 'video' ? '播放' : '阅读'} {stats.views}
           </Text>
           <Text style={[styles.stat, { color: theme.colors.textMuted }]}>
             ★ {stats.savedBy} 收藏
@@ -519,6 +543,12 @@ function CommentActions({
   );
 }
 
+function formatDuration(seconds: number): string {
+  const minutes = Math.floor(seconds / 60);
+  const rest = seconds % 60;
+  return `${minutes}:${String(rest).padStart(2, '0')}`;
+}
+
 function formatDate(iso: string): string {
   const date = new Date(iso);
   return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
@@ -571,6 +601,36 @@ const styles = StyleSheet.create({
   },
   authorName: {
     fontSize: 15,
+    fontWeight: '600',
+  },
+  videoCover: {
+    width: '100%',
+    aspectRatio: 16 / 9,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  playCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(0,0,0,0.35)',
+  },
+  durationBadge: {
+    position: 'absolute',
+    right: 10,
+    bottom: 10,
+    backgroundColor: 'rgba(0,0,0,0.55)',
+    borderRadius: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  durationText: {
+    color: '#ffffff',
+    fontSize: 11,
     fontWeight: '600',
   },
   body: {
