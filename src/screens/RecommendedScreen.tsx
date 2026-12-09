@@ -1,19 +1,20 @@
 import { useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useRecommendedArticles } from '../api/articles';
 import { useRefetchOnFocus } from '../api/useRefetchOnFocus';
 import { Icon } from '../components/Icon';
 import { Screen } from '../components/Screen';
 import { StateView } from '../components/StateView';
-import type { CommunityArticle, ContentKind } from '../mock/types';
+import type { CommunityArticle } from '../mock/types';
 import type { TabScreenProps } from '../navigation/types';
 import { useAppTheme } from '../theme/useAppTheme';
 
-type Filter = 'all' | ContentKind;
+type FeedTab = 'mixed' | 'video' | 'article';
 
-const FILTERS: { label: string; value: Filter }[] = [
-  { label: '全部', value: 'all' },
+const TABS: { label: string; value: FeedTab }[] = [
+  { label: '推荐', value: 'mixed' },
   { label: '视频', value: 'video' },
   { label: '图文', value: 'article' },
 ];
@@ -22,8 +23,9 @@ export function RecommendedScreen({
   navigation,
 }: TabScreenProps<'Recommended'>) {
   const theme = useAppTheme();
+  const insets = useSafeAreaInsets();
   const articlesQuery = useRecommendedArticles();
-  const [filter, setFilter] = useState<Filter>('all');
+  const [tab, setTab] = useState<FeedTab>('mixed');
   useRefetchOnFocus();
 
   if (articlesQuery.isPending) {
@@ -49,89 +51,236 @@ export function RecommendedScreen({
     );
   }
 
-  const works = (articlesQuery.data ?? []).filter(
-    item => filter === 'all' || item.article.kind === filter,
-  );
+  const works = articlesQuery.data ?? [];
+  const openWork = (item: CommunityArticle) =>
+    navigation.navigate('ArticleDetail', { articleId: item.article.id });
 
   return (
     <Screen>
-      <FlatList
-        columnWrapperStyle={styles.column}
-        contentContainerStyle={styles.content}
-        data={works}
-        keyExtractor={item => item.article.id}
-        ListEmptyComponent={
-          <StateView
-            description="换个类型看看，或等社区里出现新作品。"
-            icon="film-outline"
-            title="这里还没有作品"
-          />
-        }
-        ListHeaderComponent={
-          <View style={styles.header}>
-            <Text style={[styles.title, { color: theme.colors.text }]}>
-              推荐
-            </Text>
-            <View style={styles.filters}>
-              {FILTERS.map(item => {
-                const active = item.value === filter;
+      <View
+        style={[
+          styles.tabBar,
+          {
+            paddingTop: insets.top,
+            backgroundColor: theme.colors.background,
+            borderBottomColor: theme.colors.border,
+          },
+        ]}
+      >
+        {TABS.map(item => {
+          const active = item.value === tab;
 
-                return (
-                  <Pressable
-                    key={item.value}
-                    accessibilityRole="button"
-                    onPress={() => setFilter(item.value)}
-                    style={[
-                      styles.chip,
-                      {
-                        backgroundColor: active
-                          ? theme.colors.primary
-                          : theme.colors.card,
-                        borderColor: active
-                          ? theme.colors.primary
-                          : theme.colors.border,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.chipText,
-                        {
-                          color: active
-                            ? theme.colors.primaryContrast
-                            : theme.colors.textMuted,
-                        },
-                      ]}
-                    >
-                      {item.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-            <Text style={[styles.hint, { color: theme.colors.textMuted }]}>
-              按热度排序：去重播放/阅读 + 收藏
-              ×5；点作品看详情，再点作者进入第一印象。
-            </Text>
-          </View>
-        }
-        numColumns={2}
-        renderItem={({ item }) => (
-          <WorkCard
-            item={item}
-            onPress={() =>
-              navigation.navigate('ArticleDetail', {
-                articleId: item.article.id,
-              })
-            }
-          />
-        )}
-      />
+          return (
+            <Pressable
+              key={item.value}
+              accessibilityRole="button"
+              onPress={() => setTab(item.value)}
+              style={styles.tabItem}
+            >
+              <Text
+                style={[
+                  styles.tabLabel,
+                  {
+                    color: active ? theme.colors.text : theme.colors.textMuted,
+                  },
+                  active ? styles.tabLabelActive : null,
+                ]}
+              >
+                {item.label}
+              </Text>
+              <View
+                style={[
+                  styles.indicator,
+                  {
+                    backgroundColor: active
+                      ? theme.colors.primary
+                      : 'transparent',
+                  },
+                ]}
+              />
+            </Pressable>
+          );
+        })}
+      </View>
+
+      {tab === 'mixed' ? <MixedFeed onOpen={openWork} works={works} /> : null}
+      {tab === 'video' ? (
+        <VideoFeed
+          onOpen={openWork}
+          works={works.filter(item => item.article.kind === 'video')}
+        />
+      ) : null}
+      {tab === 'article' ? (
+        <ArticleFeed
+          onOpen={openWork}
+          works={works.filter(item => item.article.kind === 'article')}
+        />
+      ) : null}
     </Screen>
   );
 }
 
-function WorkCard({
+function MixedFeed({
+  works,
+  onOpen,
+}: {
+  works: CommunityArticle[];
+  onOpen: (item: CommunityArticle) => void;
+}) {
+  return (
+    <FlatList
+      columnWrapperStyle={styles.column}
+      contentContainerStyle={styles.gridContent}
+      data={works}
+      keyExtractor={item => item.article.id}
+      ListEmptyComponent={<EmptyFeed title="这里还没有作品" />}
+      numColumns={2}
+      renderItem={({ item }) => (
+        <MixedCard item={item} onPress={() => onOpen(item)} />
+      )}
+    />
+  );
+}
+
+function VideoFeed({
+  works,
+  onOpen,
+}: {
+  works: CommunityArticle[];
+  onOpen: (item: CommunityArticle) => void;
+}) {
+  const theme = useAppTheme();
+
+  return (
+    <FlatList
+      contentContainerStyle={styles.listContent}
+      data={works}
+      ItemSeparatorComponent={Separator}
+      keyExtractor={item => item.article.id}
+      ListEmptyComponent={<EmptyFeed title="还没有视频作品" />}
+      renderItem={({ item }) => {
+        const { article, author, stats } = item;
+
+        return (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => onOpen(item)}
+            style={styles.videoCard}
+          >
+            <View
+              style={[
+                styles.videoCover,
+                { backgroundColor: article.coverColor },
+              ]}
+            >
+              <View style={styles.playCircleLarge}>
+                <Icon color="#ffffff" name="play" size={26} />
+              </View>
+              {article.durationSeconds ? (
+                <View style={styles.durationBadge}>
+                  <Text style={styles.durationText}>
+                    {formatDuration(article.durationSeconds)}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+            <Text
+              numberOfLines={2}
+              style={[styles.videoTitle, { color: theme.colors.text }]}
+            >
+              {article.title}
+            </Text>
+            <View style={styles.authorRow}>
+              <View
+                style={[styles.avatar, { backgroundColor: author.avatarColor }]}
+              >
+                <Text style={styles.avatarText}>{author.initial}</Text>
+              </View>
+              <Text
+                style={[styles.authorName, { color: theme.colors.textMuted }]}
+              >
+                {author.nickname}
+              </Text>
+              <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
+                {stats.uniqueViews} 播放 ·{' '}
+                {formatDate(article.publishedAt ?? article.updatedAt)}
+              </Text>
+            </View>
+          </Pressable>
+        );
+      }}
+    />
+  );
+}
+
+function ArticleFeed({
+  works,
+  onOpen,
+}: {
+  works: CommunityArticle[];
+  onOpen: (item: CommunityArticle) => void;
+}) {
+  const theme = useAppTheme();
+
+  return (
+    <FlatList
+      contentContainerStyle={styles.listContent}
+      data={works}
+      ItemSeparatorComponent={Separator}
+      keyExtractor={item => item.article.id}
+      ListEmptyComponent={<EmptyFeed title="还没有图文作品" />}
+      renderItem={({ item }) => {
+        const { article, author, stats } = item;
+
+        return (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => onOpen(item)}
+            style={[
+              styles.articleRow,
+              {
+                backgroundColor: theme.colors.card,
+                borderColor: theme.colors.border,
+              },
+            ]}
+          >
+            <View
+              style={[
+                styles.articleThumb,
+                { backgroundColor: article.coverColor },
+              ]}
+            >
+              <Icon color="#ffffff" name="reader" size={18} />
+            </View>
+            <View style={styles.articleText}>
+              <Text
+                numberOfLines={2}
+                style={[styles.articleTitle, { color: theme.colors.text }]}
+              >
+                {article.title}
+              </Text>
+              <Text
+                numberOfLines={2}
+                style={[
+                  styles.articleSnippet,
+                  { color: theme.colors.textMuted },
+                ]}
+              >
+                {article.body}
+              </Text>
+              <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
+                {author.nickname} · {stats.uniqueViews} 阅读 ·{' '}
+                {formatDate(article.publishedAt ?? article.updatedAt)}
+              </Text>
+            </View>
+          </Pressable>
+        );
+      }}
+    />
+  );
+}
+
+function MixedCard({
   item,
   onPress,
 }: {
@@ -176,6 +325,20 @@ function WorkCard({
   );
 }
 
+function EmptyFeed({ title }: { title: string }) {
+  return (
+    <StateView
+      description="换个 Tab 看看，或等社区里出现新作品。"
+      icon="film-outline"
+      title={title}
+    />
+  );
+}
+
+function Separator() {
+  return <View style={styles.separator} />;
+}
+
 function formatDuration(seconds: number): string {
   const minutes = Math.floor(seconds / 60);
   const rest = seconds % 60;
@@ -188,35 +351,32 @@ function formatDate(iso: string): string {
 }
 
 const styles = StyleSheet.create({
-  content: {
-    padding: 12,
-    paddingBottom: 32,
+  tabBar: {
+    flexDirection: 'row',
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 8,
   },
-  header: {
-    gap: 10,
-    marginBottom: 12,
+  tabItem: {
+    paddingHorizontal: 14,
+    paddingTop: 12,
+    alignItems: 'center',
+    gap: 6,
   },
-  title: {
-    fontSize: 20,
+  tabLabel: {
+    fontSize: 15,
+    fontWeight: '500',
+  },
+  tabLabelActive: {
     fontWeight: '700',
   },
-  filters: {
-    flexDirection: 'row',
-    gap: 8,
+  indicator: {
+    width: 22,
+    height: 3,
+    borderRadius: 2,
   },
-  chip: {
-    borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-  },
-  chipText: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  hint: {
-    fontSize: 12,
-    lineHeight: 18,
+  gridContent: {
+    padding: 12,
+    paddingBottom: 32,
   },
   column: {
     gap: 12,
@@ -273,6 +433,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: 'rgba(0,0,0,0.35)',
   },
+  playCircleLarge: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(0,0,0,0.35)',
+  },
   workTitle: {
     fontSize: 13,
     fontWeight: '600',
@@ -280,5 +448,76 @@ const styles = StyleSheet.create({
   },
   meta: {
     fontSize: 11,
+  },
+  listContent: {
+    padding: 16,
+    paddingBottom: 32,
+  },
+  separator: {
+    height: 14,
+  },
+  videoCard: {
+    gap: 8,
+  },
+  videoCover: {
+    width: '100%',
+    aspectRatio: 16 / 9,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  videoTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    lineHeight: 21,
+  },
+  authorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  avatar: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: {
+    color: '#ffffff',
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  authorName: {
+    fontSize: 12,
+    flex: 1,
+  },
+  articleRow: {
+    flexDirection: 'row',
+    gap: 12,
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 12,
+  },
+  articleThumb: {
+    width: 72,
+    height: 72,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  articleText: {
+    flex: 1,
+    gap: 5,
+  },
+  articleTitle: {
+    fontSize: 15,
+    fontWeight: '600',
+    lineHeight: 20,
+  },
+  articleSnippet: {
+    fontSize: 12,
+    lineHeight: 17,
   },
 });

@@ -73,7 +73,11 @@ function TabsNavigator() {
       <Tab.Screen
         component={RecommendedScreen}
         name="Recommended"
-        options={{ title: '推荐', tabBarIcon: recommendedTabIcon }}
+        options={{
+          headerShown: false,
+          title: '推荐',
+          tabBarIcon: recommendedTabIcon,
+        }}
       />
       <Tab.Screen
         component={ActivityScreen}
