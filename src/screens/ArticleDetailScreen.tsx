@@ -9,6 +9,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   useArticle,
@@ -43,6 +44,7 @@ export function ArticleDetailScreen({
   const addComment = useAddComment(articleId);
   const deleteComment = useDeleteComment();
   const session = useSession();
+  const insets = useSafeAreaInsets();
   const counted = useRef(false);
   const [draft, setDraft] = useState('');
   const [composerOpen, setComposerOpen] = useState(false);
@@ -386,7 +388,7 @@ export function ArticleDetailScreen({
           style={[
             styles.replyBar,
             {
-              bottom: keyboardHeight,
+              bottom: Math.max(keyboardHeight, insets.bottom),
               backgroundColor: theme.colors.card,
               borderTopColor: theme.colors.border,
             },
