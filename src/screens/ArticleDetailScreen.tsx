@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type { ElementRef } from 'react';
 import {
   Alert,
   Keyboard,
@@ -54,6 +55,8 @@ export function ArticleDetailScreen({
   } | null>(null);
   const [replyDraft, setReplyDraft] = useState('');
   const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const scrollRef = useRef<ElementRef<typeof ScrollView>>(null);
+  const [commentsY, setCommentsY] = useState(0);
 
   useEffect(() => {
     const show = Keyboard.addListener('keyboardDidShow', event =>
@@ -191,221 +194,287 @@ export function ArticleDetailScreen({
 
   const composerVisible = Boolean(replyTarget) || composerOpen;
 
+  const scrollToComments = () => {
+    scrollRef.current?.scrollTo({
+      y: Math.max(commentsY - 80, 0),
+      animated: true,
+    });
+  };
+
   return (
     <Screen>
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          composerVisible ? styles.contentWithReplyBar : null,
+          { paddingBottom: 96 + insets.bottom },
         ]}
         keyboardShouldPersistTaps="handled"
+        ref={scrollRef}
       >
-        <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
-          #{communityName} ·{' '}
-          {formatDate(article.publishedAt ?? article.updatedAt)}
-        </Text>
-        <Text style={[styles.title, { color: theme.colors.text }]}>
-          {article.title}
-        </Text>
-
-        <Pressable
-          accessibilityRole="button"
-          onPress={() =>
-            navigation.navigate('PersonDetail', { userId: author.id })
-          }
-          style={[
-            styles.authorRow,
-            {
-              backgroundColor: theme.colors.card,
-              borderColor: theme.colors.border,
-            },
-          ]}
-        >
-          <View
-            style={[styles.avatar, { backgroundColor: author.avatarColor }]}
-          >
-            <Text style={styles.avatarText}>{author.initial}</Text>
-          </View>
-          <View style={styles.authorText}>
-            <Text style={[styles.authorName, { color: theme.colors.text }]}>
-              {author.nickname}
-            </Text>
-            <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
-              看看 TA 的第一印象
+        <View style={[styles.cover, { backgroundColor: article.coverColor }]}>
+          <View style={styles.coverBadge}>
+            <Icon
+              color="#ffffff"
+              name={article.kind === 'video' ? 'play' : 'reader'}
+              size={12}
+            />
+            <Text style={styles.coverBadgeText}>
+              {article.kind === 'video' ? '视频' : '图文'}
             </Text>
           </View>
-          <Icon
-            color={theme.colors.textMuted}
-            name="chevron-forward"
-            size={18}
-          />
-        </Pressable>
-
-        {article.kind === 'video' ? (
-          <View
-            style={[styles.videoCover, { backgroundColor: article.coverColor }]}
-          >
-            <View style={styles.playCircle}>
-              <Icon color="#ffffff" name="play" size={30} />
-            </View>
-            {article.durationSeconds ? (
-              <View style={styles.durationBadge}>
-                <Text style={styles.durationText}>
-                  {formatDuration(article.durationSeconds)}
-                </Text>
+          {article.kind === 'video' ? (
+            <>
+              <View style={styles.playCircle}>
+                <Icon color="#ffffff" name="play" size={30} />
               </View>
-            ) : null}
-          </View>
-        ) : (
-          <Text style={[styles.body, { color: theme.colors.text }]}>
-            {article.body}
-          </Text>
-        )}
-        {article.kind === 'video' ? (
-          <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
-            视频内容为演示占位：MVP 不接入播放器，仅展示封面、时长与统计数据。
-          </Text>
-        ) : null}
-
-        <View style={styles.statsRow}>
-          <Text style={[styles.stat, { color: theme.colors.textMuted }]}>
-            👁 {stats.uniqueViews}{' '}
-            {article.kind === 'video' ? '人看过' : '人读过'} ·{' '}
-            {article.kind === 'video' ? '播放' : '阅读'} {stats.views}
-          </Text>
-          <Text style={[styles.stat, { color: theme.colors.textMuted }]}>
-            ★ {stats.savedBy} 收藏
-          </Text>
+              {article.durationSeconds ? (
+                <View style={styles.durationBadge}>
+                  <Text style={styles.durationText}>
+                    {formatDuration(article.durationSeconds)}
+                  </Text>
+                </View>
+              ) : null}
+            </>
+          ) : null}
         </View>
 
-        <AppButton
-          disabled={toggleSave.isPending}
-          icon={saved ? 'star' : 'star-outline'}
-          label={saved ? '已收藏' : '收藏'}
-          onPress={() =>
-            requireLogin('登录后才能收藏文章。', () => toggleSave.mutate())
-          }
-          variant={saved ? 'ghost' : 'primary'}
-        />
-
-        <View style={styles.commentSection}>
-          <Text
-            style={[styles.sectionTitle, { color: theme.colors.textMuted }]}
-          >
-            评论 {totalComments} 条
+        <View style={styles.bodyContent}>
+          <Text style={[styles.title, { color: theme.colors.text }]}>
+            {article.title}
           </Text>
 
           <Pressable
             accessibilityRole="button"
             onPress={() =>
-              requireLogin('登录后才能评论。', () => setComposerOpen(true))
+              navigation.navigate('PersonDetail', { userId: author.id })
             }
-            style={[
-              styles.composerTrigger,
-              {
-                backgroundColor: theme.colors.card,
-                borderColor: theme.colors.border,
-              },
-            ]}
+            style={styles.authorRow}
           >
-            <Text
-              style={[
-                styles.placeholderText,
-                { color: theme.colors.textMuted },
-              ]}
+            <View
+              style={[styles.avatar, { backgroundColor: author.avatarColor }]}
             >
-              {session.data?.signedIn ? '说点什么…' : '登录后参与评论'}
-            </Text>
+              <Text style={styles.avatarText}>{author.initial}</Text>
+            </View>
+            <View style={styles.authorText}>
+              <Text style={[styles.authorName, { color: theme.colors.text }]}>
+                {author.nickname}
+              </Text>
+              <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
+                {communityName} ·{' '}
+                {formatDate(article.publishedAt ?? article.updatedAt)} ·{' '}
+                {stats.uniqueViews} {article.kind === 'video' ? '播放' : '阅读'}
+              </Text>
+            </View>
+            <Icon
+              color={theme.colors.textMuted}
+              name="chevron-forward"
+              size={18}
+            />
           </Pressable>
 
-          {commentsQuery.isPending ? (
-            <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
-              正在加载评论…
+          {article.kind === 'video' ? (
+            <Text style={[styles.body, { color: theme.colors.text }]}>
+              视频内容为演示占位：MVP 不接入播放器，仅展示封面、时长与统计数据。
             </Text>
-          ) : null}
-          {commentsQuery.isError ? (
-            <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
-              评论加载失败，重进页面重试。
+          ) : (
+            <Text style={[styles.body, { color: theme.colors.text }]}>
+              {article.body}
             </Text>
-          ) : null}
-          {threads.length === 0 && !commentsQuery.isPending ? (
-            <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
-              还没有评论，来写第一条。
-            </Text>
-          ) : null}
+          )}
 
-          {threads.map(thread => {
-            const { comment, replies } = thread;
+          <View
+            onLayout={event => setCommentsY(event.nativeEvent.layout.y)}
+            style={styles.commentSection}
+          >
+            <Text
+              style={[styles.sectionTitle, { color: theme.colors.textMuted }]}
+            >
+              评论 {totalComments} 条
+            </Text>
 
-            return (
-              <View
-                key={comment.id}
+            <Pressable
+              accessibilityRole="button"
+              onPress={() =>
+                requireLogin('登录后才能评论。', () => setComposerOpen(true))
+              }
+              style={[
+                styles.composerTrigger,
+                {
+                  backgroundColor: theme.colors.card,
+                  borderColor: theme.colors.border,
+                },
+              ]}
+            >
+              <Text
                 style={[
-                  styles.comment,
-                  {
-                    backgroundColor: theme.colors.card,
-                    borderColor: theme.colors.border,
-                  },
+                  styles.placeholderText,
+                  { color: theme.colors.textMuted },
                 ]}
               >
-                <CommentHeader
-                  comment={comment}
-                  isMine={comment.author.id === currentUserId}
-                  onDelete={() => confirmDelete(comment)}
-                />
-                <Text
-                  style={[styles.commentBody, { color: theme.colors.text }]}
-                >
-                  {comment.body}
-                </Text>
-                <CommentActions
-                  label={
-                    replies.length > 0 ? `${replies.length} 条回复` : '回复'
-                  }
-                  onReply={() => startReply(comment)}
-                />
+                {session.data?.signedIn ? '说点什么…' : '登录后参与评论'}
+              </Text>
+            </Pressable>
 
-                {replies.length > 0 ? (
-                  <View
-                    style={[
-                      styles.replies,
-                      { borderLeftColor: theme.colors.border },
-                    ]}
+            {commentsQuery.isPending ? (
+              <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
+                正在加载评论…
+              </Text>
+            ) : null}
+            {commentsQuery.isError ? (
+              <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
+                评论加载失败，重进页面重试。
+              </Text>
+            ) : null}
+            {threads.length === 0 && !commentsQuery.isPending ? (
+              <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
+                还没有评论，来写第一条。
+              </Text>
+            ) : null}
+
+            {threads.map(thread => {
+              const { comment, replies } = thread;
+
+              return (
+                <View
+                  key={comment.id}
+                  style={[
+                    styles.comment,
+                    {
+                      backgroundColor: theme.colors.card,
+                      borderColor: theme.colors.border,
+                    },
+                  ]}
+                >
+                  <CommentHeader
+                    comment={comment}
+                    isMine={comment.author.id === currentUserId}
+                    onDelete={() => confirmDelete(comment)}
+                  />
+                  <Text
+                    style={[styles.commentBody, { color: theme.colors.text }]}
                   >
-                    {replies.map(reply => (
-                      <View key={reply.id} style={styles.reply}>
-                        <CommentHeader
-                          compact
-                          comment={reply}
-                          isMine={reply.author.id === currentUserId}
-                          onDelete={() => confirmDelete(reply)}
-                        />
-                        <Text
-                          style={[
-                            styles.commentBody,
-                            { color: theme.colors.text },
-                          ]}
-                        >
-                          {reply.replyToNickname ? (
-                            <Text style={{ color: theme.colors.textMuted }}>
-                              回复 @{reply.replyToNickname}：
-                            </Text>
-                          ) : null}
-                          {reply.body}
-                        </Text>
-                        <CommentActions
-                          label="回复"
-                          onReply={() => startReply(reply)}
-                        />
-                      </View>
-                    ))}
-                  </View>
-                ) : null}
-              </View>
-            );
-          })}
+                    {comment.body}
+                  </Text>
+                  <CommentActions
+                    label={
+                      replies.length > 0 ? `${replies.length} 条回复` : '回复'
+                    }
+                    onReply={() => startReply(comment)}
+                  />
+
+                  {replies.length > 0 ? (
+                    <View
+                      style={[
+                        styles.replies,
+                        { borderLeftColor: theme.colors.border },
+                      ]}
+                    >
+                      {replies.map(reply => (
+                        <View key={reply.id} style={styles.reply}>
+                          <CommentHeader
+                            compact
+                            comment={reply}
+                            isMine={reply.author.id === currentUserId}
+                            onDelete={() => confirmDelete(reply)}
+                          />
+                          <Text
+                            style={[
+                              styles.commentBody,
+                              { color: theme.colors.text },
+                            ]}
+                          >
+                            {reply.replyToNickname ? (
+                              <Text style={{ color: theme.colors.textMuted }}>
+                                回复 @{reply.replyToNickname}：
+                              </Text>
+                            ) : null}
+                            {reply.body}
+                          </Text>
+                          <CommentActions
+                            label="回复"
+                            onReply={() => startReply(reply)}
+                          />
+                        </View>
+                      ))}
+                    </View>
+                  ) : null}
+                </View>
+              );
+            })}
+          </View>
         </View>
       </ScrollView>
+
+      {!composerVisible ? (
+        <View
+          style={[
+            styles.actionBar,
+            {
+              backgroundColor: theme.colors.card,
+              borderTopColor: theme.colors.border,
+              paddingBottom: insets.bottom + 6,
+            },
+          ]}
+        >
+          <Pressable
+            accessibilityRole="button"
+            onPress={() =>
+              requireLogin('登录后才能收藏作品。', () => toggleSave.mutate())
+            }
+            style={styles.actionItem}
+          >
+            <Icon
+              color={saved ? theme.colors.primary : theme.colors.textMuted}
+              name={saved ? 'star' : 'star-outline'}
+              size={20}
+            />
+            <Text
+              style={[
+                styles.actionLabel,
+                {
+                  color: saved ? theme.colors.primary : theme.colors.textMuted,
+                },
+              ]}
+            >
+              {saved ? '已收藏' : '收藏'}
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={scrollToComments}
+            style={styles.actionItem}
+          >
+            <Icon
+              color={theme.colors.textMuted}
+              name="chatbubble-outline"
+              size={20}
+            />
+            <Text
+              style={[styles.actionLabel, { color: theme.colors.textMuted }]}
+            >
+              评论 {totalComments}
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() =>
+              requireLogin('登录后才能评论。', () => setComposerOpen(true))
+            }
+            style={styles.actionItem}
+          >
+            <Icon
+              color={theme.colors.textMuted}
+              name="create-outline"
+              size={20}
+            />
+            <Text
+              style={[styles.actionLabel, { color: theme.colors.textMuted }]}
+            >
+              写评论
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       {composerVisible ? (
         <View
@@ -564,6 +633,9 @@ function formatDateTime(iso: string): string {
 
 const styles = StyleSheet.create({
   content: {
+    paddingBottom: 0,
+  },
+  bodyContent: {
     padding: 20,
     gap: 14,
   },
@@ -578,10 +650,8 @@ const styles = StyleSheet.create({
   authorRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    borderWidth: 1,
-    borderRadius: 14,
-    padding: 12,
+    gap: 10,
+    paddingVertical: 6,
   },
   avatar: {
     width: 38,
@@ -636,14 +706,6 @@ const styles = StyleSheet.create({
   body: {
     fontSize: 15,
     lineHeight: 26,
-  },
-  statsRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  stat: {
-    fontSize: 12,
   },
   commentSection: {
     gap: 12,
@@ -778,5 +840,47 @@ const styles = StyleSheet.create({
   replyButtons: {
     flexDirection: 'row',
     gap: 8,
+  },
+  cover: {
+    width: '100%',
+    height: 240,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  coverBadge: {
+    position: 'absolute',
+    top: 12,
+    left: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    borderRadius: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  coverBadgeText: {
+    color: '#ffffff',
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  actionBar: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-around',
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: 8,
+  },
+  actionItem: {
+    alignItems: 'center',
+    gap: 3,
+    minWidth: 72,
+  },
+  actionLabel: {
+    fontSize: 11,
   },
 });
