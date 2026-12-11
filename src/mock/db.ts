@@ -30,7 +30,12 @@ export async function loadDb(): Promise<DbState> {
           updatedAt: article.updatedAt ?? article.publishedAt ?? now,
           kind: article.kind ?? 'article',
           coverColor: article.coverColor ?? '#334155',
+          coverUrl: article.coverUrl ?? null,
           durationSeconds: article.durationSeconds ?? null,
+        })),
+        stats: (parsed.stats ?? seed.stats).map(item => ({
+          ...item,
+          likes: item.likes ?? 0,
         })),
         users: (parsed.users ?? seed.users).map(user => ({
           ...user,
@@ -39,6 +44,7 @@ export async function loadDb(): Promise<DbState> {
         signedIn: parsed.signedIn ?? true,
         // 旧版本没有 comments 字段：回填种子评论（显式空数组则尊重用户删除结果）。
         comments: parsed.comments ?? seed.comments,
+        likedArticleIds: parsed.likedArticleIds ?? [],
         viewed: parsed.viewed ?? [],
         savedArticleIds: parsed.savedArticleIds ?? [],
         lastDispatch: parsed.lastDispatch ?? null,

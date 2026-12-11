@@ -350,6 +350,7 @@ export function createSeedState(): DbState {
         updatedAt: publishedAt,
         kind: 'article' as const,
         coverColor: COVER_COLORS[index % COVER_COLORS.length],
+        coverUrl: `https://picsum.photos/seed/a${index + 1}/800/450`,
         durationSeconds: null,
       };
     },
@@ -372,6 +373,7 @@ export function createSeedState(): DbState {
         updatedAt: publishedAt,
         kind: 'video' as const,
         coverColor: color,
+        coverUrl: `https://picsum.photos/seed/v${index + 1}/800/450`,
         durationSeconds: duration,
       };
     },
@@ -385,12 +387,14 @@ export function createSeedState(): DbState {
       views: uniqueViews * 3 + 7,
       uniqueViews,
       savedBy,
+      likes: Math.round(uniqueViews / 4) + savedBy,
     })),
     ...VIDEO_SEEDS.map(([, , uniqueViews, savedBy], index) => ({
       articleId: `v${index + 1}`,
       views: uniqueViews * 4 + 13,
       uniqueViews,
       savedBy,
+      likes: Math.round(uniqueViews / 5) + savedBy,
     })),
   ];
 
@@ -407,6 +411,7 @@ export function createSeedState(): DbState {
     connections: [],
     comments: COMMENTS,
     savedArticleIds: [],
+    likedArticleIds: [],
     viewed: [],
     lastDispatch: null,
   };

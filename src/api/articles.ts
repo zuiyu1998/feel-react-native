@@ -6,6 +6,7 @@ import {
   fetchMyArticles,
   fetchRecommendedArticles,
   recordArticleView,
+  toggleArticleLike,
   toggleArticleSave,
 } from '../mock/services';
 
@@ -65,6 +66,19 @@ export function useToggleArticleSave(articleId: string) {
 
   return useMutation({
     mutationFn: () => toggleArticleSave(articleId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: articleKeys.detail(articleId),
+      });
+    },
+  });
+}
+
+export function useToggleArticleLike(articleId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: () => toggleArticleLike(articleId),
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: articleKeys.detail(articleId),

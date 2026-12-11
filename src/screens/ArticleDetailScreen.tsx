@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   useArticle,
   useRecordArticleView,
+  useToggleArticleLike,
   useToggleArticleSave,
 } from '../api/articles';
 import {
@@ -24,6 +25,7 @@ import {
 } from '../api/comments';
 import { useSession } from '../api/session';
 import { AppButton } from '../components/AppButton';
+import { CoverImage } from '../components/CoverImage';
 import { Icon } from '../components/Icon';
 import { Screen } from '../components/Screen';
 import { StateView } from '../components/StateView';
@@ -41,6 +43,7 @@ export function ArticleDetailScreen({
   const articleQuery = useArticle(articleId);
   const recordView = useRecordArticleView(articleId);
   const toggleSave = useToggleArticleSave(articleId);
+  const toggleLike = useToggleArticleLike(articleId);
   const commentsQuery = useArticleComments(articleId);
   const addComment = useAddComment(articleId);
   const deleteComment = useDeleteComment();
@@ -104,7 +107,8 @@ export function ArticleDetailScreen({
     );
   }
 
-  const { article, author, stats, saved, communityName } = articleQuery.data;
+  const { article, author, stats, saved, liked, communityName } =
+    articleQuery.data;
   const threads = commentsQuery.data ?? [];
   const totalComments = threads.reduce(
     (sum, thread) => sum + 1 + thread.replies.length,
@@ -211,7 +215,11 @@ export function ArticleDetailScreen({
         keyboardShouldPersistTaps="handled"
         ref={scrollRef}
       >
-        <View style={[styles.cover, { backgroundColor: article.coverColor }]}>
+        <CoverImage
+          color={article.coverColor}
+          style={styles.cover}
+          uri={article.coverUrl}
+        >
           <View style={styles.coverBadge}>
             <Icon
               color="#ffffff"
@@ -236,7 +244,7 @@ export function ArticleDetailScreen({
               ) : null}
             </>
           ) : null}
-        </View>
+        </CoverImage>
 
         <View style={styles.bodyContent}>
           <Text style={[styles.title, { color: theme.colors.text }]}>
@@ -437,6 +445,29 @@ export function ArticleDetailScreen({
               ]}
             >
               {saved ? '已收藏' : '收藏'}
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() =>
+              requireLogin('登录后才能点赞。', () => toggleLike.mutate())
+            }
+            style={styles.actionItem}
+          >
+            <Icon
+              color={liked ? theme.colors.primary : theme.colors.textMuted}
+              name={liked ? 'thumbs-up' : 'thumbs-up-outline'}
+              size={20}
+            />
+            <Text
+              style={[
+                styles.actionLabel,
+                {
+                  color: liked ? theme.colors.primary : theme.colors.textMuted,
+                },
+              ]}
+            >
+              {stats.likes}
             </Text>
           </Pressable>
           <Pressable

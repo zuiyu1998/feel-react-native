@@ -191,6 +191,8 @@ type ArticleStats = {
 ## 作品类型（MVP）
 
 - 作品有 `kind`：`article`（图文）与 `video`（视频）；推荐页按作品类型筛选与展示。
+- 封面：`coverColor` 兜底 + `coverUrl` 真实图片（远程 URL），加载失败回退色块。
+- 统计含 `likes`（点赞，情绪表达，不产徽章）。
 - 视频在 MVP 中为**封面占位**：`coverColor` + `durationSeconds`，不接入播放器与上传。
 - 统计、收藏、评论、徽章规则对视频与图文一视同仁（同样由数据达标派发）。
 

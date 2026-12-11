@@ -68,6 +68,7 @@ export async function fetchCommunityArticles(): Promise<CommunityArticle[]> {
         views: 0,
         uniqueViews: 0,
         savedBy: 0,
+        likes: 0,
       };
       return { article, author, stats };
     })
@@ -170,6 +171,7 @@ export async function fetchArticle(articleId: string): Promise<ArticleView> {
     views: 0,
     uniqueViews: 0,
     savedBy: 0,
+    likes: 0,
   };
 
   return {
@@ -177,6 +179,7 @@ export async function fetchArticle(articleId: string): Promise<ArticleView> {
     author,
     stats,
     saved: db.savedArticleIds.includes(articleId),
+    liked: db.likedArticleIds.includes(articleId),
     communityName: db.community.name,
   };
 }
@@ -229,6 +232,36 @@ export async function toggleArticleSave(
 
   await saveDb();
   return { saved: !saved };
+}
+
+/** 点赞 / 取消点赞作品（情绪表达，不产徽章）。 */
+export async function toggleArticleLike(
+  articleId: string,
+): Promise<{ liked: boolean }> {
+  const db = await loadDb();
+  await delay();
+
+  if (!db.signedIn) {
+    throw new Error('登录后才能点赞');
+  }
+
+  const stats = db.stats.find(item => item.articleId === articleId);
+  const liked = db.likedArticleIds.includes(articleId);
+
+  if (liked) {
+    db.likedArticleIds = db.likedArticleIds.filter(id => id !== articleId);
+    if (stats && stats.likes > 0) {
+      stats.likes -= 1;
+    }
+  } else {
+    db.likedArticleIds.push(articleId);
+    if (stats) {
+      stats.likes += 1;
+    }
+  }
+
+  await saveDb();
+  return { liked: !liked };
 }
 
 export async function fetchMyArticles(): Promise<Article[]> {
@@ -315,6 +348,7 @@ export async function fetchMyProfile(): Promise<MyProfile> {
       views: 0,
       uniqueViews: 0,
       savedBy: 0,
+      likes: 0,
     };
 
   const stats = myWorks.reduce(
@@ -494,6 +528,7 @@ export async function fetchRecommendedArticles(): Promise<CommunityArticle[]> {
         views: 0,
         uniqueViews: 0,
         savedBy: 0,
+        likes: 0,
       };
       return {
         article,

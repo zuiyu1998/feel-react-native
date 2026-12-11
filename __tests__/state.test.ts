@@ -1,11 +1,13 @@
 import {
   addComment,
   deleteComment,
+  fetchArticle,
   fetchArticleComments,
   fetchMyProfile,
   logout,
   resetMockData,
   switchUser,
+  toggleArticleLike,
 } from '../src/mock/services';
 import {
   dispatchGrants,
@@ -89,8 +91,8 @@ describe('evaluateRules', () => {
 
   it('达标即派发，同一规则对同一用户只授予一次', () => {
     const stats = [
-      { articleId: 'a1', views: 30, uniqueViews: 6, savedBy: 5 },
-      { articleId: 'a2', views: 300, uniqueViews: 120, savedBy: 8 },
+      { articleId: 'a1', views: 30, uniqueViews: 6, savedBy: 5, likes: 0 },
+      { articleId: 'a2', views: 300, uniqueViews: 120, savedBy: 8, likes: 0 },
     ];
 
     const grants = evaluateRules(articles, stats, RULES);
@@ -101,8 +103,8 @@ describe('evaluateRules', () => {
 
   it('未达标不派发', () => {
     const stats = [
-      { articleId: 'a1', views: 3, uniqueViews: 2, savedBy: 0 },
-      { articleId: 'a2', views: 3, uniqueViews: 2, savedBy: 0 },
+      { articleId: 'a1', views: 3, uniqueViews: 2, savedBy: 0, likes: 0 },
+      { articleId: 'a2', views: 3, uniqueViews: 2, savedBy: 0, likes: 0 },
     ];
 
     expect(evaluateRules(articles, stats, RULES)).toHaveLength(0);
@@ -155,6 +157,7 @@ describe('dispatchGrants', () => {
       updatedAt: '2026-12-01T00:00:00.000Z',
       kind: 'article' as const,
       coverColor: '#2f6fed',
+      coverUrl: null,
       durationSeconds: null,
     },
     {
@@ -168,10 +171,13 @@ describe('dispatchGrants', () => {
       updatedAt: '2026-12-01T00:00:00.000Z',
       kind: 'article' as const,
       coverColor: '#2f6fed',
+      coverUrl: null,
       durationSeconds: null,
     },
   ];
-  const stats = [{ articleId: 'a1', views: 30, uniqueViews: 10, savedBy: 6 }];
+  const stats = [
+    { articleId: 'a1', views: 30, uniqueViews: 10, savedBy: 6, likes: 3 },
+  ];
   const rules = [
     {
       id: 'r1',
@@ -265,6 +271,35 @@ describe('comments', () => {
     await expect(addComment('a1', '游客评论')).rejects.toThrow(
       '登录后才能评论',
     );
+  });
+});
+
+describe('likes', () => {
+  beforeEach(async () => {
+    await resetMockData();
+  });
+
+  it('点赞与取消点赞同步计数', async () => {
+    const before = await fetchArticle('a1');
+    const beforeLikes = before.stats.likes;
+    expect(before.liked).toBe(false);
+
+    const toggled = await toggleArticleLike('a1');
+    expect(toggled.liked).toBe(true);
+
+    const after = await fetchArticle('a1');
+    expect(after.liked).toBe(true);
+    expect(after.stats.likes).toBe(beforeLikes + 1);
+
+    await toggleArticleLike('a1');
+    const back = await fetchArticle('a1');
+    expect(back.liked).toBe(false);
+    expect(back.stats.likes).toBe(beforeLikes);
+  });
+
+  it('游客不能点赞', async () => {
+    await logout();
+    await expect(toggleArticleLike('a1')).rejects.toThrow('登录后才能点赞');
   });
 });
 

@@ -29,6 +29,8 @@ export type Article = {
   /** 作品类型：图文 / 视频（MVP 视频为封面占位，不接入播放器）。 */
   kind: ContentKind;
   coverColor: string;
+  /** 真实封面图 URL；null 时用 coverColor 兜底。 */
+  coverUrl: string | null;
   /** 视频时长（秒）；图文为 null。 */
   durationSeconds: number | null;
 };
@@ -38,6 +40,8 @@ export type ArticleStats = {
   views: number;
   uniqueViews: number;
   savedBy: number;
+  /** 点赞数（情绪表达，不产徽章）。 */
+  likes: number;
 };
 
 export type BadgeRule = {
@@ -121,6 +125,7 @@ export type DbState = {
   connections: Connection[];
   comments: Comment[];
   savedArticleIds: string[];
+  likedArticleIds: string[];
   viewed: { articleId: string; date: string }[];
   lastDispatch: { at: string; granted: number } | null;
 };
@@ -147,12 +152,13 @@ export type PersonDetail = {
   communityName: string;
 };
 
-/** 文章详情：正文 + 作者 + 统计 + 当前用户是否已收藏 */
+/** 文章详情：正文 + 作者 + 统计 + 当前用户是否已收藏 / 点赞 */
 export type ArticleView = {
   article: Article;
   author: User;
   stats: ArticleStats;
   saved: boolean;
+  liked: boolean;
   communityName: string;
 };
 

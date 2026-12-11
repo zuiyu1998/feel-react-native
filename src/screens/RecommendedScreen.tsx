@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRecommendedArticles } from '../api/articles';
 import { useRefetchOnFocus } from '../api/useRefetchOnFocus';
 import { Icon } from '../components/Icon';
+import { CoverImage } from '../components/CoverImage';
 import { Screen } from '../components/Screen';
 import { StateView } from '../components/StateView';
 import type { CommunityArticle } from '../mock/types';
@@ -167,11 +168,10 @@ function VideoFeed({
             onPress={() => onOpen(item)}
             style={styles.videoCard}
           >
-            <View
-              style={[
-                styles.videoCover,
-                { backgroundColor: article.coverColor },
-              ]}
+            <CoverImage
+              color={article.coverColor}
+              style={styles.videoCover}
+              uri={article.coverUrl}
             >
               <View style={styles.playCircleLarge}>
                 <Icon color="#ffffff" name="play" size={26} />
@@ -183,7 +183,7 @@ function VideoFeed({
                   </Text>
                 </View>
               ) : null}
-            </View>
+            </CoverImage>
             <Text
               numberOfLines={2}
               style={[styles.videoTitle, { color: theme.colors.text }]}
@@ -244,14 +244,15 @@ function ArticleFeed({
               },
             ]}
           >
-            <View
-              style={[
-                styles.articleThumb,
-                { backgroundColor: article.coverColor },
-              ]}
+            <CoverImage
+              color={article.coverColor}
+              style={styles.articleThumb}
+              uri={article.coverUrl}
             >
-              <Icon color="#ffffff" name="reader" size={18} />
-            </View>
+              {article.coverUrl ? null : (
+                <Icon color="#ffffff" name="reader" size={18} />
+              )}
+            </CoverImage>
             <View style={styles.articleText}>
               <Text
                 numberOfLines={2}
@@ -293,7 +294,11 @@ function MixedCard({
 
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={styles.card}>
-      <View style={[styles.cover, { backgroundColor: article.coverColor }]}>
+      <CoverImage
+        color={article.coverColor}
+        style={styles.cover}
+        uri={article.coverUrl}
+      >
         <View style={styles.coverBadge}>
           <Icon color="#ffffff" name={isVideo ? 'play' : 'reader'} size={12} />
           <Text style={styles.coverBadgeText}>{isVideo ? '视频' : '图文'}</Text>
@@ -310,7 +315,7 @@ function MixedCard({
             <Icon color="#ffffff" name="play" size={22} />
           </View>
         ) : null}
-      </View>
+      </CoverImage>
       <Text
         numberOfLines={2}
         style={[styles.workTitle, { color: theme.colors.text }]}
