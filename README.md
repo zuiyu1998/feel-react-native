@@ -66,7 +66,16 @@ scripts/                  # 工具脚本（docs:check 文档状态校验等）
 | [docs/engineering/ui.md](docs/engineering/ui.md)                               | 已完成 | 主题系统、公共组件、图标（含 `/static` 入口的原因）                                                          |
 | [docs/engineering/testing.md](docs/engineering/testing.md)                     | 已完成 | Jest 配置、AsyncStorage mock、测试写法与报错排查                                                             |
 | [docs/engineering/native-setup.md](docs/engineering/native-setup.md)           | 已完成 | 环境要求、原生改动、构建命令、常见报错                                                                       |
-| [docs/engineering/conventions.md](docs/engineering/conventions.md)             | 已完成 | 命名、导入顺序、提交规范、Review 清单                                                                        |
+
+| [docs/engineering/conventions.md](docs/engineering/conventions.md) | 已完成 | 命名、导入顺序、提交规范、Review 清单 |
+| [docs/api/README.md](docs/api/README.md) | 已完成 | 接口契约总览与端点表 |
+| [docs/api/openapi.yaml](docs/api/openapi.yaml) | 已完成 | 机器可读契约（前后端生成依据） |
+| [docs/api/data-model.md](docs/api/data-model.md) | 已完成 | 共享实体与不变量 |
+| [docs/collaboration/README.md](docs/collaboration/README.md) | 已完成 | 角色、工作流、DoD |
+| [docs/collaboration/ownership.md](docs/collaboration/ownership.md) | 已完成 | 模块边界与并行拆分 |
+| [docs/ai/README.md](docs/ai/README.md) | 已完成 | 上下文、提示词、硬性规则 |
+| [docs/ai/frontend.md](docs/ai/frontend.md) | 已完成 | 前端分层与页面模板 |
+| [docs/ai/backend.md](docs/ai/backend.md) | 已完成 | 后端实现顺序与契约测试 |
 
 ## 常用命令
 

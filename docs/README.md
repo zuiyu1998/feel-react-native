@@ -1,6 +1,6 @@
 ﻿# 文档索引
 
-> **状态：已完成** ｜ 最后更新：2026-12-07
+> **状态：已完成** ｜ 最后更新：2026-12-12
 > 本文件是索引，负责维护文档清单与状态；状态规则见下方「文档状态」。
 
 项目文档按**设计与技术**两类分目录存放：
@@ -10,6 +10,9 @@ docs/
   README.md          索引（本文件）
   design/            设计与产品决策：做什么、为什么、给谁
   engineering/       技术实现与规范：怎么做、怎么查错
+  api/               接口契约：openapi.yaml 与数据模型
+  collaboration/     多人协作：流程、所有权、DoD
+  ai/                AI 生成规范：上下文、提示词、前端 / 后端规则
 ```
 
 > 根目录的 [README](../README.md) 只保留快速开始与技术栈概览。
@@ -82,6 +85,35 @@ docs/
 | [engineering/testing.md](engineering/testing.md)                   | 已完成 | 写单测、Jest 报错排查                                 |
 | [engineering/native-setup.md](engineering/native-setup.md)         | 已完成 | 环境要求、原生改动、构建失败排查                      |
 | [engineering/conventions.md](engineering/conventions.md)           | 已完成 | 命名、导入顺序、提交规范、Code Review 清单            |
+
+## 接口契约（docs/api/）
+
+前后端与 AI 生成共同遵守的接口事实。**契约变更必须先改这里。**
+
+| 文档                                   | 状态   | 适用场景                                     |
+| -------------------------------------- | ------ | -------------------------------------------- |
+| [api/README.md](api/README.md)         | 已完成 | 契约原则、端点总览、错误码、变更流程         |
+| [api/openapi.yaml](api/openapi.yaml)   | 已完成 | OpenAPI 3.1 契约（机器可读，前后端生成依据） |
+| [api/data-model.md](api/data-model.md) | 已完成 | 共享实体、语义与不变量                       |
+
+## 协作（docs/collaboration/）
+
+多人 + AI 并行时的分工与冲突避免。
+
+| 文档                                                     | 状态   | 适用场景                                              |
+| -------------------------------------------------------- | ------ | ----------------------------------------------------- |
+| [collaboration/README.md](collaboration/README.md)       | 已完成 | 角色、工作流、分支 / PR、Definition of Done、评审清单 |
+| [collaboration/ownership.md](collaboration/ownership.md) | 已完成 | 模块所有权、并行拆分、冲突高发区                      |
+
+## AI 生成（docs/ai/）
+
+代码由 AI 生成时的必读规范。
+
+| 文档                             | 状态   | 适用场景                               |
+| -------------------------------- | ------ | -------------------------------------- |
+| [ai/README.md](ai/README.md)     | 已完成 | 分工、上下文装载、提示词模板、硬性规则 |
+| [ai/frontend.md](ai/frontend.md) | 已完成 | 前端分层、页面模板、交互细节、验收清单 |
+| [ai/backend.md](ai/backend.md)   | 已完成 | 后端技术形态、实现顺序、契约测试、迁移 |
 
 ## 已废除
 
