@@ -15,6 +15,8 @@
 > 数据达到阈值时由系统自动派发徽章；徽章定义由多个创建者共同维护，新维度、新规则、新徽章包可以通过配置扩展，
 > 不需要改代码、不需要发版。
 
+> 接口相关规则已同步到 [contracts/business-rules.md](../contracts/business-rules.md) 与 [contracts/authorization.md](../contracts/authorization.md)；冲突以契约为准，并回写本文档。
+
 ## 1. 设计目标
 
 | 目标     | 说明                                                                   |

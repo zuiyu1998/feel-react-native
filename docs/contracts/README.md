@@ -61,13 +61,30 @@ git submodule add <contracts-repo-url> docs/contracts
 
 转为 submodule 后，`docs:check` 不再遍历子仓库内部文件；届时在本页登记其版本与提交号。
 
-## 6. 目录
+## 6. 设计文档映射
+
+契约不是产品文档的副本：这里只放**接口实现必须一致**的规则；产品理由留在设计文档。
+
+| 设计文档                                                | 同步到契约的内容                                                  | 不同步                                  |
+| ------------------------------------------------------- | ----------------------------------------------------------------- | --------------------------------------- |
+| [design/user-system.md](../design/user-system.md)       | 认证与会话、权限矩阵、资料约束（昵称 30 天）、不变量              | 身份模型叙事、生命周期指标、合规政策    |
+| [design/badge-system.md](../design/badge-system.md)     | 规则维度 / 阈值 / 影响力、T+1、去重、快照不可变、不可隐藏         | 多创建者模型、审核流程、反滥用策略      |
+| [design/article-system.md](../design/article-system.md) | 作品类型、发布状态、统计口径、评论规则、证据引用                  | 草稿编辑器、系列 / 合集、审核与 AI 标注 |
+| [design/mvp-scope.md](../design/mvp-scope.md)           | 列表上限（推荐 20 / 动态 30）、开发接口仅演示                     | 里程碑、排期、验收指标                  |
+| [design/open-questions.md](../design/open-questions.md) | 影响 API 的决策（D-01 / D-29 / D-32 / D-33 / D-35 / D-36 / D-37） | 未定假设、决策机制                      |
+| [design/screens/](../design/screens/)                   | 仅行为约束（登录拦截、200 字、两级楼中楼、删除级联）              | 布局、文案、视觉                        |
+
+细则见 [business-rules.md](business-rules.md) 与 [authorization.md](authorization.md)。
+
+## 7. 目录
 
 ```
 docs/contracts/
-├── README.md         本文件：定位、版本、流程
-├── openapi.yaml      OpenAPI 3.1 契约
-├── data-model.md     实体与不变量
-├── endpoints.md      端点映射、错误码、关键语义
-└── CHANGELOG.md      版本记录
+├── README.md          本文件：定位、版本、流程、设计映射
+├── openapi.yaml       OpenAPI 3.1 契约
+├── data-model.md      实体与不变量
+├── endpoints.md       端点映射、错误码、关键语义
+├── business-rules.md  业务规则（UV / 评论 / 徽章 / 动态 / 列表）
+├── authorization.md   权限矩阵与鉴权错误
+└── CHANGELOG.md       版本记录
 ```

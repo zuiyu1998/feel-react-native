@@ -10,6 +10,8 @@
 | 结论     | **MVP = 单社区 + 纯客户端 + mock 数据**：四个 Tab（推荐 / 动态 / 社区 / 我的）；推荐只推文章、动态只看互动过的人；登录 / 游客、资料编辑、我的作品在范围内；不做后端与私信   |
 | 关联     | [product-vision](product-vision.md)、[user-system](user-system.md)、[article-system](article-system.md)、[badge-system](badge-system.md)、[decision-log](open-questions.md) |
 
+> 接口相关规则已同步到 [contracts/business-rules.md](../contracts/business-rules.md) 与 [contracts/authorization.md](../contracts/authorization.md)；冲突以契约为准，并回写本文档。
+
 ## 1. 确认后的形态
 
 | 决策     | 结论                                                      | 影响                                                                |

@@ -72,6 +72,8 @@ scripts/                  # 工具脚本（docs:check 文档状态校验等）
 | [docs/contracts/openapi.yaml](docs/contracts/openapi.yaml) | 已完成 | 机器可读契约（前后端生成依据） |
 | [docs/contracts/data-model.md](docs/contracts/data-model.md) | 已完成 | 共享实体与不变量 |
 | [docs/contracts/endpoints.md](docs/contracts/endpoints.md) | 已完成 | 端点映射、错误码、关键语义 |
+| [docs/contracts/business-rules.md](docs/contracts/business-rules.md) | 已完成 | 业务规则：UV、评论、徽章、动态、列表上限 |
+| [docs/contracts/authorization.md](docs/contracts/authorization.md) | 已完成 | 权限矩阵与鉴权错误语义 |
 | [docs/contracts/CHANGELOG.md](docs/contracts/CHANGELOG.md) | 已完成 | 契约版本与变更记录 |
 | [docs/collaboration/README.md](docs/collaboration/README.md) | 已完成 | 角色、工作流、DoD |
 | [docs/collaboration/ownership.md](docs/collaboration/ownership.md) | 已完成 | 模块边界与并行拆分 |

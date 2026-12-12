@@ -15,6 +15,8 @@
 > 连接无从谈起、运营审计也无从追溯。这份文档定义账号、玩家、社区身份、权限与会话，
 > 并说明其它模块必须遵守的不变量。
 
+> 接口相关规则已同步到 [contracts/business-rules.md](../contracts/business-rules.md) 与 [contracts/authorization.md](../contracts/authorization.md)；冲突以契约为准，并回写本文档。
+
 ## 1. 为什么是地基
 
 ```

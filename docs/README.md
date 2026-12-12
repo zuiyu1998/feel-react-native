@@ -90,13 +90,15 @@ docs/
 
 前后端共享契约子仓库（见 [contracts/README.md](contracts/README.md)）；契约变更必须先改这里。
 
-| 文档                                               | 状态   | 适用场景                                            |
-| -------------------------------------------------- | ------ | --------------------------------------------------- |
-| [contracts/README.md](contracts/README.md)         | 已完成 | 子仓库定位、版本与兼容、变更流程、转 submodule 说明 |
-| [contracts/openapi.yaml](contracts/openapi.yaml)   | 已完成 | OpenAPI 3.1 契约（23 端点 / 17 schema）             |
-| [contracts/data-model.md](contracts/data-model.md) | 已完成 | 共享实体、语义与不变量                              |
-| [contracts/endpoints.md](contracts/endpoints.md)   | 已完成 | 端点映射、错误码、关键语义                          |
-| [contracts/CHANGELOG.md](contracts/CHANGELOG.md)   | 已完成 | 契约版本与变更记录                                  |
+| 文档                                                       | 状态   | 适用场景                                            |
+| ---------------------------------------------------------- | ------ | --------------------------------------------------- |
+| [contracts/README.md](contracts/README.md)                 | 已完成 | 子仓库定位、版本与兼容、变更流程、转 submodule 说明 |
+| [contracts/openapi.yaml](contracts/openapi.yaml)           | 已完成 | OpenAPI 3.1 契约（23 端点 / 17 schema）             |
+| [contracts/data-model.md](contracts/data-model.md)         | 已完成 | 共享实体、语义与不变量                              |
+| [contracts/endpoints.md](contracts/endpoints.md)           | 已完成 | 端点映射、错误码、关键语义                          |
+| [contracts/business-rules.md](contracts/business-rules.md) | 已完成 | 业务规则：UV、评论、徽章、动态、列表上限            |
+| [contracts/authorization.md](contracts/authorization.md)   | 已完成 | 权限矩阵与鉴权错误语义                              |
+| [contracts/CHANGELOG.md](contracts/CHANGELOG.md)           | 已完成 | 契约版本与变更记录                                  |
 
 ## 协作（docs/collaboration/）
 

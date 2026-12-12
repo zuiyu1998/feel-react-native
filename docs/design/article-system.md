@@ -16,6 +16,8 @@
 > 被引用、被收藏直到成为徽章证据的完整链路：对象模型、编辑与发布流程、系列与引用、
 > 质量与审核、数据模型、接口与指标。
 
+> 接口相关规则已同步到 [contracts/business-rules.md](../contracts/business-rules.md) 与 [contracts/authorization.md](../contracts/authorization.md)；冲突以契约为准，并回写本文档。
+
 ## 1. 定位与边界
 
 **文章创作系统 = 理性表达的生产与沉淀系统。** 它是「作品即证据」的上游：
