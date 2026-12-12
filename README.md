@@ -1,4 +1,8 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# Feel
+
+[![CI](https://github.com/zuiyu1998/feel-react-native/actions/workflows/ci.yml/badge.svg)](https://github.com/zuiyu1998/feel-react-native/actions/workflows/ci.yml)
+
+基于 React Native 的垂直社区 App，初始化自 [React Native](https://reactnative.dev) 模板（[`@react-native-community/cli`](https://github.com/react-native-community/cli)）。
 
 > **状态：已完成** ｜ 最后更新：2026-12-07
 > 只有「已完成」状态的文档可以使用；状态规则见 [docs/README.md](docs/README.md#文档状态)。
