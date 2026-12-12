@@ -9,8 +9,8 @@
 | --------------- | --------------------------------------------- | ------------------------------------------ |
 | 产品 / 设计     | 需求、产品文档、页面设计                      | `docs/design/**`                           |
 | 前端（人 / AI） | 页面、hooks、mock、交互                       | `src/screens`、`src/api`、`src/components` |
-| 后端（人 / AI） | 按契约实现接口、定时任务、迁移                | `docs/api` 对应实现 + 测试                 |
-| 契约负责人      | 维护 `openapi.yaml` 与 `data-model`，冻结窗口 | `docs/api/**`                              |
+| 后端（人 / AI） | 按契约实现接口、定时任务、迁移                | `docs/contracts` 对应实现 + 测试           |
+| 契约负责人      | 维护 `openapi.yaml` 与 `data-model`，冻结窗口 | `docs/contracts/**`                        |
 | 评审者          | PR 审查、DoD 检查                             | PR review                                  |
 
 ## 2. 工作流（契约优先）
@@ -37,7 +37,7 @@
 | ----------- | -------------------- | ------------------------ |
 | 功能        | `feat/<模块>-<简述>` | `feat/comments-reply`    |
 | 修复        | `fix/<模块>-<简述>`  | `fix/like-count`         |
-| 文档 / 契约 | `docs/<主题>`        | `docs/api-contract`      |
+| 文档 / 契约 | `docs/<主题>`        | `docs/contracts-v2`      |
 | 重构        | `refactor/<模块>`    | `refactor/activity-flat` |
 
 - 一个 PR 只做一件事，只改一个模块（跨模块先拆契约 PR）。

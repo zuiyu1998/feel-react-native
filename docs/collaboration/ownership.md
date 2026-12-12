@@ -15,7 +15,7 @@
 | Mock 服务       | 契约负责人  | `src/mock/services.ts`                               | 与 `openapi.yaml` 一一对应            |
 | Mock 数据       | 契约负责人  | `src/mock/seed.ts`、`types.ts`、`engine.ts`、`db.ts` | 种子、规则、聚合、持久化              |
 | 测试            | 测试负责人  | `__tests__/**`                                       | 纯函数 + 服务层用例                   |
-| 契约            | 契约负责人  | `docs/api/**`                                        | 唯一接口事实来源                      |
+| 契约            | 契约负责人  | `docs/contracts/**`                                  | 唯一接口事实来源                      |
 | 产品 / 页面设计 | 产品 / 设计 | `docs/design/**`                                     | 页面文档是验收依据                    |
 | 协作 / AI 规范  | 契约负责人  | `docs/collaboration/**`、`docs/ai/**`                | 流程与生成规范                        |
 
@@ -36,7 +36,7 @@
 
 1. 改动范围以「一个页面 / 一个 hook / 一个契约端点」为最小 PR。
 2. 需要动 `src/mock/services.ts`：先更新 `openapi.yaml`，PR 中 @ 契约负责人。
-3. 需要动 `src/mock/types.ts`：同时更新 `docs/api/data-model.md` 与契约 schema。
+3. 需要动 `src/mock/types.ts`：同时更新 `docs/contracts/data-model.md` 与契约 schema。
 4. 共享组件（Screen / StateView / CoverImage）变更需通知所有页面 owner。
 5. 禁止在 `src/screens` 里直接 `import ... from '../mock/services'`；必须走 `src/api/*`。
 

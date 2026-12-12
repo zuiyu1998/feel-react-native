@@ -1,4 +1,4 @@
-﻿This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
 
 > **状态：已完成** ｜ 最后更新：2026-12-07
 > 只有「已完成」状态的文档可以使用；状态规则见 [docs/README.md](docs/README.md#文档状态)。
@@ -30,13 +30,13 @@ src/
   screens/                # Community / MyProfile / PersonDetail / ArticleDetail / BadgeDetail / DevPanel / Settings
   state/                  # Zustand stores：settings
   theme/                  # 色板、useAppTheme、Navigation 主题映射
-docs/                     # 项目文档：design/（设计）+ engineering/（技术）
+docs/                     # 文档：design/（设计）+ engineering/（技术）+ contracts/（前后端契约）+ collaboration/ + ai/
 scripts/                  # 工具脚本（docs:check 文档状态校验等）
 ```
 
 ## 文档
 
-详细文档在 [`docs/`](docs/README.md)，分为**设计**与**技术**两类；
+详细文档在 [`docs/`](docs/README.md)，分为**设计**、**技术**、**契约**、**协作**与 **AI 生成规范**；
 **只有「已完成」的文档可以使用**（🚧 进行中 / ⛔ 已废除 仅供参考）：
 
 | 文档                                                                           | 状态   | 内容                                                                                                         |
@@ -68,9 +68,11 @@ scripts/                  # 工具脚本（docs:check 文档状态校验等）
 | [docs/engineering/native-setup.md](docs/engineering/native-setup.md)           | 已完成 | 环境要求、原生改动、构建命令、常见报错                                                                       |
 
 | [docs/engineering/conventions.md](docs/engineering/conventions.md) | 已完成 | 命名、导入顺序、提交规范、Review 清单 |
-| [docs/api/README.md](docs/api/README.md) | 已完成 | 接口契约总览与端点表 |
-| [docs/api/openapi.yaml](docs/api/openapi.yaml) | 已完成 | 机器可读契约（前后端生成依据） |
-| [docs/api/data-model.md](docs/api/data-model.md) | 已完成 | 共享实体与不变量 |
+| [docs/contracts/README.md](docs/contracts/README.md) | 已完成 | 契约子仓库：版本、兼容、变更流程 |
+| [docs/contracts/openapi.yaml](docs/contracts/openapi.yaml) | 已完成 | 机器可读契约（前后端生成依据） |
+| [docs/contracts/data-model.md](docs/contracts/data-model.md) | 已完成 | 共享实体与不变量 |
+| [docs/contracts/endpoints.md](docs/contracts/endpoints.md) | 已完成 | 端点映射、错误码、关键语义 |
+| [docs/contracts/CHANGELOG.md](docs/contracts/CHANGELOG.md) | 已完成 | 契约版本与变更记录 |
 | [docs/collaboration/README.md](docs/collaboration/README.md) | 已完成 | 角色、工作流、DoD |
 | [docs/collaboration/ownership.md](docs/collaboration/ownership.md) | 已完成 | 模块边界与并行拆分 |
 | [docs/ai/README.md](docs/ai/README.md) | 已完成 | 上下文、提示词、硬性规则 |

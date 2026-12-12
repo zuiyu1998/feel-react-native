@@ -10,7 +10,7 @@ docs/
   README.md          索引（本文件）
   design/            设计与产品决策：做什么、为什么、给谁
   engineering/       技术实现与规范：怎么做、怎么查错
-  api/               接口契约：openapi.yaml 与数据模型
+  contracts/         契约子仓库：openapi.yaml、data-model、endpoints、CHANGELOG
   collaboration/     多人协作：流程、所有权、DoD
   ai/                AI 生成规范：上下文、提示词、前端 / 后端规则
 ```
@@ -86,15 +86,17 @@ docs/
 | [engineering/native-setup.md](engineering/native-setup.md)         | 已完成 | 环境要求、原生改动、构建失败排查                      |
 | [engineering/conventions.md](engineering/conventions.md)           | 已完成 | 命名、导入顺序、提交规范、Code Review 清单            |
 
-## 接口契约（docs/api/）
+## 契约仓库（docs/contracts/）
 
-前后端与 AI 生成共同遵守的接口事实。**契约变更必须先改这里。**
+前后端共享契约子仓库（见 [contracts/README.md](contracts/README.md)）；契约变更必须先改这里。
 
-| 文档                                   | 状态   | 适用场景                                     |
-| -------------------------------------- | ------ | -------------------------------------------- |
-| [api/README.md](api/README.md)         | 已完成 | 契约原则、端点总览、错误码、变更流程         |
-| [api/openapi.yaml](api/openapi.yaml)   | 已完成 | OpenAPI 3.1 契约（机器可读，前后端生成依据） |
-| [api/data-model.md](api/data-model.md) | 已完成 | 共享实体、语义与不变量                       |
+| 文档                                               | 状态   | 适用场景                                            |
+| -------------------------------------------------- | ------ | --------------------------------------------------- |
+| [contracts/README.md](contracts/README.md)         | 已完成 | 子仓库定位、版本与兼容、变更流程、转 submodule 说明 |
+| [contracts/openapi.yaml](contracts/openapi.yaml)   | 已完成 | OpenAPI 3.1 契约（23 端点 / 17 schema）             |
+| [contracts/data-model.md](contracts/data-model.md) | 已完成 | 共享实体、语义与不变量                              |
+| [contracts/endpoints.md](contracts/endpoints.md)   | 已完成 | 端点映射、错误码、关键语义                          |
+| [contracts/CHANGELOG.md](contracts/CHANGELOG.md)   | 已完成 | 契约版本与变更记录                                  |
 
 ## 协作（docs/collaboration/）
 

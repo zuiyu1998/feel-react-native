@@ -15,7 +15,7 @@
 
 ## 2. 上下文装载顺序（给 AI 的必读清单）
 
-1. `docs/api/openapi.yaml` 与 `docs/api/data-model.md`（唯一接口事实）
+1. `docs/contracts/openapi.yaml` 与 `docs/contracts/data-model.md`（唯一接口事实）
 2. `docs/design/screens/<页面>.md`（该页的验收依据）
 3. `docs/engineering/`（分层、状态、导航、主题约定）
 4. 同类现有实现（例如新的列表页参考 `RecommendedScreen`）

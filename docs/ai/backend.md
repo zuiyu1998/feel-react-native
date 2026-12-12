@@ -5,7 +5,7 @@
 
 ## 1. 输入与输出
 
-- 输入：`docs/api/openapi.yaml`、`docs/api/data-model.md`、`docs/design/**`（业务语义）。
+- 输入：`docs/contracts/openapi.yaml`、`docs/contracts/data-model.md`、`docs/design/**`（业务语义）。
 - 输出：可运行的 HTTP 服务 + 数据库迁移 + 契约测试 + README（如何启动与联调）。
 
 ## 2. 推荐技术形态（v1.1）
