@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useActivityFeed } from '../api/activity';
 import { useRefetchOnFocus } from '../api/useRefetchOnFocus';
@@ -51,7 +51,6 @@ export function ActivityScreen({ navigation }: TabScreenProps<'Activity'>) {
   const events = (feedQuery.data ?? []).filter(
     event => filter === 'all' || event.kind === filter,
   );
-  const sections = groupByDate(events);
 
   const openEvent = (event: ActivityEvent) => {
     if (event.kind === 'article' && event.article) {
@@ -63,8 +62,9 @@ export function ActivityScreen({ navigation }: TabScreenProps<'Activity'>) {
 
   return (
     <Screen>
-      <SectionList
+      <FlatList
         contentContainerStyle={styles.content}
+        data={events}
         keyExtractor={item => item.id}
         ListEmptyComponent={
           <StateView
@@ -120,15 +120,6 @@ export function ActivityScreen({ navigation }: TabScreenProps<'Activity'>) {
         renderItem={({ item }) => (
           <EventCard event={item} onPress={() => openEvent(item)} />
         )}
-        renderSectionHeader={({ section }) => (
-          <Text
-            style={[styles.sectionHeader, { color: theme.colors.textMuted }]}
-          >
-            {section.title}
-          </Text>
-        )}
-        sections={sections}
-        stickySectionHeadersEnabled={false}
       />
     </Screen>
   );
@@ -249,46 +240,6 @@ function EventCard({
   );
 }
 
-function groupByDate(events: ActivityEvent[]) {
-  const groups = new Map<string, ActivityEvent[]>();
-
-  for (const event of events) {
-    const key = dateKey(event.at);
-    const list = groups.get(key) ?? [];
-    list.push(event);
-    groups.set(key, list);
-  }
-
-  return Array.from(groups.entries()).map(([key, data]) => ({
-    title: dateLabel(key),
-    data,
-  }));
-}
-
-function dateKey(iso: string): string {
-  const date = new Date(iso);
-  return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
-}
-
-function dateLabel(key: string): string {
-  const now = new Date();
-  const today = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
-  const yesterday = new Date(now.getTime() - 86400000);
-  const yesterdayKey = `${yesterday.getFullYear()}-${
-    yesterday.getMonth() + 1
-  }-${yesterday.getDate()}`;
-
-  if (key === today) {
-    return '今天';
-  }
-  if (key === yesterdayKey) {
-    return '昨天';
-  }
-
-  const [year, month, day] = key.split('-');
-  return `${year} 年 ${month} 月 ${day} 日`;
-}
-
 function formatTime(iso: string): string {
   const date = new Date(iso);
   const pad = (value: number) => String(value).padStart(2, '0');
@@ -321,12 +272,6 @@ const styles = StyleSheet.create({
   hint: {
     fontSize: 12,
     lineHeight: 18,
-  },
-  sectionHeader: {
-    fontSize: 12,
-    fontWeight: '700',
-    marginTop: 14,
-    marginBottom: 8,
   },
   card: {
     borderWidth: 1,
