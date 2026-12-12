@@ -1,0 +1,3 @@
+[submodule "docs/contracts"]
+	path = docs/contracts
+	url = ../feel-contracts
