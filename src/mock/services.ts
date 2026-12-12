@@ -595,12 +595,23 @@ export async function fetchActivityFeed(): Promise<ActivityEvent[]> {
     if (!user) {
       continue;
     }
+    const stats = db.stats.find(item => item.articleId === article.id);
     events.push({
       id: `article:${article.id}`,
       kind: 'article',
       at: article.publishedAt,
       user,
-      article: { id: article.id, title: article.title },
+      article: {
+        id: article.id,
+        title: article.title,
+        excerpt: article.body.slice(0, 60),
+        coverUrl: article.coverUrl,
+        coverColor: article.coverColor,
+        kind: article.kind,
+        uniqueViews: stats?.uniqueViews ?? 0,
+        savedBy: stats?.savedBy ?? 0,
+        likes: stats?.likes ?? 0,
+      },
     });
   }
 
@@ -613,6 +624,7 @@ export async function fetchActivityFeed(): Promise<ActivityEvent[]> {
     if (!user || !rule) {
       continue;
     }
+    const evidence = db.articles.find(item => item.id === grant.articleId);
     events.push({
       id: `badge:${grant.id}`,
       kind: 'badge',
@@ -622,6 +634,8 @@ export async function fetchActivityFeed(): Promise<ActivityEvent[]> {
         grantId: grant.id,
         name: rule.name,
         influence: rule.influence,
+        description: rule.description,
+        articleTitle: evidence?.title ?? null,
       },
     });
   }

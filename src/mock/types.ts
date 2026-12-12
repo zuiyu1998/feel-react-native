@@ -199,6 +199,22 @@ export type ActivityEvent = {
   kind: 'article' | 'badge';
   at: string;
   user: User;
-  article?: { id: string; title: string };
-  badge?: { grantId: string; name: string; influence: number };
+  article?: {
+    id: string;
+    title: string;
+    excerpt: string;
+    coverUrl: string | null;
+    coverColor: string;
+    kind: ContentKind;
+    uniqueViews: number;
+    savedBy: number;
+    likes: number;
+  };
+  badge?: {
+    grantId: string;
+    name: string;
+    influence: number;
+    description: string;
+    articleTitle: string | null;
+  };
 };
