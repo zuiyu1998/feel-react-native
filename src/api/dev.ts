@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { advanceDay, fetchMyBadges, simulateReads } from '../mock/services';
+import { advanceDay, fetchMyBadges, simulateReads } from './services';
 
 export const devKeys = {
   all: ['dev'] as const,

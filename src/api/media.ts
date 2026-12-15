@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 
-import { fetchMedia, importWork, uploadMedia } from '../mock/services';
+import { fetchMedia, importWork, uploadMedia } from './services';
 
 export function useMedia(mediaId: string) {
   return useQuery({

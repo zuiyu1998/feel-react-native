@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { reportComment, reportWork } from '../mock/services';
+import { reportComment, reportWork } from './services';
 
 /** 举报作品（v4.0）。 */
 export function useReportWork() {

@@ -14,6 +14,7 @@ import type {
   PersonDetail,
   ReactionKind,
   Report,
+  Permission,
   Session,
   User,
   UserRole,
@@ -1055,6 +1056,26 @@ export async function resolveReport(
   return report;
 }
 
+/** 用户列表（v4.6，仅 roles:manage = operator），支持 role 筛选与分页。 */
+export async function listModerationUsers(
+  options: ListQuery & { role?: UserRole } = {},
+): Promise<User[]> {
+  const db = await loadDb();
+  await delay();
+
+  requireModerator(db);
+  const viewer = db.users.find(item => item.id === db.currentUserId);
+  if (!viewer || viewer.role !== 'operator') {
+    throw new Error('没有角色管理权限');
+  }
+
+  const list = db.users
+    .filter(user => !options.role || user.role === options.role)
+    .sort((a, b) => b.lastActiveAt.localeCompare(a.lastActiveAt));
+
+  return windowList(list, options);
+}
+
 /** 修改用户角色（v4.0，仅 operator，不能改自己）。 */
 export async function setUserRole(
   userId: string,
@@ -1090,6 +1111,8 @@ export async function uploadMedia(input: {
   mime: string;
   size: number;
   dataUrl?: string;
+  uri?: string;
+  name?: string;
 }): Promise<Media> {
   const db = await loadDb();
   await delay();
@@ -1136,6 +1159,10 @@ export async function fetchMedia(mediaId: string): Promise<Media> {
 export async function importWork(input: {
   format: 'markdown' | 'text';
   content: string;
+  coverColor?: string;
+  uri?: string;
+  name?: string;
+  coverUri?: string;
 }): Promise<Article> {
   if (!['markdown', 'text'].includes(input.format)) {
     throw new Error('不支持的导入格式');
@@ -1156,7 +1183,7 @@ export async function importWork(input: {
     title: title.slice(0, 100),
     body,
     kind: 'article',
-    coverColor: '#2f6fed',
+    coverColor: input.coverColor ?? '#2f6fed',
   });
 }
 
@@ -1305,6 +1332,16 @@ export const AVATAR_COLORS = [
 
 const PHONE_PATTERN = /^1\d{10}$/;
 
+function permissionsFor(role: UserRole): Permission[] {
+  if (role === 'operator') {
+    return ['reports:read', 'reports:resolve', 'roles:manage'];
+  }
+  if (role === 'moderator') {
+    return ['reports:read', 'reports:resolve'];
+  }
+  return [];
+}
+
 function newToken(): string {
   return `mock-token-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
@@ -1314,7 +1351,12 @@ export async function fetchSession(): Promise<Session> {
   await delay();
 
   const user = db.users.find(item => item.id === db.currentUserId) ?? null;
-  return { signedIn: db.signedIn, user, token: db.token ?? undefined };
+  return {
+    signedIn: db.signedIn,
+    user,
+    token: db.token ?? undefined,
+    permissions: user ? permissionsFor(user.role) : [],
+  };
 }
 
 /** mock 登录：手机号格式校验通过即登录（验证码由界面固定为 123456）。 */
@@ -1337,7 +1379,12 @@ export async function login(phone: string): Promise<Session> {
   await saveDb();
 
   const user = db.users.find(item => item.id === db.currentUserId) ?? null;
-  return { signedIn: true, user, token: db.token };
+  return {
+    signedIn: true,
+    user,
+    token: db.token,
+    permissions: user ? permissionsFor(user.role) : [],
+  };
 }
 
 /** 注册新用户（v4.3）：手机号 + 昵称，成功后自动登录。 */
@@ -1385,7 +1432,12 @@ export async function register(input: {
   db.token = newToken();
   await saveDb();
 
-  return { signedIn: true, user, token: db.token };
+  return {
+    signedIn: true,
+    user,
+    token: db.token,
+    permissions: user ? permissionsFor(user.role) : [],
+  };
 }
 
 /** 刷新 token（v4.1）：轮换，旧 token 立即失效。 */
@@ -1401,7 +1453,12 @@ export async function refreshSession(): Promise<Session> {
   await saveDb();
 
   const user = db.users.find(item => item.id === db.currentUserId) ?? null;
-  return { signedIn: true, user, token: db.token };
+  return {
+    signedIn: true,
+    user,
+    token: db.token,
+    permissions: user ? permissionsFor(user.role) : [],
+  };
 }
 
 export async function logout(): Promise<void> {
@@ -1513,7 +1570,12 @@ export async function switchUser(userId: string): Promise<Session> {
   db.token = newToken();
   await saveDb();
 
-  return { signedIn: true, user, token: db.token };
+  return {
+    signedIn: true,
+    user,
+    token: db.token,
+    permissions: user ? permissionsFor(user.role) : [],
+  };
 }
 
 // ── 开发面板 ──────────────────────────────────────────

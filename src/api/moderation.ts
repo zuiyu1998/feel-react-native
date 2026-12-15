@@ -1,12 +1,12 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
   listModerationReports,
+  listModerationUsers,
   resolveReport,
   setUserRole,
-} from '../mock/services';
+} from './services';
 import type { Report, UserRole } from '../mock/types';
-import { useQuery } from '@tanstack/react-query';
 
 export const moderationKeys = {
   all: ['moderation'] as const,
@@ -18,6 +18,13 @@ export function useModerationReports(status: Report['status'] = 'pending') {
   return useQuery({
     queryKey: moderationKeys.reports(status),
     queryFn: () => listModerationReports({ status }),
+  });
+}
+
+export function useModerationUsers(role?: UserRole) {
+  return useQuery({
+    queryKey: [...moderationKeys.all, 'users', role ?? 'all'],
+    queryFn: () => listModerationUsers({ role }),
   });
 }
 

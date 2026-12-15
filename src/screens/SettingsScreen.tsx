@@ -1,21 +1,25 @@
 import type { PropsWithChildren } from 'react';
+import { useState } from 'react';
 import {
   Alert,
   ScrollView,
   StyleSheet,
   Switch,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useQueryClient } from '@tanstack/react-query';
 
+import { testBackendConnection } from '../api/http';
 import { useResetMockData } from '../api/impressions';
 import { useDeleteAccount, useSession } from '../api/session';
 import { AppButton } from '../components/AppButton';
 import { Screen } from '../components/Screen';
 import type { RootStackScreenProps } from '../navigation/types';
 import { useSettingsStore } from '../state/settingsStore';
-import type { ThemeMode } from '../state/settingsStore';
+import type { BackendMode, ThemeMode } from '../state/settingsStore';
 import { useAppTheme } from '../theme/useAppTheme';
 
 const THEME_OPTIONS: { label: string; value: ThemeMode }[] = [
@@ -42,6 +46,39 @@ export function SettingsScreen({
   const resetMockData = useResetMockData();
   const session = useSession();
   const deleteAccount = useDeleteAccount();
+  const queryClient = useQueryClient();
+  const backendMode = useSettingsStore(state => state.backendMode);
+  const apiBaseUrl = useSettingsStore(state => state.apiBaseUrl);
+  const setBackendMode = useSettingsStore(state => state.setBackendMode);
+  const setApiBaseUrl = useSettingsStore(state => state.setApiBaseUrl);
+  const [urlDraft, setUrlDraft] = useState(apiBaseUrl);
+  const [testing, setTesting] = useState(false);
+
+  const switchBackend = (mode: BackendMode) => {
+    if (mode === backendMode) {
+      return;
+    }
+    setBackendMode(mode);
+    queryClient.clear();
+  };
+
+  const saveBaseUrl = () => {
+    const next = urlDraft.trim();
+    if (!/^https?:\/\//.test(next)) {
+      Alert.alert('地址无效', '后端地址需以 http:// 或 https:// 开头。');
+      return;
+    }
+    setApiBaseUrl(next);
+    queryClient.clear();
+    Alert.alert('已保存', `后端地址已设为 ${next}`);
+  };
+
+  const testConnection = async () => {
+    setTesting(true);
+    const result = await testBackendConnection(urlDraft.trim());
+    setTesting(false);
+    Alert.alert(result.ok ? '连接成功' : '连接失败', result.message);
+  };
 
   const confirmDeleteAccount = () => {
     Alert.alert(
@@ -130,6 +167,77 @@ export function SettingsScreen({
             </View>
           </Section>
         ) : null}
+
+        <Section title="后端（数据来源）">
+          <View style={styles.row}>
+            <View style={styles.rowText}>
+              <Text style={[styles.rowTitle, { color: theme.colors.text }]}>
+                数据来源
+              </Text>
+              <Text style={[styles.rowHint, { color: theme.colors.textMuted }]}>
+                {backendMode === 'mock'
+                  ? '当前：本地 Mock（不联网，内置演示数据）'
+                  : '当前：真实后端（按 docs/contracts v4.6 契约）'}
+              </Text>
+            </View>
+          </View>
+          <View style={styles.themeRow}>
+            <View style={styles.themeOptionWrap}>
+              <AppButton
+                label="本地 Mock"
+                onPress={() => switchBackend('mock')}
+                variant={backendMode === 'mock' ? 'primary' : 'ghost'}
+              />
+            </View>
+            <View style={styles.themeOptionWrap}>
+              <AppButton
+                label="真实后端"
+                onPress={() => switchBackend('http')}
+                variant={backendMode === 'http' ? 'primary' : 'ghost'}
+              />
+            </View>
+          </View>
+          <Text style={[styles.rowHint, { color: theme.colors.textMuted }]}>
+            后端地址（含 /api/v1，模拟器用 10.0.2.2 访问宿主机）
+          </Text>
+          <TextInput
+            accessibilityLabel="后端地址"
+            autoCapitalize="none"
+            autoCorrect={false}
+            onChangeText={setUrlDraft}
+            placeholder="http://10.0.2.2:8080/api/v1"
+            placeholderTextColor={theme.colors.textMuted}
+            style={[
+              styles.input,
+              {
+                color: theme.colors.text,
+                borderColor: theme.colors.border,
+                backgroundColor: theme.colors.background,
+              },
+            ]}
+            value={urlDraft}
+          />
+          <View style={styles.themeRow}>
+            <View style={styles.themeOptionWrap}>
+              <AppButton
+                label="保存地址"
+                onPress={saveBaseUrl}
+                variant="ghost"
+              />
+            </View>
+            <View style={styles.themeOptionWrap}>
+              <AppButton
+                disabled={testing}
+                label={testing ? '测试中…' : '测试连接'}
+                onPress={testConnection}
+                variant="ghost"
+              />
+            </View>
+          </View>
+          <Text style={[styles.rowHint, { color: theme.colors.textMuted }]}>
+            切换或保存后会清空查询缓存；真实后端需已按契约实现接口。
+          </Text>
+        </Section>
 
         <Section title="外观">
           <View style={styles.themeRow}>
@@ -283,5 +391,12 @@ const styles = StyleSheet.create({
   rowHint: {
     fontSize: 12,
     lineHeight: 18,
+  },
+  input: {
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 13,
   },
 });

@@ -8,6 +8,10 @@
 - 输入：`docs/contracts/openapi.yaml`、`docs/contracts/data-model.md`、`docs/design/**`（业务语义）。
 - 输出：可运行的 HTTP 服务 + 数据库迁移 + 契约测试 + README（如何启动与联调）。
 
+## 1.1 已有真实后端
+
+真实后端仓库为 [zuiyu1998/feel](https://github.com/zuiyu1998/feel)（Rust + PostgreSQL），已实现契约 v4.6 全部路径；App 通过 `src/api/remote.ts` 接入，可在设置页配置地址。前端联调说明见 [backend-integration](../engineering/backend-integration.md)。
+
 ## 2. 推荐技术形态（v1.1）
 
 | 层       | 选择                           | 说明                                        |

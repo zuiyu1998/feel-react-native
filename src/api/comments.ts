@@ -6,8 +6,8 @@ import {
   fetchArticleComments,
   toggleCommentLike,
   updateComment,
-} from '../mock/services';
-import type { ListQuery } from '../mock/services';
+} from './services';
+import type { ListQuery } from './services';
 
 export const commentKeys = {
   all: ['comments'] as const,

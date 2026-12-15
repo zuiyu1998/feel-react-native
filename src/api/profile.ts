@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { fetchMyProfile } from '../mock/services';
+import { fetchMyProfile } from './services';
 
 export const profileKeys = {
   all: ['profile'] as const,

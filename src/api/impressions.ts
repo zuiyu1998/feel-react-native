@@ -5,7 +5,7 @@ import {
   fetchPersonDetail,
   resetMockData,
   sendFeedback,
-} from '../mock/services';
+} from './services';
 import type { ReactionKind } from '../mock/types';
 
 export const impressionKeys = {

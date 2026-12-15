@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { fetchActivityFeed } from '../mock/services';
+import { fetchActivityFeed } from './services';
 
 export const activityKeys = {
   all: ['activity'] as const,

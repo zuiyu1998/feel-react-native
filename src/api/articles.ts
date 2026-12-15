@@ -13,8 +13,8 @@ import {
   toggleArticleSave,
   unpublishWork,
   updateWork,
-} from '../mock/services';
-import type { ListQuery, MyWorksStatus } from '../mock/services';
+} from './services';
+import type { ListQuery, MyWorksStatus } from './services';
 
 export const articleKeys = {
   all: ['articles'] as const,

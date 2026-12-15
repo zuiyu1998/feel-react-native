@@ -9,7 +9,7 @@ import {
   register,
   switchUser,
   updateProfile,
-} from '../mock/services';
+} from './services';
 
 export const sessionKeys = {
   all: ['session'] as const,

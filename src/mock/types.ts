@@ -4,6 +4,8 @@ export type UserId = string;
 
 export type UserRole = 'member' | 'moderator' | 'operator';
 
+export type Permission = 'reports:read' | 'reports:resolve' | 'roles:manage';
+
 export type User = {
   id: UserId;
   nickname: string;
@@ -243,6 +245,8 @@ export type Session = {
   signedIn: boolean;
   user: User | null;
   token?: string;
+  /** 当前会话权限（v4.6）；游客为空数组。 */
+  permissions: Permission[];
 };
 
 /** 动态：关注/互动过的人的文章发布与徽章派发 */

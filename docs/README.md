@@ -77,15 +77,16 @@ docs/
 
 回答「怎么做、怎么查错」：架构、路由、状态、UI、测试、原生与开发约定。**已完成的技术文档可作为实现依据。**
 
-| 文档                                                               | 状态   | 适用场景                                              |
-| ------------------------------------------------------------------ | ------ | ----------------------------------------------------- |
-| [engineering/architecture.md](engineering/architecture.md)         | 已完成 | 整体分层、目录职责、一次请求的完整链路                |
-| [engineering/navigation.md](engineering/navigation.md)             | 已完成 | 新增页面 / Tab、传参、类型、深链                      |
-| [engineering/state-management.md](engineering/state-management.md) | 已完成 | 状态该放 Query 还是 Zustand、缓存 / 持久化 / 乐观更新 |
-| [engineering/ui.md](engineering/ui.md)                             | 已完成 | 改主题、加图标、复用公共组件                          |
-| [engineering/testing.md](engineering/testing.md)                   | 已完成 | 写单测、Jest 报错排查                                 |
-| [engineering/native-setup.md](engineering/native-setup.md)         | 已完成 | 环境要求、原生改动、构建失败排查                      |
-| [engineering/conventions.md](engineering/conventions.md)           | 已完成 | 命名、导入顺序、提交规范、Code Review 清单            |
+| 文档                                                                     | 状态   | 适用场景                                                                           |
+| ------------------------------------------------------------------------ | ------ | ---------------------------------------------------------------------------------- |
+| [engineering/architecture.md](engineering/architecture.md)               | 已完成 | 整体分层、目录职责、一次请求的完整链路                                             |
+| [engineering/navigation.md](engineering/navigation.md)                   | 已完成 | 新增页面 / Tab、传参、类型、深链                                                   |
+| [engineering/state-management.md](engineering/state-management.md)       | 已完成 | 状态该放 Query 还是 Zustand、缓存 / 持久化 / 乐观更新                              |
+| [engineering/ui.md](engineering/ui.md)                                   | 已完成 | 改主题、加图标、复用公共组件                                                       |
+| [engineering/testing.md](engineering/testing.md)                         | 已完成 | 写单测、Jest 报错排查                                                              |
+| [engineering/native-setup.md](engineering/native-setup.md)               | 已完成 | 环境要求、原生改动、构建失败排查                                                   |
+| [engineering/backend-integration.md](engineering/backend-integration.md) | 已完成 | 真实后端接入：mock/http 切换、可配置地址、token 与错误映射、本地后端运行、契约覆盖 |
+| [engineering/conventions.md](engineering/conventions.md)                 | 已完成 | 命名、导入顺序、提交规范、Code Review 清单                                         |
 
 ## 契约仓库（docs/contracts/）
 

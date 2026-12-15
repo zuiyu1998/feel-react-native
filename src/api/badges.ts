@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { fetchBadgeDetail } from '../mock/services';
+import { fetchBadgeDetail } from './services';
 
 export const badgeKeys = {
   all: ['badges'] as const,
