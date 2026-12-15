@@ -53,10 +53,24 @@ export function MyProfileScreen({ navigation }: TabScreenProps<'Profile'>) {
           </Pressable>
         </View>
         <StateView
+          actionIcon="log-in-outline"
+          actionLabel="登录"
           description="登录后才能查看自己的徽章墙与作品；游客仍可浏览社区。"
           icon="person-outline"
+          onAction={() => navigation.navigate('Login')}
           title="还没有登录"
         />
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => navigation.navigate('Register')}
+          style={[styles.guestRegister, { paddingBottom: insets.bottom + 16 }]}
+        >
+          <Text
+            style={[styles.guestRegisterText, { color: theme.colors.primary }]}
+          >
+            还没有账号？去注册
+          </Text>
+        </Pressable>
       </Screen>
     );
   }
@@ -357,6 +371,14 @@ function formatDate(iso: string): string {
 }
 
 const styles = StyleSheet.create({
+  guestRegister: {
+    alignItems: 'center',
+    paddingTop: 8,
+  },
+  guestRegisterText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
   content: {
     paddingHorizontal: 20,
     paddingBottom: 32,
