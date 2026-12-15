@@ -91,7 +91,8 @@ scripts/                  # 工具脚本（docs:check 文档状态校验等）
 
 ## 连接真实后端
 
-默认使用本地 Mock（离线）。设置 → 后端（数据来源）可切换「真实后端」并配置地址（默认 `http://10.0.2.2:8080/api/v1`），支持测试连接。
+默认使用本地 Mock（离线）。设置 → 后端（数据来源）可切换「真实后端」并配置地址，支持保存、恢复默认与测试连接。
+默认地址集中在 [src/config.ts](src/config.ts)（`DEFAULT_API_BASE_URL = http://10.0.2.2:8080/api/v1`），运行时可在设置页覆盖并持久化。
 
 真实后端：[zuiyu1998/feel](https://github.com/zuiyu1998/feel)（Rust，契约 v4.6）。本机运行：
 

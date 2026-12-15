@@ -2,11 +2,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import { DEFAULT_API_BASE_URL } from '../config';
+
+export { DEFAULT_API_BASE_URL };
+
 export type ThemeMode = 'system' | 'light' | 'dark';
 export type BackendMode = 'mock' | 'http';
-
-/** 默认后端地址：Android 模拟器通过 10.0.2.2 访问宿主机 8080 端口。 */
-export const DEFAULT_API_BASE_URL = 'http://10.0.2.2:8080/api/v1';
 
 type SettingsState = {
   themeMode: ThemeMode;

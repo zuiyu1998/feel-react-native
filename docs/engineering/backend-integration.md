@@ -25,7 +25,10 @@
 - **数据来源**：`本地 Mock` / `真实后端` 切换；
 - **后端地址**：默认 `http://10.0.2.2:8080/api/v1`（Android 模拟器通过 `10.0.2.2` 访问宿主机 8080）；
 - **测试连接**：请求 `GET /session`，成功提示当前会话（游客或昵称），失败提示网络/状态码；
-- **保存地址**：校验 `http(s)://` 前缀并持久化。
+- **保存地址**：校验 `http(s)://` 前缀并持久化；
+- **恢复默认**：回到 [src/config.ts](../../src/config.ts) 中的 `DEFAULT_API_BASE_URL`。
+
+默认地址集中定义在 `src/config.ts`（`APP_CONFIG.defaultApiBaseUrl`，默认 `http://10.0.2.2:8080/api/v1`）；首次安装或恢复默认时使用该值，运行时在设置页覆盖后以 AsyncStorage 中的值为准。
 
 两者都持久化在 `feel/settings`（AsyncStorage，`useSettingsStore`），重启保留；切换模式或地址会清空 React Query 缓存并重新请求会话。
 

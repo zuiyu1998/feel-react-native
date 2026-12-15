@@ -18,7 +18,7 @@ import { useDeleteAccount, useSession } from '../api/session';
 import { AppButton } from '../components/AppButton';
 import { Screen } from '../components/Screen';
 import type { RootStackScreenProps } from '../navigation/types';
-import { useSettingsStore } from '../state/settingsStore';
+import { DEFAULT_API_BASE_URL, useSettingsStore } from '../state/settingsStore';
 import type { BackendMode, ThemeMode } from '../state/settingsStore';
 import { useAppTheme } from '../theme/useAppTheme';
 
@@ -71,6 +71,13 @@ export function SettingsScreen({
     setApiBaseUrl(next);
     queryClient.clear();
     Alert.alert('已保存', `后端地址已设为 ${next}`);
+  };
+
+  const resetBaseUrl = () => {
+    setUrlDraft(DEFAULT_API_BASE_URL);
+    setApiBaseUrl(DEFAULT_API_BASE_URL);
+    queryClient.clear();
+    Alert.alert('已恢复默认', `后端地址已恢复为 ${DEFAULT_API_BASE_URL}`);
   };
 
   const testConnection = async () => {
@@ -227,6 +234,15 @@ export function SettingsScreen({
             </View>
             <View style={styles.themeOptionWrap}>
               <AppButton
+                label="恢复默认"
+                onPress={resetBaseUrl}
+                variant="ghost"
+              />
+            </View>
+          </View>
+          <View style={styles.themeRow}>
+            <View style={styles.themeOptionWrap}>
+              <AppButton
                 disabled={testing}
                 label={testing ? '测试中…' : '测试连接'}
                 onPress={testConnection}
@@ -235,7 +251,8 @@ export function SettingsScreen({
             </View>
           </View>
           <Text style={[styles.rowHint, { color: theme.colors.textMuted }]}>
-            切换或保存后会清空查询缓存；真实后端需已按契约实现接口。
+            默认地址来自
+            src/config.ts，可在此覆盖并持久化；切换或保存后会清空查询缓存。
           </Text>
         </Section>
 

@@ -2,6 +2,7 @@ import axios from 'axios';
 import type { AxiosError, AxiosRequestConfig } from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { APP_CONFIG } from '../config';
 import { useSettingsStore } from '../state/settingsStore';
 
 /**
@@ -11,7 +12,7 @@ import { useSettingsStore } from '../state/settingsStore';
  *  - multipart（FormData）直接交给 axios，不手动设置 Content-Type。
  */
 
-const REQUEST_TIMEOUT_MS = 15_000;
+const REQUEST_TIMEOUT_MS = APP_CONFIG.requestTimeoutMs;
 const TOKEN_KEY = 'feel/auth-token';
 
 export class ApiError extends Error {

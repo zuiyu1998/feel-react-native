@@ -110,6 +110,19 @@ describe('real backend (http mode, axios)', () => {
     expect(config.headers.Authorization).toBeUndefined();
   });
 
+  it('默认后端地址来自 src/config.ts，重置后恢复默认', () => {
+    const state = useSettingsStore.getState();
+    state.setApiBaseUrl('http://custom.test/api/v1');
+    expect(useSettingsStore.getState().apiBaseUrl).toBe(
+      'http://custom.test/api/v1',
+    );
+
+    state.resetSettings();
+    expect(useSettingsStore.getState().apiBaseUrl).toBe(
+      'http://10.0.2.2:8080/api/v1',
+    );
+  });
+
   it('apiRequest 在 204 时返回 undefined', async () => {
     requestMock.mockResolvedValue(axiosResponse(204, ''));
 
