@@ -1,3 +1,5 @@
+import axios from 'axios';
+
 import {
   apiRequest,
   setAuthToken,
@@ -12,57 +14,53 @@ import {
 } from '../src/api/services';
 import { useSettingsStore } from '../src/state/settingsStore';
 
-type MockResponse = {
-  ok: boolean;
-  status: number;
-  text: () => Promise<string>;
-};
+function axiosResponse<T>(status: number, data: T) {
+  return { status, data } as unknown as Awaited<
+    ReturnType<typeof axios.request>
+  >;
+}
 
-function mockResponse(status: number, body: unknown): MockResponse {
+function axiosHttpError(status: number, data: unknown) {
   return {
-    ok: status >= 200 && status < 300,
-    status,
-    text: async () => (body === undefined ? '' : JSON.stringify(body)),
+    isAxiosError: true,
+    response: { status, data },
   };
 }
 
-describe('real backend (http mode)', () => {
-  const originalFetch = globalThis.fetch;
+describe('real backend (http mode, axios)', () => {
+  let requestMock: jest.Mock;
 
   beforeEach(async () => {
+    requestMock = jest.spyOn(axios, 'request') as unknown as jest.Mock;
     useSettingsStore.getState().resetSettings();
     await setAuthToken(null);
   });
 
-  afterAll(() => {
-    globalThis.fetch = originalFetch;
+  afterEach(() => {
+    jest.restoreAllMocks();
   });
 
   it('按配置的 baseURL 发请求并拼接查询参数', async () => {
     useSettingsStore.getState().setBackendMode('http');
     useSettingsStore.getState().setApiBaseUrl('http://example.test/api/v1');
-    const fetchMock = jest
-      .fn()
-      .mockResolvedValue(mockResponse(200, [{ id: 'a1' }]));
-    globalThis.fetch = fetchMock as unknown as typeof fetch;
+    requestMock.mockResolvedValue(axiosResponse(200, [{ id: 'a1' }]));
 
     await fetchCommunityArticles({ limit: 5, cursor: '2' });
 
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe(
+    expect(requestMock).toHaveBeenCalledTimes(1);
+    const config = requestMock.mock.calls[0][0];
+    expect(config.url).toBe(
       'http://example.test/api/v1/community/works?limit=5&cursor=2',
     );
-    expect(init.method).toBe('GET');
+    expect(config.method).toBe('GET');
+    expect(config.timeout).toBe(15000);
   });
 
   it('切换后端模式后走 HTTP，错误体映射为消息', async () => {
     useSettingsStore.getState().setBackendMode('http');
-    globalThis.fetch = jest
-      .fn()
-      .mockResolvedValue(
-        mockResponse(409, { code: 'phone_exists', message: '该手机号已注册' }),
-      ) as unknown as typeof fetch;
+    requestMock.mockRejectedValue(
+      axiosHttpError(409, { code: 'phone_exists', message: '该手机号已注册' }),
+    );
 
     await expect(
       register({ phone: '13800138099', nickname: '新跑者' }),
@@ -71,10 +69,9 @@ describe('real backend (http mode)', () => {
 
   it('登录保存 token，后续请求自动带 Authorization', async () => {
     useSettingsStore.getState().setBackendMode('http');
-    const fetchMock = jest
-      .fn()
+    requestMock
       .mockResolvedValueOnce(
-        mockResponse(200, {
+        axiosResponse(200, {
           signedIn: true,
           user: { id: 'u1', nickname: '林一' },
           token: 'tok-1',
@@ -82,7 +79,7 @@ describe('real backend (http mode)', () => {
         }),
       )
       .mockResolvedValueOnce(
-        mockResponse(200, {
+        axiosResponse(200, {
           article: { id: 'a1' },
           author: { id: 'u1' },
           stats: {},
@@ -91,37 +88,47 @@ describe('real backend (http mode)', () => {
           communityName: '跑步',
         }),
       );
-    globalThis.fetch = fetchMock as unknown as typeof fetch;
 
     await login('13800138000');
     await fetchArticle('a1');
 
-    const headers = fetchMock.mock.calls[1][1].headers as Record<
-      string,
-      string
-    >;
-    expect(headers.Authorization).toBe('Bearer tok-1');
+    const config = requestMock.mock.calls[1][0];
+    expect(config.headers.Authorization).toBe('Bearer tok-1');
   });
 
   it('测试连接使用传入地址并报告结果', async () => {
     useSettingsStore.getState().setApiBaseUrl('http://wrong.test/api/v1');
-    const fetchMock = jest
-      .fn()
-      .mockResolvedValue(mockResponse(200, { signedIn: false, user: null }));
-    globalThis.fetch = fetchMock as unknown as typeof fetch;
+    requestMock.mockResolvedValue(
+      axiosResponse(200, { signedIn: false, user: null }),
+    );
 
     const result = await testBackendConnection('http://ok.test/api/v1');
 
     expect(result.ok).toBe(true);
-    expect(fetchMock.mock.calls[0][0]).toBe('http://ok.test/api/v1/session');
+    const config = requestMock.mock.calls[0][0];
+    expect(config.url).toBe('http://ok.test/api/v1/session');
+    expect(config.headers.Authorization).toBeUndefined();
+  });
+
+  it('apiRequest 在 204 时返回 undefined', async () => {
+    requestMock.mockResolvedValue(axiosResponse(204, ''));
+
+    await expect(
+      apiRequest('/me', { method: 'DELETE' }),
+    ).resolves.toBeUndefined();
+  });
+
+  it('超时映射为 ApiError（请求超时）', async () => {
+    requestMock.mockRejectedValue({ isAxiosError: true, code: 'ECONNABORTED' });
+
+    await expect(apiRequest('/session')).rejects.toThrow('请求超时');
   });
 
   it('列表补查作者信息，渲染所需 author 不为空', async () => {
     useSettingsStore.getState().setBackendMode('http');
-    const fetchMock = jest
-      .fn()
+    requestMock
       .mockResolvedValueOnce(
-        mockResponse(200, [
+        axiosResponse(200, [
           {
             id: 'a1',
             authorId: 'u1',
@@ -146,7 +153,7 @@ describe('real backend (http mode)', () => {
         ]),
       )
       .mockResolvedValueOnce(
-        mockResponse(200, {
+        axiosResponse(200, {
           user: {
             id: 'u1',
             nickname: '林间',
@@ -166,25 +173,12 @@ describe('real backend (http mode)', () => {
           communityName: '跑步',
         }),
       );
-    globalThis.fetch = fetchMock as unknown as typeof fetch;
 
     const list = await fetchRecommendedArticles();
 
     expect(list[0].author.nickname).toBe('林间');
-    expect(fetchMock.mock.calls[1][0]).toBe(
+    expect(requestMock.mock.calls[1][0].url).toBe(
       'http://10.0.2.2:8080/api/v1/users/u1',
     );
-  });
-
-  it('apiRequest 在 204 时返回 undefined', async () => {
-    globalThis.fetch = jest
-      .fn()
-      .mockResolvedValue(
-        mockResponse(204, undefined),
-      ) as unknown as typeof fetch;
-
-    await expect(
-      apiRequest('/me', { method: 'DELETE' }),
-    ).resolves.toBeUndefined();
   });
 });

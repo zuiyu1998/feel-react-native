@@ -1,10 +1,14 @@
+import axios from 'axios';
+import type { AxiosError, AxiosRequestConfig } from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { useSettingsStore } from '../state/settingsStore';
 
 /**
- * 极简 HTTP 客户端：统一拼接 baseURL、超时、鉴权头、错误体。
- * baseURL 来自设置（useSettingsStore.apiBaseUrl），可随时在设置页修改。
+ * 后端 HTTP 客户端（axios 实现）：
+ *  - baseURL 来自设置（useSettingsStore.apiBaseUrl），可随时在设置页修改；
+ *  - 统一超时（15s）、Bearer token、错误体 { code, message } → ApiError；
+ *  - multipart（FormData）直接交给 axios，不手动设置 Content-Type。
  */
 
 const REQUEST_TIMEOUT_MS = 15_000;
@@ -68,7 +72,7 @@ export type RequestOptions = {
   auth?: boolean;
   /** 覆盖 baseURL（设置页测试连接用） */
   baseUrl?: string;
-  /** 覆盖 token（设置页测试用） */
+  /** 跳过鉴权头（设置页测试用） */
   skipAuth?: boolean;
 };
 
@@ -76,7 +80,7 @@ function buildUrl(
   baseUrl: string,
   path: string,
   query?: Record<string, unknown>,
-) {
+): string {
   const normalized = normalizeBaseUrl(baseUrl);
   const search = new URLSearchParams();
   if (query) {
@@ -90,76 +94,79 @@ function buildUrl(
   return `${normalized}${path}${qs ? `?${qs}` : ''}`;
 }
 
+function parseErrorPayload(data: unknown): { code?: string; message?: string } {
+  if (typeof data === 'string') {
+    try {
+      return JSON.parse(data) as { code?: string; message?: string };
+    } catch {
+      return {};
+    }
+  }
+  if (data && typeof data === 'object') {
+    return data as { code?: string; message?: string };
+  }
+  return {};
+}
+
 export async function apiRequest<T>(
   path: string,
   options: RequestOptions = {},
   query?: Record<string, unknown>,
 ): Promise<T> {
   const baseUrl = options.baseUrl ?? getApiBaseUrl();
-  const url = buildUrl(baseUrl, path, query);
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const headers: Record<string, string> = { Accept: 'application/json' };
+
+  if (options.auth !== false && !options.skipAuth) {
+    const token = await getAuthToken();
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+  }
+
+  const config: AxiosRequestConfig = {
+    method: options.method ?? 'GET',
+    url: buildUrl(baseUrl, path, query),
+    headers,
+    timeout: REQUEST_TIMEOUT_MS,
+  };
+
+  if (options.formData) {
+    // FormData 交给 axios / RN 自动生成 multipart boundary
+    config.data = options.formData;
+  } else if (options.body !== undefined) {
+    config.data = options.body;
+    headers['Content-Type'] = 'application/json';
+  }
 
   try {
-    const headers: Record<string, string> = { Accept: 'application/json' };
-
-    if (options.auth !== false && !options.skipAuth) {
-      const token = await getAuthToken();
-      if (token) {
-        headers.Authorization = `Bearer ${token}`;
-      }
-    }
-
-    let body: RequestInit['body'];
-    if (options.formData) {
-      body = options.formData;
-    } else if (options.body !== undefined) {
-      headers['Content-Type'] = 'application/json';
-      body = JSON.stringify(options.body);
-    }
-
-    let response: Response;
-    try {
-      response = await fetch(url, {
-        method: options.method ?? 'GET',
-        headers,
-        body,
-        signal: controller.signal,
-      });
-    } catch (error) {
-      const reason =
-        error instanceof Error && error.name === 'AbortError'
-          ? '请求超时'
-          : '网络不可达';
-      throw new ApiError(`无法连接后端（${reason}）：${baseUrl}`, 0, 'network');
-    }
-
+    const response = await axios.request<T>(config);
     if (response.status === 204) {
       return undefined as T;
     }
+    return response.data as T;
+  } catch (error) {
+    const axiosError = error as AxiosError<unknown>;
 
-    let payload: unknown = null;
-    const text = await response.text();
-    if (text) {
-      try {
-        payload = JSON.parse(text);
-      } catch {
-        payload = null;
-      }
-    }
-
-    if (!response.ok) {
-      const data = (payload ?? {}) as { code?: string; message?: string };
+    if (axiosError?.response) {
+      const { status, data } = axiosError.response;
+      const payload = parseErrorPayload(data);
       throw new ApiError(
-        data.message || `请求失败（${response.status}）`,
-        response.status,
-        data.code || 'error',
+        payload.message || `请求失败（${status}）`,
+        status,
+        payload.code || 'error',
       );
     }
 
-    return payload as T;
-  } finally {
-    clearTimeout(timeoutId);
+    const isTimeout =
+      axiosError?.code === 'ECONNABORTED' ||
+      axiosError?.code === 'ETIMEDOUT' ||
+      axiosError?.code === 'ERR_CANCELED';
+
+    throw new ApiError(
+      `无法连接后端（${isTimeout ? '请求超时' : '网络不可达'}）：${baseUrl}`,
+      0,
+      'network',
+    );
   }
 }
 

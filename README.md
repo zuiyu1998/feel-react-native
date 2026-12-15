@@ -23,7 +23,9 @@
 src/
   api/
     impressions.ts        # query key 工厂 + useCommunityMembers / usePersonDetail / useFeedback
-    client.ts             # fetch 封装（预留给接真实后端时使用）
+    http.ts               # axios 客户端（可配置 baseURL、Bearer、超时、错误映射）
+  remote.ts             # 真实后端接口实现（契约 v4.6）
+  services.ts           # mock / http 门面
     queryClient.ts        # 全局 QueryClient 默认配置
     useQueryAppFocus.ts   # AppState → TanStack Query focusManager
   mock/                   # MVP 数据源：seed / db / services / 纯函数 engine

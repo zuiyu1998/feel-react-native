@@ -1,7 +1,7 @@
 # 真实后端接入（Backend Integration）
 
 > **状态：已完成** ｜ 最后更新：2026-12-15
-> 说明 App 如何从本地 Mock 切换到真实 HTTP 后端，以及后端地址如何配置。状态规则见 [../README.md](../README.md#状态)。
+> 说明 App 如何从本地 Mock 切换到真实 HTTP 后端（axios 实现），以及后端地址如何配置。状态规则见 [../README.md](../README.md#状态)。
 
 ## 1. 两种数据来源
 
@@ -15,7 +15,7 @@
 ```
 页面 → src/api/* hooks → src/api/services.ts（门面）
                               ├─ mock  → src/mock/services.ts（AsyncStorage 本地库）
-                              └─ http  → src/api/remote.ts → src/api/http.ts（fetch + Bearer）
+                              └─ http  → src/api/remote.ts → src/api/http.ts（axios + Bearer）
 ```
 
 ## 2. 可配置项
