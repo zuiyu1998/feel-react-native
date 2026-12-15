@@ -13,7 +13,11 @@ import { EditProfileScreen } from '../screens/EditProfileScreen';
 import { LoginScreen } from '../screens/LoginScreen';
 import { MyProfileScreen } from '../screens/MyProfileScreen';
 import { PersonDetailScreen } from '../screens/PersonDetailScreen';
+import { AskQuestionScreen } from '../screens/AskQuestionScreen';
+import { QuestionDetailScreen } from '../screens/QuestionDetailScreen';
+import { QuestionsScreen } from '../screens/QuestionsScreen';
 import { RecommendedScreen } from '../screens/RecommendedScreen';
+import { WriteAnswerScreen } from '../screens/WriteAnswerScreen';
 import { RegisterScreen } from '../screens/RegisterScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { toNavigationTheme } from '../theme/theme';
@@ -42,6 +46,14 @@ const communityTabIcon = ({ focused, color, size }: TabBarIconProps) => (
   <Icon
     color={color}
     name={focused ? 'people' : 'people-outline'}
+    size={size}
+  />
+);
+
+const questionsTabIcon = ({ focused, color, size }: TabBarIconProps) => (
+  <Icon
+    color={color}
+    name={focused ? 'help-circle' : 'help-circle-outline'}
     size={size}
   />
 );
@@ -89,6 +101,11 @@ function TabsNavigator() {
         component={CommunityScreen}
         name="Community"
         options={{ title: '社区', tabBarIcon: communityTabIcon }}
+      />
+      <Tab.Screen
+        component={QuestionsScreen}
+        name="Questions"
+        options={{ title: '问答', tabBarIcon: questionsTabIcon }}
       />
       <Tab.Screen
         component={MyProfileScreen}
@@ -162,6 +179,21 @@ export function RootNavigator() {
           component={EditProfileScreen}
           name="EditProfile"
           options={{ title: '编辑资料', headerBackTitle: '返回' }}
+        />
+        <Stack.Screen
+          component={QuestionDetailScreen}
+          name="QuestionDetail"
+          options={{ title: '问题', headerBackTitle: '返回' }}
+        />
+        <Stack.Screen
+          component={AskQuestionScreen}
+          name="AskQuestion"
+          options={{ title: '提问', headerBackTitle: '返回' }}
+        />
+        <Stack.Screen
+          component={WriteAnswerScreen}
+          name="WriteAnswer"
+          options={{ title: '写回答', headerBackTitle: '返回' }}
         />
       </Stack.Navigator>
     </NavigationContainer>

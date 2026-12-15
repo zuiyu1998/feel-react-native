@@ -84,6 +84,13 @@ export function fetchMyWorks(
   return impl().fetchMyWorks(options);
 }
 
+export function fetchQuestionAnswers(
+  questionId: string,
+  query?: Parameters<typeof mock.fetchQuestionAnswers>[1],
+) {
+  return impl().fetchQuestionAnswers(questionId, query);
+}
+
 export function fetchMyBadges() {
   return impl().fetchMyBadges();
 }

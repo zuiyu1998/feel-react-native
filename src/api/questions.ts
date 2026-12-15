@@ -1,0 +1,81 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import {
+  createWork,
+  fetchCommunityArticles,
+  fetchQuestionAnswers,
+  publishWork,
+} from './services';
+import type { ListQuery } from './services';
+
+export const questionKeys = {
+  all: ['questions'] as const,
+  list: () => [...questionKeys.all, 'list'] as const,
+  answers: (questionId: string, query?: ListQuery) =>
+    [...questionKeys.all, 'answers', questionId, query ?? null] as const,
+};
+
+/** 问题列表：契约未单独提供 /questions，复用社区作品（已发布）并按 kind=question 过滤。 */
+export function useQuestions() {
+  return useQuery({
+    queryKey: questionKeys.list(),
+    queryFn: async () => {
+      const works = await fetchCommunityArticles({ limit: 50 });
+      return works.filter(item => item.kind === 'question');
+    },
+  });
+}
+
+export function useQuestionAnswers(questionId: string, query?: ListQuery) {
+  return useQuery({
+    queryKey: questionKeys.answers(questionId, query),
+    queryFn: () => fetchQuestionAnswers(questionId, query),
+  });
+}
+
+async function createAndPublish(input: Parameters<typeof createWork>[0]) {
+  const draft = await createWork(input);
+  return publishWork(draft.id);
+}
+
+/** 提问：创建 question 作品并发布。 */
+export function useAskQuestion() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: { title: string; body: string }) =>
+      createAndPublish({
+        title: input.title,
+        body: input.body,
+        kind: 'question',
+        coverColor: '#2f6fed',
+        coverUrl: null,
+        durationSeconds: null,
+        questionId: null,
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries();
+    },
+  });
+}
+
+/** 写回答：创建 answer 作品（questionId 指向问题）并发布。 */
+export function useWriteAnswer(questionId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: { body: string; title: string }) =>
+      createAndPublish({
+        title: input.title.slice(0, 100),
+        body: input.body,
+        kind: 'answer',
+        coverColor: '#2f6fed',
+        coverUrl: null,
+        durationSeconds: null,
+        questionId,
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries();
+    },
+  });
+}

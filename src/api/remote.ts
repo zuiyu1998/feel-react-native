@@ -119,6 +119,7 @@ export async function createWork(input: {
   coverColor: string;
   coverUrl?: string | null;
   durationSeconds?: number | null;
+  questionId?: string | null;
 }): Promise<Article> {
   return apiRequest<Article>('/works', {
     method: 'POST',
@@ -129,6 +130,7 @@ export async function createWork(input: {
       coverColor: input.coverColor,
       coverUrl: input.coverUrl ?? null,
       durationSeconds: input.durationSeconds ?? null,
+      questionId: input.questionId ?? null,
     },
   });
 }
@@ -208,6 +210,18 @@ export async function fetchMyWorks(
       cursor: options.cursor,
     },
   );
+}
+
+export async function fetchQuestionAnswers(
+  questionId: string,
+  query: ListQuery = {},
+): Promise<WorkListItem[]> {
+  const items = await apiRequest<WorkSummary[]>(
+    `/works/${encodeURIComponent(questionId)}/answers`,
+    {},
+    { limit: query.limit, cursor: query.cursor },
+  );
+  return enrichWorkList(items);
 }
 
 export async function fetchMyBadges(): Promise<Badge[]> {

@@ -227,7 +227,13 @@ export function ArticleDetailScreen({
               size={12}
             />
             <Text style={styles.coverBadgeText}>
-              {article.kind === 'video' ? '视频' : '图文'}
+              {article.kind === 'video'
+                ? '视频'
+                : article.kind === 'question'
+                ? '提问'
+                : article.kind === 'answer'
+                ? '回答'
+                : '图文'}
             </Text>
           </View>
           {article.kind === 'video' ? (

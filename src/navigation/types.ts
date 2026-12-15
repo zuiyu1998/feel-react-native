@@ -10,6 +10,9 @@ export type RootStackParamList = {
   Tabs: NavigatorScreenParams<TabParamList>;
   PersonDetail: { userId: string };
   ArticleDetail: { articleId: string };
+  QuestionDetail: { questionId: string };
+  AskQuestion: undefined;
+  WriteAnswer: { questionId: string };
   BadgeDetail: { grantId: string };
   DevPanel: undefined;
   Settings: undefined;
@@ -23,6 +26,7 @@ export type TabParamList = {
   Recommended: undefined;
   Activity: undefined;
   Community: undefined;
+  Questions: undefined;
   Profile: undefined;
 };
 

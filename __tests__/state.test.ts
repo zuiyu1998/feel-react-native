@@ -9,6 +9,7 @@ import {
   fetchCommunityArticles,
   fetchMyProfile,
   fetchMyWorks,
+  fetchQuestionAnswers,
   fetchSession,
   listModerationReports,
   login,
@@ -178,6 +179,7 @@ describe('dispatchGrants', () => {
       coverColor: '#2f6fed',
       coverUrl: null,
       durationSeconds: null,
+      questionId: null,
     },
     {
       id: 'a2',
@@ -192,6 +194,7 @@ describe('dispatchGrants', () => {
       coverColor: '#2f6fed',
       coverUrl: null,
       durationSeconds: null,
+      questionId: null,
     },
   ];
   const stats = [
@@ -493,6 +496,65 @@ describe('registration', () => {
       nickname: '回头跑者',
     });
     expect(session.user?.nickname).toBe('回头跑者');
+  });
+});
+
+describe('Q&A works', () => {
+  beforeEach(async () => {
+    await resetMockData();
+  });
+
+  it('提问与回答：创建、校验、回答列表与级联删除', async () => {
+    const question = await createWork({
+      title: '新问题：新手怎么开始',
+      body: '描述',
+      kind: 'question',
+      coverColor: '#2f6fed',
+    });
+    expect(question.kind).toBe('question');
+    expect(question.questionId).toBeNull();
+
+    await expect(
+      createWork({
+        title: '带时长的问题',
+        body: 'x',
+        kind: 'question',
+        coverColor: '#2f6fed',
+        durationSeconds: 10,
+      }),
+    ).rejects.toThrow('提问不接受时长');
+
+    const draftAnswer = await createWork({
+      title: '回答：新手怎么开始',
+      body: '从慢跑开始',
+      kind: 'answer',
+      coverColor: '#2f6fed',
+      questionId: question.id,
+    });
+    expect(draftAnswer.questionId).toBe(question.id);
+
+    await expect(
+      createWork({
+        title: '回答不存在的问题',
+        body: 'y',
+        kind: 'answer',
+        coverColor: '#2f6fed',
+        questionId: 'missing',
+      }),
+    ).rejects.toThrow('问题不存在');
+
+    await publishWork(question.id);
+    const answer = await publishWork(draftAnswer.id);
+
+    const answers = await fetchQuestionAnswers(question.id);
+    expect(answers.map(item => item.id)).toContain(answer.id);
+    expect(answers[0].author.nickname).toBeTruthy();
+    expect(answers.every(item => item.kind === 'answer')).toBe(true);
+
+    await expect(fetchQuestionAnswers('a1')).rejects.toThrow('问题不存在');
+
+    await deleteWork(question.id);
+    await expect(fetchArticle(answer.id)).rejects.toThrow('作品不存在');
   });
 });
 

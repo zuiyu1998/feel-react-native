@@ -360,6 +360,78 @@ const SEEDED_REACTIONS: Reaction[] = [
   },
 ];
 
+const QUESTION_SEEDS: [authorId: string, title: string, body: string][] = [
+  [
+    'u2',
+    '新手第一次跑 5 公里，配速多少比较合适？',
+    '刚开始跑步，平时主要快走，这周想挑战第一个 5 公里。请问配速控制在多少不容易受伤？需要跑前热身多久？',
+  ],
+  [
+    'u4',
+    '跑完膝盖外侧有点疼，是髂胫束的问题吗？',
+    '最近跑量加到每周 30 公里，每次跑到 4 公里左右右膝外侧开始疼，停下来就好。大家有类似经历吗？',
+  ],
+  [
+    'u5',
+    '夏天晨跑应该怎么补水？',
+    '早上 6 点出门跑 8 公里，最近天气热，跑到后面总觉得口干。是带水还是跑前喝？',
+  ],
+  [
+    'u6',
+    '全马前一周应该怎么安排训练？',
+    '下周日跑第一个全马，本周还要不要跑长距离？还是以休息和轻松跑为主？',
+  ],
+  [
+    'u7',
+    '跑鞋大概多少公里需要更换？',
+    '一双日常训练鞋已经跑了 600 公里，鞋底花纹还在，但感觉缓震不如刚买时了，需要换吗？',
+  ],
+];
+
+const ANSWER_SEEDS: [
+  authorId: string,
+  title: string,
+  body: string,
+  questionId: string,
+][] = [
+  [
+    'u3',
+    '回答：新手第一次 5 公里，配速多少合适',
+    '能边跑边完整说话的强度就可以，大多数新手 7–8 分钟每公里都正常。前 10 分钟用慢走或快走热身，跑完别立刻停，慢走 5 分钟再拉伸。',
+    'q1',
+  ],
+  [
+    'u8',
+    '回答：膝盖外侧疼先减量',
+    '如果每次固定在 4 公里左右出现，建议先减跑量、加强臀中肌，跑后冰敷。持续两周不缓解就去看医生，别硬撑。',
+    'q2',
+  ],
+  [
+    'u9',
+    '回答：夏天晨跑可以带小水壶',
+    '超过 6 公里或天热时最好带水或规划有补给点的路线，跑前半小时喝 200–300ml，不用一次灌太多。',
+    'q3',
+  ],
+  [
+    'u10',
+    '回答：赛前一周以休息为主',
+    '赛前一周减量到平时的 40%–50%，做 2–3 次轻松跑即可，别临时加长距离。保证睡眠和碳水，比赛日按计划配速起步。',
+    'q4',
+  ],
+  [
+    'u11',
+    '回答：鞋底磨损比里程更可靠',
+    '除了里程，看鞋底外侧和中底是否明显塌陷，跑后膝盖或其他部位是否比以前更容易酸痛。600 公里可以开始准备一双替换鞋了。',
+    'q5',
+  ],
+  [
+    'u2',
+    '回答：跑前动态热身更合适',
+    '补充一下，跑前做动态热身（高抬腿、弓步走）比静态拉伸更合适，静态拉伸放在跑后。',
+    'q1',
+  ],
+];
+
 export function createSeedState(): DbState {
   const articleWorks: Article[] = ARTICLE_SEEDS.map(
     ([authorId, title, ,], index) => {
@@ -382,6 +454,7 @@ export function createSeedState(): DbState {
         coverColor: COVER_COLORS[index % COVER_COLORS.length],
         coverUrl: `https://picsum.photos/seed/a${index + 1}/800/450`,
         durationSeconds: null,
+        questionId: null,
       };
     },
   );
@@ -405,11 +478,65 @@ export function createSeedState(): DbState {
         coverColor: color,
         coverUrl: `https://picsum.photos/seed/v${index + 1}/800/450`,
         durationSeconds: duration,
+        questionId: null,
       };
     },
   );
 
-  const articles: Article[] = [...articleWorks, ...videoWorks];
+  const questionWorks: Article[] = QUESTION_SEEDS.map(
+    ([authorId, title, body], index) => {
+      const publishedAt = new Date(
+        Date.UTC(2026, 10, 25 + index, 8, 0, 0),
+      ).toISOString();
+
+      return {
+        id: `q${index + 1}`,
+        authorId,
+        communityId: COMMUNITY.id,
+        title,
+        body,
+        status: 'published' as const,
+        publishedAt,
+        updatedAt: publishedAt,
+        kind: 'question' as const,
+        coverColor: COVER_COLORS[(index + 2) % COVER_COLORS.length],
+        coverUrl: null,
+        durationSeconds: null,
+        questionId: null,
+      };
+    },
+  );
+
+  const answerWorks: Article[] = ANSWER_SEEDS.map(
+    ([authorId, title, body, questionId], index) => {
+      const publishedAt = new Date(
+        Date.UTC(2026, 10, 26 + index, 9, 0, 0),
+      ).toISOString();
+
+      return {
+        id: `an${index + 1}`,
+        authorId,
+        communityId: COMMUNITY.id,
+        title,
+        body,
+        status: 'published' as const,
+        publishedAt,
+        updatedAt: publishedAt,
+        kind: 'answer' as const,
+        coverColor: COVER_COLORS[(index + 4) % COVER_COLORS.length],
+        coverUrl: null,
+        durationSeconds: null,
+        questionId,
+      };
+    },
+  );
+
+  const articles: Article[] = [
+    ...articleWorks,
+    ...videoWorks,
+    ...questionWorks,
+    ...answerWorks,
+  ];
 
   const stats: ArticleStats[] = [
     ...ARTICLE_SEEDS.map(([, , uniqueViews, savedBy], index) => ({
@@ -425,6 +552,20 @@ export function createSeedState(): DbState {
       uniqueViews,
       savedBy,
       likes: Math.round(uniqueViews / 5) + savedBy,
+    })),
+    ...QUESTION_SEEDS.map((_, index) => ({
+      articleId: `q${index + 1}`,
+      views: 40 + index * 12,
+      uniqueViews: 6 + index,
+      savedBy: 1,
+      likes: 9 + index * 3,
+    })),
+    ...ANSWER_SEEDS.map((_, index) => ({
+      articleId: `an${index + 1}`,
+      views: 18 + index * 5,
+      uniqueViews: 3 + index,
+      savedBy: 0,
+      likes: 4 + index,
     })),
   ];
 

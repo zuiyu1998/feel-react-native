@@ -21,7 +21,7 @@ export type User = {
   role: UserRole;
 };
 
-export type ContentKind = 'article' | 'video';
+export type ContentKind = 'article' | 'video' | 'question' | 'answer';
 
 /** 作品详情（契约中的 Work）。 */
 export type Article = {
@@ -40,6 +40,8 @@ export type Article = {
   coverUrl: string | null;
   /** 视频时长（秒）；图文为 null。 */
   durationSeconds: number | null;
+  /** 仅回答（kind=answer）：所回答的问题作品 id；其他类型为 null。 */
+  questionId: string | null;
 };
 
 /** 列表用作品摘要（契约 v2.0）：不含正文，带 60 字摘要与统计。 */
@@ -56,6 +58,8 @@ export type WorkSummary = {
   coverColor: string;
   coverUrl: string | null;
   durationSeconds: number | null;
+  /** 仅回答（kind=answer）：所回答的问题作品 id；其他类型为 null。 */
+  questionId: string | null;
   stats: ArticleStats;
 };
 

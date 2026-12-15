@@ -42,7 +42,9 @@ export function CommunityScreen({ navigation }: TabScreenProps<'Community'>) {
   }
 
   const members = membersQuery.data ?? [];
-  const articles = articlesQuery.data ?? [];
+  const articles = (articlesQuery.data ?? []).filter(
+    item => item.kind === 'article' || item.kind === 'video',
+  );
   const featured = articles.slice(0, FEATURED_ARTICLE_LIMIT);
 
   return (

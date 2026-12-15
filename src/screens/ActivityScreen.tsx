@@ -7,7 +7,7 @@ import { CoverImage } from '../components/CoverImage';
 import { Icon } from '../components/Icon';
 import { Screen } from '../components/Screen';
 import { StateView } from '../components/StateView';
-import type { ActivityEvent } from '../mock/types';
+import type { ActivityEvent, ContentKind } from '../mock/types';
 import type { TabScreenProps } from '../navigation/types';
 import { useAppTheme } from '../theme/useAppTheme';
 
@@ -178,7 +178,7 @@ function EventCard({
                 size={10}
               />
               <Text style={styles.kindBadgeText}>
-                {event.article.kind === 'video' ? '视频' : '图文'}
+                {workKindLabel(event.article.kind)}
               </Text>
             </View>
           </CoverImage>
@@ -378,3 +378,16 @@ const styles = StyleSheet.create({
     fontSize: 11,
   },
 });
+
+function workKindLabel(kind: ContentKind): string {
+  if (kind === 'video') {
+    return '视频';
+  }
+  if (kind === 'question') {
+    return '提问';
+  }
+  if (kind === 'answer') {
+    return '回答';
+  }
+  return '图文';
+}

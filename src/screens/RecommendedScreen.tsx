@@ -52,7 +52,9 @@ export function RecommendedScreen({
     );
   }
 
-  const works = articlesQuery.data ?? [];
+  const works = (articlesQuery.data ?? []).filter(
+    item => item.kind === 'article' || item.kind === 'video',
+  );
   const openWork = (item: WorkListItem) =>
     navigation.navigate('ArticleDetail', { articleId: item.id });
 

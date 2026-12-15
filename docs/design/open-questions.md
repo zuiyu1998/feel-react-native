@@ -69,6 +69,7 @@
 | D-36 | 作品类型与推荐形态    | **进**：作品支持图文 / 视频；推荐改为 B 站式双列封面流（视频显示时长与播放角标）；MVP 视频为封面占位，不接播放器，上传在 v1.1                                 | [article-system](article-system.md) §作品类型、[recommended](screens/recommended.md)       |
 | D-37 | 作品点赞与真实封面    | **进**：作品底部操作栏加点赞（情绪表达、不产徽章）；封面支持远程图片 URL（失败回退色块），上传/裁剪在 v1.1                                                    | [article-system](article-system.md) §作品类型、[article-detail](screens/article-detail.md) |
 | D-38 | 开放注册与账号注销    | **进 MVP**：新增注册页（手机号 + 昵称，自动登录）；设置页提供注销（匿名化资料、软删除作品、解绑手机号，可重新注册）                                           | [register](screens/register.md)、[settings](screens/settings.md)                           |
+| D-39 | 问答进 MVP            | **进**：新增问答 Tab 与问题详情/提问/写回答页面；问答作为作品类型（question/answer）复用作品链路，删除问题级联软删除回答；契约 v4.7                           | [screens/questions](screens/questions.md)                                                  |
 | D-34 | 推荐 / 动态是否进 MVP | **进**：推荐按热度推荐文章（20 篇，去重阅读 + 收藏 ×5）；动态只看已连接/互动过的人（文章发布、徽章派发）；**不推荐人**，D-32 的「第一印象不做人卡片流」仍有效 | [product-vision](product-vision.md) §5.4.3、[mvp-scope](mvp-scope.md) §4                   |
 
 ## 待验证假设（不是决策，需要数据检验）

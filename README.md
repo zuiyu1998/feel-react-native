@@ -54,6 +54,10 @@ scripts/                  # 工具脚本（docs:check 文档状态校验等）
 | [docs/design/open-questions.md](docs/design/open-questions.md)                     | 已完成 | 决策记录：27 条已定结论（P0/P1/P2）+ 5 条待验证假设 + 决策机制                                               |
 | [docs/design/mvp-scope.md](docs/design/mvp-scope.md)                               | 已完成 | MVP 范围与实施评估：单社区 + 纯客户端 + mock 数据、不做私信/后端，含 mock 架构、里程碑与验收指标             |
 | [docs/design/screens/community.md](docs/design/screens/community.md)               | 已完成 | 社区页：成员列表（活跃排序），点入用户详情                                                                   |
+| [docs/design/screens/questions.md](docs/design/screens/questions.md)               | 已完成 | 问答列表：问题卡片（最新/热门），入口「提问」                                                                |
+| [docs/design/screens/question-detail.md](docs/design/screens/question-detail.md)   | 已完成 | 问题详情：问题正文 + 回答列表 + 「写回答」入口                                                               |
+| [docs/design/screens/ask-question.md](docs/design/screens/ask-question.md)         | 已完成 | 提问：标题 + 描述，发布为 question 作品                                                                      |
+| [docs/design/screens/write-answer.md](docs/design/screens/write-answer.md)         | 已完成 | 写回答：正文填写，自动标题，发布为 answer 作品                                                               |
 | [docs/design/screens/person-detail.md](docs/design/screens/person-detail.md)       | 已完成 | 用户详情：第一印象前 20 + 三档反馈 + 已连接状态                                                              |
 | [docs/design/screens/settings.md](docs/design/screens/settings.md)                 | 已完成 | 设置：账号、主题、通知、重置演示数据                                                                         |
 | [docs/design/screens/editor.md](docs/design/screens/editor.md)                     | 已废除 | 写文章：块级编辑、草稿、发布检查                                                                             |

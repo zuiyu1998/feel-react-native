@@ -8,6 +8,7 @@ import type {
   BadgeDetail,
   CommentThread,
   CommentWithAuthor,
+  DbState,
   CommunityMember,
   Media,
   MyProfile,
@@ -67,6 +68,25 @@ function isDeleted(deletedWorkIds: string[], articleId: string): boolean {
   return deletedWorkIds.includes(articleId);
 }
 
+/** 软删除作品；若删除的是问题，则级联软删除其下所有回答（v4.7）。 */
+function softDeleteWorkInDb(db: DbState, articleId: string): void {
+  if (!db.deletedWorkIds.includes(articleId)) {
+    db.deletedWorkIds.push(articleId);
+  }
+  const target = db.articles.find(item => item.id === articleId);
+  if (target?.kind === 'question') {
+    for (const answer of db.articles) {
+      if (
+        answer.kind === 'answer' &&
+        answer.questionId === articleId &&
+        !db.deletedWorkIds.includes(answer.id)
+      ) {
+        db.deletedWorkIds.push(answer.id);
+      }
+    }
+  }
+}
+
 function toListItem(
   article: Article,
   stats: ArticleStats,
@@ -85,6 +105,7 @@ function toListItem(
     coverColor: article.coverColor,
     coverUrl: article.coverUrl,
     durationSeconds: article.durationSeconds,
+    questionId: article.questionId,
     stats,
     author,
   };
@@ -256,6 +277,7 @@ export async function createWork(input: {
   coverColor: string;
   coverUrl?: string | null;
   durationSeconds?: number | null;
+  questionId?: string | null;
 }): Promise<Article> {
   const db = await loadDb();
   await delay();
@@ -277,6 +299,24 @@ export async function createWork(input: {
   if (input.kind === 'video' && !input.durationSeconds) {
     throw new Error('视频作品需要时长');
   }
+  if (input.kind === 'question' && input.durationSeconds != null) {
+    throw new Error('提问不接受时长');
+  }
+  if (input.kind === 'answer') {
+    if (!input.questionId) {
+      throw new Error('回答必须指定问题');
+    }
+    const question = db.articles.find(item => item.id === input.questionId);
+    if (
+      !question ||
+      question.kind !== 'question' ||
+      isDeleted(db.deletedWorkIds, question.id)
+    ) {
+      throw new Error('问题不存在或已被删除');
+    }
+  } else if (input.questionId) {
+    throw new Error('只有回答可以指定问题');
+  }
 
   const now = new Date().toISOString();
   const article: Article = {
@@ -293,6 +333,7 @@ export async function createWork(input: {
     coverUrl: input.coverUrl ?? null,
     durationSeconds:
       input.kind === 'video' ? input.durationSeconds ?? null : null,
+    questionId: input.kind === 'answer' ? input.questionId ?? null : null,
   };
 
   db.articles.push(article);
@@ -432,7 +473,7 @@ export async function deleteWork(articleId: string): Promise<void> {
     throw new Error('只能删除自己的作品');
   }
 
-  db.deletedWorkIds.push(articleId);
+  softDeleteWorkInDb(db, articleId);
   await saveDb();
 }
 
@@ -565,6 +606,47 @@ export async function fetchMyWorks(
     .map(article => toListItem(article, statsOf(db.stats, article.id), author));
 
   return windowList(items, options);
+}
+
+/** 问题的回答列表（v4.7）：已发布回答，按发布时间倒序，keyset 分页。 */
+export async function fetchQuestionAnswers(
+  questionId: string,
+  query: ListQuery = {},
+): Promise<WorkListItem[]> {
+  const db = await loadDb();
+  await delay();
+
+  const question = db.articles.find(item => item.id === questionId);
+  if (
+    !question ||
+    question.kind !== 'question' ||
+    isDeleted(db.deletedWorkIds, questionId)
+  ) {
+    throw new Error('问题不存在或已被删除');
+  }
+
+  const items = db.articles
+    .filter(
+      article =>
+        article.kind === 'answer' &&
+        article.questionId === questionId &&
+        article.status === 'published' &&
+        !isDeleted(db.deletedWorkIds, article.id),
+    )
+    .sort((a, b) =>
+      (b.publishedAt ?? b.updatedAt).localeCompare(
+        a.publishedAt ?? a.updatedAt,
+      ),
+    )
+    .map(article => {
+      const author = db.users.find(user => user.id === article.authorId);
+      return author
+        ? toListItem(article, statsOf(db.stats, article.id), author)
+        : null;
+    })
+    .filter((item): item is WorkListItem => item !== null);
+
+  return windowList(items, query);
 }
 
 /** 当前用户的徽章（按影响力降序，最多 20 枚）——开发面板演示用。 */
@@ -1040,9 +1122,7 @@ export async function resolveReport(
     );
     report.status = 'resolved';
   } else if (decision === 'delete_work') {
-    if (!db.deletedWorkIds.includes(report.targetId)) {
-      db.deletedWorkIds.push(report.targetId);
-    }
+    softDeleteWorkInDb(db, report.targetId);
     report.status = 'resolved';
   } else {
     report.status = 'dismissed';
@@ -1495,7 +1575,7 @@ export async function deleteAccount(): Promise<void> {
       article.authorId === user.id &&
       !db.deletedWorkIds.includes(article.id)
     ) {
-      db.deletedWorkIds.push(article.id);
+      softDeleteWorkInDb(db, article.id);
     }
   }
 

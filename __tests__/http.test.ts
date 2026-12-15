@@ -8,6 +8,7 @@ import {
 import {
   fetchArticle,
   fetchCommunityArticles,
+  fetchQuestionAnswers,
   fetchRecommendedArticles,
   login,
   register,
@@ -120,6 +121,66 @@ describe('real backend (http mode, axios)', () => {
     state.resetSettings();
     expect(useSettingsStore.getState().apiBaseUrl).toBe(
       'http://10.0.2.2:8080/api/v1',
+    );
+  });
+
+  it('问题的回答列表请求 /works/{id}/answers 并补查作者', async () => {
+    useSettingsStore.getState().setBackendMode('http');
+    requestMock
+      .mockResolvedValueOnce(
+        axiosResponse(200, [
+          {
+            id: 'an1',
+            authorId: 'u3',
+            communityId: 'c1',
+            title: '回答',
+            excerpt: '回答摘要',
+            status: 'published',
+            publishedAt: '2026-12-15T00:00:00.000Z',
+            updatedAt: '2026-12-15T00:00:00.000Z',
+            kind: 'answer',
+            coverColor: '#000000',
+            coverUrl: null,
+            durationSeconds: null,
+            questionId: 'q1',
+            stats: {
+              articleId: 'an1',
+              views: 0,
+              uniqueViews: 0,
+              savedBy: 0,
+              likes: 0,
+            },
+          },
+        ]),
+      )
+      .mockResolvedValueOnce(
+        axiosResponse(200, {
+          user: {
+            id: 'u3',
+            nickname: '阿岚',
+            initial: '岚',
+            avatarColor: '#0f9d58',
+            communityId: 'c1',
+            lastActiveAt: '2026-12-15T00:00:00.000Z',
+            commentCount: 0,
+            repliesReceived: 0,
+            nicknameChangedAt: null,
+            role: 'member',
+          },
+          badges: [],
+          totalBadges: 0,
+          connected: false,
+          alreadyReacted: false,
+          communityName: '跑步',
+        }),
+      );
+
+    const list = await fetchQuestionAnswers('q1', { limit: 5 });
+
+    expect(list[0].author.nickname).toBe('阿岚');
+    expect(list[0].questionId).toBe('q1');
+    expect(requestMock.mock.calls[0][0].url).toBe(
+      'http://10.0.2.2:8080/api/v1/works/q1/answers?limit=5',
     );
   });
 
