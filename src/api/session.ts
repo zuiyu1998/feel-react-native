@@ -1,9 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
+  deleteAccount,
   fetchSession,
   login,
   logout,
+  refreshSession,
   switchUser,
   updateProfile,
 } from '../mock/services';
@@ -50,6 +52,30 @@ export function useSwitchUser() {
     mutationFn: (userId: string) => switchUser(userId),
     onSuccess: () => {
       queryClient.invalidateQueries();
+    },
+  });
+}
+
+/** 刷新 token（v4.1）：轮换，旧 token 立即失效。 */
+export function useRefreshSession() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: refreshSession,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: sessionKeys.all });
+    },
+  });
+}
+
+/** 注销当前账号（v4.2）：匿名化资料、失效会话、软删除作品。 */
+export function useDeleteAccount() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: deleteAccount,
+    onSuccess: () => {
+      queryClient.clear();
     },
   });
 }

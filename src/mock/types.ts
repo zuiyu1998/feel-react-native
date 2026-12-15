@@ -2,6 +2,8 @@
 
 export type UserId = string;
 
+export type UserRole = 'member' | 'moderator' | 'operator';
+
 export type User = {
   id: UserId;
   nickname: string;
@@ -13,10 +15,13 @@ export type User = {
   repliesReceived: number;
   /** 最近一次修改昵称的时间；null 表示从未修改（30 天限改一次）。 */
   nicknameChangedAt: string | null;
+  /** 成员 / 社区管理员（可审核举报）/ 运营（可改角色）。 */
+  role: UserRole;
 };
 
 export type ContentKind = 'article' | 'video';
 
+/** 作品详情（契约中的 Work）。 */
 export type Article = {
   id: string;
   authorId: UserId;
@@ -34,6 +39,26 @@ export type Article = {
   /** 视频时长（秒）；图文为 null。 */
   durationSeconds: number | null;
 };
+
+/** 列表用作品摘要（契约 v2.0）：不含正文，带 60 字摘要与统计。 */
+export type WorkSummary = {
+  id: string;
+  authorId: UserId;
+  communityId: string;
+  title: string;
+  excerpt: string;
+  status: 'draft' | 'published';
+  publishedAt: string | null;
+  updatedAt: string;
+  kind: ContentKind;
+  coverColor: string;
+  coverUrl: string | null;
+  durationSeconds: number | null;
+  stats: ArticleStats;
+};
+
+/** 前端列表视图：摘要 + 作者（UI 渲染需要）。 */
+export type WorkListItem = WorkSummary & { author: User };
 
 export type ArticleStats = {
   articleId: string;
@@ -96,6 +121,8 @@ export type Comment = {
   /** 回复某条回复时记录被回复者，用于展示「回复 @昵称」。 */
   replyToUserId: UserId | null;
   body: string;
+  likes: number;
+  editedAt: string | null;
   createdAt: string;
 };
 
@@ -103,6 +130,8 @@ export type CommentWithAuthor = Comment & {
   author: User;
   /** 回复的回复展示「回复 @昵称」；一级评论为 null。 */
   replyToNickname: string | null;
+  /** 当前用户是否已点赞该评论。 */
+  liked: boolean;
 };
 
 /** 一级评论 + 它的回复（按时间正序）。 */
@@ -111,10 +140,25 @@ export type CommentThread = {
   replies: CommentWithAuthor[];
 };
 
+/** 举报（v3/v4）：评论或作品。 */
+export type Report = {
+  id: string;
+  targetType: 'comment' | 'work';
+  targetId: string;
+  reason: string;
+  status: 'pending' | 'resolved' | 'dismissed';
+  createdAt: string;
+  reviewedAt: string | null;
+  note: string | null;
+  reporterId: UserId;
+};
+
 export type DbState = {
   currentUserId: UserId;
   /** 是否已登录；false 为游客态（可浏览，写操作需登录）。 */
   signedIn: boolean;
+  /** 当前 Bearer token（mock 用，刷新后轮换）。 */
+  token: string | null;
   users: User[];
   community: { id: string; name: string };
   articles: Article[];
@@ -124,8 +168,12 @@ export type DbState = {
   reactions: Reaction[];
   connections: Connection[];
   comments: Comment[];
+  reports: Report[];
   savedArticleIds: string[];
   likedArticleIds: string[];
+  likedCommentIds: string[];
+  /** 软删除的作品 id（读取一律 404）。 */
+  deletedWorkIds: string[];
   viewed: { articleId: string; date: string }[];
   lastDispatch: { at: string; granted: number } | null;
 };
@@ -134,13 +182,6 @@ export type CommunityMember = {
   user: User;
   badgeCount: number;
   lastActiveAt: string;
-};
-
-/** 社区代表作：一篇文章 + 作者 + 统计 */
-export type CommunityArticle = {
-  article: Article;
-  author: User;
-  stats: ArticleStats;
 };
 
 export type PersonDetail = {
@@ -187,10 +228,11 @@ export type MyProfile = {
   stats: ProfileStats;
 };
 
-/** 会话：是否登录 + 当前用户 */
+/** 会话：是否登录 + 当前用户 + Bearer token */
 export type Session = {
   signedIn: boolean;
   user: User | null;
+  token?: string;
 };
 
 /** 动态：关注/互动过的人的文章发布与徽章派发 */

@@ -8,7 +8,7 @@ import { Icon } from '../components/Icon';
 import { CoverImage } from '../components/CoverImage';
 import { Screen } from '../components/Screen';
 import { StateView } from '../components/StateView';
-import type { CommunityArticle } from '../mock/types';
+import type { WorkListItem } from '../mock/types';
 import type { TabScreenProps } from '../navigation/types';
 import { useAppTheme } from '../theme/useAppTheme';
 
@@ -53,8 +53,8 @@ export function RecommendedScreen({
   }
 
   const works = articlesQuery.data ?? [];
-  const openWork = (item: CommunityArticle) =>
-    navigation.navigate('ArticleDetail', { articleId: item.article.id });
+  const openWork = (item: WorkListItem) =>
+    navigation.navigate('ArticleDetail', { articleId: item.id });
 
   return (
     <Screen>
@@ -108,13 +108,13 @@ export function RecommendedScreen({
       {tab === 'video' ? (
         <VideoFeed
           onOpen={openWork}
-          works={works.filter(item => item.article.kind === 'video')}
+          works={works.filter(item => item.kind === 'video')}
         />
       ) : null}
       {tab === 'article' ? (
         <ArticleFeed
           onOpen={openWork}
-          works={works.filter(item => item.article.kind === 'article')}
+          works={works.filter(item => item.kind === 'article')}
         />
       ) : null}
     </Screen>
@@ -125,15 +125,15 @@ function MixedFeed({
   works,
   onOpen,
 }: {
-  works: CommunityArticle[];
-  onOpen: (item: CommunityArticle) => void;
+  works: WorkListItem[];
+  onOpen: (item: WorkListItem) => void;
 }) {
   return (
     <FlatList
       columnWrapperStyle={styles.column}
       contentContainerStyle={styles.gridContent}
       data={works}
-      keyExtractor={item => item.article.id}
+      keyExtractor={item => item.id}
       ListEmptyComponent={<EmptyFeed title="这里还没有作品" />}
       numColumns={2}
       renderItem={({ item }) => (
@@ -147,8 +147,8 @@ function VideoFeed({
   works,
   onOpen,
 }: {
-  works: CommunityArticle[];
-  onOpen: (item: CommunityArticle) => void;
+  works: WorkListItem[];
+  onOpen: (item: WorkListItem) => void;
 }) {
   const theme = useAppTheme();
 
@@ -157,10 +157,10 @@ function VideoFeed({
       contentContainerStyle={styles.listContent}
       data={works}
       ItemSeparatorComponent={Separator}
-      keyExtractor={item => item.article.id}
+      keyExtractor={item => item.id}
       ListEmptyComponent={<EmptyFeed title="还没有视频作品" />}
       renderItem={({ item }) => {
-        const { article, author, stats } = item;
+        const { author, stats } = item;
 
         return (
           <Pressable
@@ -169,17 +169,17 @@ function VideoFeed({
             style={styles.videoCard}
           >
             <CoverImage
-              color={article.coverColor}
+              color={item.coverColor}
               style={styles.videoCover}
-              uri={article.coverUrl}
+              uri={item.coverUrl}
             >
               <View style={styles.playCircleLarge}>
                 <Icon color="#ffffff" name="play" size={26} />
               </View>
-              {article.durationSeconds ? (
+              {item.durationSeconds ? (
                 <View style={styles.durationBadge}>
                   <Text style={styles.durationText}>
-                    {formatDuration(article.durationSeconds)}
+                    {formatDuration(item.durationSeconds)}
                   </Text>
                 </View>
               ) : null}
@@ -188,7 +188,7 @@ function VideoFeed({
               numberOfLines={2}
               style={[styles.videoTitle, { color: theme.colors.text }]}
             >
-              {article.title}
+              {item.title}
             </Text>
             <View style={styles.authorRow}>
               <View
@@ -203,7 +203,7 @@ function VideoFeed({
               </Text>
               <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
                 {stats.uniqueViews} 播放 ·{' '}
-                {formatDate(article.publishedAt ?? article.updatedAt)}
+                {formatDate(item.publishedAt ?? item.updatedAt)}
               </Text>
             </View>
           </Pressable>
@@ -217,8 +217,8 @@ function ArticleFeed({
   works,
   onOpen,
 }: {
-  works: CommunityArticle[];
-  onOpen: (item: CommunityArticle) => void;
+  works: WorkListItem[];
+  onOpen: (item: WorkListItem) => void;
 }) {
   const theme = useAppTheme();
 
@@ -227,10 +227,10 @@ function ArticleFeed({
       contentContainerStyle={styles.listContent}
       data={works}
       ItemSeparatorComponent={Separator}
-      keyExtractor={item => item.article.id}
+      keyExtractor={item => item.id}
       ListEmptyComponent={<EmptyFeed title="还没有图文作品" />}
       renderItem={({ item }) => {
-        const { article, author, stats } = item;
+        const { author, stats } = item;
 
         return (
           <Pressable
@@ -245,11 +245,11 @@ function ArticleFeed({
             ]}
           >
             <CoverImage
-              color={article.coverColor}
+              color={item.coverColor}
               style={styles.articleThumb}
-              uri={article.coverUrl}
+              uri={item.coverUrl}
             >
-              {article.coverUrl ? null : (
+              {item.coverUrl ? null : (
                 <Icon color="#ffffff" name="reader" size={18} />
               )}
             </CoverImage>
@@ -258,7 +258,7 @@ function ArticleFeed({
                 numberOfLines={2}
                 style={[styles.articleTitle, { color: theme.colors.text }]}
               >
-                {article.title}
+                {item.title}
               </Text>
               <Text
                 numberOfLines={2}
@@ -267,11 +267,11 @@ function ArticleFeed({
                   { color: theme.colors.textMuted },
                 ]}
               >
-                {article.body}
+                {item.excerpt}
               </Text>
               <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
                 {author.nickname} · {stats.uniqueViews} 阅读 ·{' '}
-                {formatDate(article.publishedAt ?? article.updatedAt)}
+                {formatDate(item.publishedAt ?? item.updatedAt)}
               </Text>
             </View>
           </Pressable>
@@ -285,28 +285,28 @@ function MixedCard({
   item,
   onPress,
 }: {
-  item: CommunityArticle;
+  item: WorkListItem;
   onPress: () => void;
 }) {
   const theme = useAppTheme();
-  const { article, author, stats } = item;
-  const isVideo = article.kind === 'video';
+  const { author, stats } = item;
+  const isVideo = item.kind === 'video';
 
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={styles.card}>
       <CoverImage
-        color={article.coverColor}
+        color={item.coverColor}
         style={styles.cover}
-        uri={article.coverUrl}
+        uri={item.coverUrl}
       >
         <View style={styles.coverBadge}>
           <Icon color="#ffffff" name={isVideo ? 'play' : 'reader'} size={12} />
           <Text style={styles.coverBadgeText}>{isVideo ? '视频' : '图文'}</Text>
         </View>
-        {isVideo && article.durationSeconds ? (
+        {isVideo && item.durationSeconds ? (
           <View style={styles.durationBadge}>
             <Text style={styles.durationText}>
-              {formatDuration(article.durationSeconds)}
+              {formatDuration(item.durationSeconds)}
             </Text>
           </View>
         ) : null}
@@ -320,11 +320,11 @@ function MixedCard({
         numberOfLines={2}
         style={[styles.workTitle, { color: theme.colors.text }]}
       >
-        {article.title}
+        {item.title}
       </Text>
       <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
         {author.nickname} · {stats.uniqueViews} {isVideo ? '播放' : '阅读'} ·{' '}
-        {formatDate(article.publishedAt ?? article.updatedAt)}
+        {formatDate(item.publishedAt ?? item.updatedAt)}
       </Text>
     </Pressable>
   );

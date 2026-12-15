@@ -6,7 +6,7 @@ import { useRefetchOnFocus } from '../api/useRefetchOnFocus';
 import { Icon } from '../components/Icon';
 import { Screen } from '../components/Screen';
 import { StateView } from '../components/StateView';
-import type { CommunityArticle, CommunityMember } from '../mock/types';
+import type { CommunityMember, WorkListItem } from '../mock/types';
 import type { TabScreenProps } from '../navigation/types';
 import { useAppTheme } from '../theme/useAppTheme';
 
@@ -75,11 +75,11 @@ export function CommunityScreen({ navigation }: TabScreenProps<'Community'>) {
 
             {featured.map(item => (
               <ArticleRow
-                key={item.article.id}
+                key={item.id}
                 item={item}
                 onPress={() =>
                   navigation.navigate('ArticleDetail', {
-                    articleId: item.article.id,
+                    articleId: item.id,
                   })
                 }
               />
@@ -131,11 +131,11 @@ function ArticleRow({
   item,
   onPress,
 }: {
-  item: CommunityArticle;
+  item: WorkListItem;
   onPress: () => void;
 }) {
   const theme = useAppTheme();
-  const { article, author, stats } = item;
+  const { author, stats } = item;
 
   return (
     <Pressable
@@ -154,11 +154,11 @@ function ArticleRow({
           numberOfLines={2}
           style={[styles.articleTitle, { color: theme.colors.text }]}
         >
-          {article.title}
+          {item.title}
         </Text>
         <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
           {author.nickname} · {stats.uniqueViews} 人读过 · {stats.savedBy} 收藏
-          · {formatDate(article.publishedAt ?? article.updatedAt)}
+          · {formatDate(item.publishedAt ?? item.updatedAt)}
         </Text>
       </View>
       <Icon color={theme.colors.textMuted} name="chevron-forward" size={18} />

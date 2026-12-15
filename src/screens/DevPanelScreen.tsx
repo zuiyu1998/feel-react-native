@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { useMyArticles } from '../api/articles';
+import { useMyWorks } from '../api/articles';
 import { useAdvanceDay, useMyBadges, useSimulateReads } from '../api/dev';
 import { useCommunityMembers, useResetMockData } from '../api/impressions';
 import { useSession, useSwitchUser } from '../api/session';
@@ -19,7 +19,7 @@ export function DevPanelScreen({
   const session = useSession();
   const members = useCommunityMembers();
   const switchUser = useSwitchUser();
-  const mine = useMyArticles();
+  const mine = useMyWorks('published');
   const myBadges = useMyBadges();
   const simulate = useSimulateReads();
   const advance = useAdvanceDay();

@@ -23,6 +23,7 @@ const USERS: User[] = [
     commentCount: 42,
     repliesReceived: 12,
     nicknameChangedAt: null,
+    role: 'member',
   },
   {
     id: 'u2',
@@ -34,6 +35,7 @@ const USERS: User[] = [
     commentCount: 320,
     repliesReceived: 85,
     nicknameChangedAt: null,
+    role: 'member',
   },
   {
     id: 'u3',
@@ -45,6 +47,7 @@ const USERS: User[] = [
     commentCount: 180,
     repliesReceived: 64,
     nicknameChangedAt: null,
+    role: 'member',
   },
   {
     id: 'u4',
@@ -56,6 +59,7 @@ const USERS: User[] = [
     commentCount: 96,
     repliesReceived: 31,
     nicknameChangedAt: null,
+    role: 'member',
   },
   {
     id: 'u5',
@@ -67,6 +71,7 @@ const USERS: User[] = [
     commentCount: 58,
     repliesReceived: 20,
     nicknameChangedAt: null,
+    role: 'member',
   },
   {
     id: 'u6',
@@ -78,6 +83,7 @@ const USERS: User[] = [
     commentCount: 210,
     repliesReceived: 47,
     nicknameChangedAt: null,
+    role: 'member',
   },
   {
     id: 'u7',
@@ -89,6 +95,7 @@ const USERS: User[] = [
     commentCount: 33,
     repliesReceived: 9,
     nicknameChangedAt: null,
+    role: 'member',
   },
   {
     id: 'u8',
@@ -100,6 +107,7 @@ const USERS: User[] = [
     commentCount: 74,
     repliesReceived: 26,
     nicknameChangedAt: null,
+    role: 'member',
   },
   {
     id: 'u9',
@@ -111,6 +119,7 @@ const USERS: User[] = [
     commentCount: 15,
     repliesReceived: 4,
     nicknameChangedAt: null,
+    role: 'member',
   },
   {
     id: 'u10',
@@ -122,6 +131,7 @@ const USERS: User[] = [
     commentCount: 8,
     repliesReceived: 2,
     nicknameChangedAt: null,
+    role: 'member',
   },
   {
     id: 'u11',
@@ -133,6 +143,7 @@ const USERS: User[] = [
     commentCount: 61,
     repliesReceived: 18,
     nicknameChangedAt: null,
+    role: 'member',
   },
   {
     id: 'u12',
@@ -144,6 +155,7 @@ const USERS: User[] = [
     commentCount: 27,
     repliesReceived: 7,
     nicknameChangedAt: null,
+    role: 'member',
   },
 ];
 
@@ -156,6 +168,8 @@ const COMMENTS: Comment[] = [
     parentId: null,
     replyToUserId: null,
     body: '膝盖疼真的要注意，跑前热身加个靠墙静蹲会好很多。',
+    likes: 0,
+    editedAt: null,
     createdAt: '2026-12-03T10:20:00.000Z',
   },
   {
@@ -165,6 +179,8 @@ const COMMENTS: Comment[] = [
     parentId: null,
     replyToUserId: null,
     body: '10 公里首跑就这个配速，很强了，我当年是走下来的。',
+    likes: 0,
+    editedAt: null,
     createdAt: '2026-12-04T02:05:00.000Z',
   },
   {
@@ -174,6 +190,8 @@ const COMMENTS: Comment[] = [
     parentId: null,
     replyToUserId: null,
     body: '5:10 的配速太顶了，计划表能分享一下吗？',
+    likes: 0,
+    editedAt: null,
     createdAt: '2026-11-22T09:30:00.000Z',
   },
   {
@@ -183,6 +201,8 @@ const COMMENTS: Comment[] = [
     parentId: null,
     replyToUserId: null,
     body: '复盘写得很细，收藏了，下周照着练。',
+    likes: 0,
+    editedAt: null,
     createdAt: '2026-11-23T13:10:00.000Z',
   },
   {
@@ -192,6 +212,8 @@ const COMMENTS: Comment[] = [
     parentId: null,
     replyToUserId: null,
     body: '跑鞋这块确实水很深，第二类我踩过坑。',
+    likes: 0,
+    editedAt: null,
     createdAt: '2026-11-25T08:40:00.000Z',
   },
   {
@@ -201,6 +223,8 @@ const COMMENTS: Comment[] = [
     parentId: null,
     replyToUserId: null,
     body: '12 周计划表已存，跟着跑一个月再来反馈。',
+    likes: 0,
+    editedAt: null,
     createdAt: '2026-12-01T11:15:00.000Z',
   },
   {
@@ -210,6 +234,8 @@ const COMMENTS: Comment[] = [
     parentId: 'c1',
     replyToUserId: 'u2',
     body: '靠墙静蹲 +1，跑完冰敷也很有用。',
+    likes: 0,
+    editedAt: null,
     createdAt: '2026-12-03T12:40:00.000Z',
   },
   {
@@ -219,6 +245,8 @@ const COMMENTS: Comment[] = [
     parentId: 'c3',
     replyToUserId: 'u4',
     body: '可以，我把 12 周表整理一下发出来。',
+    likes: 0,
+    editedAt: null,
     createdAt: '2026-11-22T11:05:00.000Z',
   },
   {
@@ -228,6 +256,8 @@ const COMMENTS: Comment[] = [
     parentId: 'c3',
     replyToUserId: 'u2',
     body: '蹲一个，到时候也发我一份。',
+    likes: 0,
+    editedAt: null,
     createdAt: '2026-11-22T15:30:00.000Z',
   },
 ];
@@ -401,7 +431,19 @@ export function createSeedState(): DbState {
   return {
     currentUserId: CURRENT_USER_ID,
     signedIn: true,
-    users: USERS,
+    token: null,
+    reports: [],
+    likedCommentIds: [],
+    deletedWorkIds: [],
+    users: USERS.map(user => {
+      if (user.id === 'u10') {
+        return { ...user, role: 'moderator' as const };
+      }
+      if (user.id === 'u11') {
+        return { ...user, role: 'operator' as const };
+      }
+      return user;
+    }),
     community: COMMUNITY,
     articles,
     stats,

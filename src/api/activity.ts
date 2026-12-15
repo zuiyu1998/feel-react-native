@@ -10,6 +10,6 @@ export const activityKeys = {
 export function useActivityFeed() {
   return useQuery({
     queryKey: activityKeys.feed(),
-    queryFn: fetchActivityFeed,
+    queryFn: () => fetchActivityFeed(),
   });
 }

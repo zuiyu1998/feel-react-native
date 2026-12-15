@@ -3,17 +3,20 @@ import { dispatchGrants, isMutual, topBadges } from './engine';
 import type {
   ActivityEvent,
   Article,
+  ArticleStats,
   ArticleView,
   BadgeDetail,
   CommentThread,
   CommentWithAuthor,
-  CommunityArticle,
   CommunityMember,
   MyProfile,
   PersonDetail,
   ReactionKind,
+  Report,
   Session,
   User,
+  UserRole,
+  WorkListItem,
 } from './types';
 
 const NETWORK_DELAY_MS = 180;
@@ -21,8 +24,68 @@ const NETWORK_DELAY_MS = 180;
 const delay = () =>
   new Promise<void>(resolve => setTimeout(resolve, NETWORK_DELAY_MS));
 
+const DEFAULT_LIMIT = 20;
+const MAX_LIMIT = 50;
+
+export type ListQuery = { limit?: number; cursor?: string | null };
+export type MyWorksStatus = 'published' | 'draft' | 'all';
+
+function windowList<T>(items: T[], query: ListQuery = {}): T[] {
+  const limit = query.limit ?? DEFAULT_LIMIT;
+  if (!Number.isInteger(limit) || limit < 1 || limit > MAX_LIMIT) {
+    throw new Error(`limit 需在 1–${MAX_LIMIT} 之间`);
+  }
+  const offset =
+    query.cursor == null || query.cursor === '' ? 0 : Number(query.cursor);
+  if (!Number.isInteger(offset) || offset < 0) {
+    throw new Error('cursor 无效');
+  }
+  return items.slice(offset, offset + limit);
+}
+
 function totalBadges(grants: { userId: string }[], userId: string): number {
   return grants.filter(grant => grant.userId === userId).length;
+}
+
+function excerptOf(body: string): string {
+  return body.replace(/\s+/g, ' ').slice(0, 60);
+}
+
+function emptyStats(articleId: string): ArticleStats {
+  return { articleId, views: 0, uniqueViews: 0, savedBy: 0, likes: 0 };
+}
+
+function statsOf(stats: ArticleStats[], articleId: string): ArticleStats {
+  return (
+    stats.find(item => item.articleId === articleId) ?? emptyStats(articleId)
+  );
+}
+
+function isDeleted(deletedWorkIds: string[], articleId: string): boolean {
+  return deletedWorkIds.includes(articleId);
+}
+
+function toListItem(
+  article: Article,
+  stats: ArticleStats,
+  author: User,
+): WorkListItem {
+  return {
+    id: article.id,
+    authorId: article.authorId,
+    communityId: article.communityId,
+    title: article.title,
+    excerpt: excerptOf(article.body),
+    status: article.status,
+    publishedAt: article.publishedAt,
+    updatedAt: article.updatedAt,
+    kind: article.kind,
+    coverColor: article.coverColor,
+    coverUrl: article.coverUrl,
+    durationSeconds: article.durationSeconds,
+    stats,
+    author,
+  };
 }
 
 /** 社区成员列表：同社区其他玩家，按最近活跃降序（MVP 不做发现流）。 */
@@ -42,16 +105,19 @@ export async function fetchCommunityMembers(): Promise<CommunityMember[]> {
     }));
 }
 
-/** 社区代表作：本社区已发布文章，按发布时间倒序（MVP 不做推荐算法）。 */
-export async function fetchCommunityArticles(): Promise<CommunityArticle[]> {
+/** 社区代表作：已发布作品，按发布时间倒序；支持 keyset 分页。 */
+export async function fetchCommunityArticles(
+  query: ListQuery = {},
+): Promise<WorkListItem[]> {
   const db = await loadDb();
   await delay();
 
-  return db.articles
+  const items = db.articles
     .filter(
       article =>
         article.communityId === db.community.id &&
-        article.status === 'published',
+        article.status === 'published' &&
+        !isDeleted(db.deletedWorkIds, article.id),
     )
     .sort((a, b) =>
       (b.publishedAt ?? b.updatedAt).localeCompare(
@@ -60,19 +126,13 @@ export async function fetchCommunityArticles(): Promise<CommunityArticle[]> {
     )
     .map(article => {
       const author = db.users.find(user => user.id === article.authorId);
-      if (!author) {
-        return null;
-      }
-      const stats = db.stats.find(item => item.articleId === article.id) ?? {
-        articleId: article.id,
-        views: 0,
-        uniqueViews: 0,
-        savedBy: 0,
-        likes: 0,
-      };
-      return { article, author, stats };
+      return author
+        ? toListItem(article, statsOf(db.stats, article.id), author)
+        : null;
     })
-    .filter((item): item is CommunityArticle => item !== null);
+    .filter((item): item is WorkListItem => item !== null);
+
+  return windowList(items, query);
 }
 
 export async function fetchPersonDetail(userId: string): Promise<PersonDetail> {
@@ -115,6 +175,10 @@ export async function sendFeedback(
   const db = await loadDb();
   await delay();
 
+  if (!db.signedIn) {
+    throw new Error('登录后才能反馈');
+  }
+
   const viewerId = db.currentUserId;
   db.reactions = db.reactions.filter(
     reaction =>
@@ -152,27 +216,25 @@ export async function resetMockData(): Promise<void> {
   await resetMockDb();
 }
 
-// ── 文章 ──────────────────────────────────────────────
+// ── 作品（发布链路 + 详情） ──────────────────────────
 
 export async function fetchArticle(articleId: string): Promise<ArticleView> {
   const db = await loadDb();
   await delay();
 
+  if (isDeleted(db.deletedWorkIds, articleId)) {
+    throw new Error('作品不存在或已被删除');
+  }
+
   const article = db.articles.find(item => item.id === articleId);
   if (!article) {
-    throw new Error('文章不存在或已被删除');
+    throw new Error('作品不存在或已被删除');
   }
   const author = db.users.find(item => item.id === article.authorId);
   if (!author) {
     throw new Error('作者不存在');
   }
-  const stats = db.stats.find(item => item.articleId === articleId) ?? {
-    articleId,
-    views: 0,
-    uniqueViews: 0,
-    savedBy: 0,
-    likes: 0,
-  };
+  const stats = statsOf(db.stats, articleId);
 
   return {
     article,
@@ -184,12 +246,204 @@ export async function fetchArticle(articleId: string): Promise<ArticleView> {
   };
 }
 
-/** 进入文章详情计一次 UV；同一账号同一天只计一次（D-01 简化版）。 */
+/** 创建草稿（v1.2）：标题 1–100，正文 ≤20000，视频必须有时长。 */
+export async function createWork(input: {
+  title: string;
+  body: string;
+  kind: Article['kind'];
+  coverColor: string;
+  coverUrl?: string | null;
+  durationSeconds?: number | null;
+}): Promise<Article> {
+  const db = await loadDb();
+  await delay();
+
+  if (!db.signedIn) {
+    throw new Error('登录后才能创作');
+  }
+
+  const title = input.title.trim();
+  if (title.length < 1 || title.length > 100) {
+    throw new Error('标题需要 1–100 个字符');
+  }
+  if (input.body.length > 20000) {
+    throw new Error('正文最多 20000 字');
+  }
+  if (!input.coverColor || input.coverColor.length > 32) {
+    throw new Error('封面色无效');
+  }
+  if (input.kind === 'video' && !input.durationSeconds) {
+    throw new Error('视频作品需要时长');
+  }
+
+  const now = new Date().toISOString();
+  const article: Article = {
+    id: `w-${Date.now()}`,
+    authorId: db.currentUserId,
+    communityId: db.community.id,
+    title,
+    body: input.body,
+    status: 'draft',
+    publishedAt: null,
+    updatedAt: now,
+    kind: input.kind,
+    coverColor: input.coverColor,
+    coverUrl: input.coverUrl ?? null,
+    durationSeconds:
+      input.kind === 'video' ? input.durationSeconds ?? null : null,
+  };
+
+  db.articles.push(article);
+  db.stats.push(emptyStats(article.id));
+  await saveDb();
+  return article;
+}
+
+/** 编辑自己的草稿（v1.2）；已发布返回 work_locked。 */
+export async function updateWork(
+  articleId: string,
+  patch: Partial<{
+    title: string;
+    body: string;
+    coverColor: string;
+    coverUrl: string | null;
+    durationSeconds: number | null;
+  }>,
+): Promise<Article> {
+  const db = await loadDb();
+  await delay();
+
+  if (!db.signedIn) {
+    throw new Error('登录后才能编辑');
+  }
+
+  const article = db.articles.find(item => item.id === articleId);
+  if (!article || isDeleted(db.deletedWorkIds, articleId)) {
+    throw new Error('作品不存在或已被删除');
+  }
+  if (article.authorId !== db.currentUserId) {
+    throw new Error('只能编辑自己的作品');
+  }
+  if (article.status === 'published') {
+    throw new Error('已发布的作品不能编辑');
+  }
+
+  if (patch.title !== undefined) {
+    const title = patch.title.trim();
+    if (title.length < 1 || title.length > 100) {
+      throw new Error('标题需要 1–100 个字符');
+    }
+    article.title = title;
+  }
+  if (patch.body !== undefined) {
+    if (patch.body.length > 20000) {
+      throw new Error('正文最多 20000 字');
+    }
+    article.body = patch.body;
+  }
+  if (patch.coverColor !== undefined) {
+    article.coverColor = patch.coverColor;
+  }
+  if (patch.coverUrl !== undefined) {
+    article.coverUrl = patch.coverUrl;
+  }
+  if (patch.durationSeconds !== undefined) {
+    article.durationSeconds = patch.durationSeconds;
+  }
+
+  article.updatedAt = new Date().toISOString();
+  await saveDb();
+  return article;
+}
+
+/** 发布自己的草稿（v1.2）。 */
+export async function publishWork(articleId: string): Promise<Article> {
+  const db = await loadDb();
+  await delay();
+
+  if (!db.signedIn) {
+    throw new Error('登录后才能发布');
+  }
+
+  const article = db.articles.find(item => item.id === articleId);
+  if (!article || isDeleted(db.deletedWorkIds, articleId)) {
+    throw new Error('作品不存在或已被删除');
+  }
+  if (article.authorId !== db.currentUserId) {
+    throw new Error('只能发布自己的作品');
+  }
+  if (article.status === 'published') {
+    throw new Error('作品已发布');
+  }
+
+  const now = new Date().toISOString();
+  article.status = 'published';
+  article.publishedAt = now;
+  article.updatedAt = now;
+
+  await saveDb();
+  return article;
+}
+
+/** 下架自己的作品（v3.0）。 */
+export async function unpublishWork(articleId: string): Promise<Article> {
+  const db = await loadDb();
+  await delay();
+
+  if (!db.signedIn) {
+    throw new Error('登录后才能下架');
+  }
+
+  const article = db.articles.find(item => item.id === articleId);
+  if (!article || isDeleted(db.deletedWorkIds, articleId)) {
+    throw new Error('作品不存在或已被删除');
+  }
+  if (article.authorId !== db.currentUserId) {
+    throw new Error('只能下架自己的作品');
+  }
+  if (article.status !== 'published') {
+    throw new Error('作品尚未发布');
+  }
+
+  article.status = 'draft';
+  article.publishedAt = null;
+  article.updatedAt = new Date().toISOString();
+
+  await saveDb();
+  return article;
+}
+
+/** 软删除自己的作品（v3.0）；之后读取一律 not_found。 */
+export async function deleteWork(articleId: string): Promise<void> {
+  const db = await loadDb();
+  await delay();
+
+  if (!db.signedIn) {
+    throw new Error('登录后才能删除');
+  }
+
+  const article = db.articles.find(item => item.id === articleId);
+  if (!article || isDeleted(db.deletedWorkIds, articleId)) {
+    throw new Error('作品不存在或已被删除');
+  }
+  if (article.authorId !== db.currentUserId) {
+    throw new Error('只能删除自己的作品');
+  }
+
+  db.deletedWorkIds.push(articleId);
+  await saveDb();
+}
+
+/** 进入作品详情计一次 UV；同一账号同一天只计一次（D-01 简化版）。 */
 export async function recordArticleView(
   articleId: string,
 ): Promise<{ counted: boolean }> {
   const db = await loadDb();
   await delay();
+
+  if (isDeleted(db.deletedWorkIds, articleId)) {
+    throw new Error('作品不存在或已被删除');
+  }
 
   const today = new Date().toISOString().slice(0, 10);
   const seen = db.viewed.some(
@@ -214,6 +468,16 @@ export async function toggleArticleSave(
 ): Promise<{ saved: boolean }> {
   const db = await loadDb();
   await delay();
+
+  if (!db.signedIn) {
+    throw new Error('登录后才能收藏');
+  }
+  if (
+    isDeleted(db.deletedWorkIds, articleId) ||
+    !db.articles.some(item => item.id === articleId)
+  ) {
+    throw new Error('作品不存在或已被删除');
+  }
 
   const stats = db.stats.find(item => item.articleId === articleId);
   const saved = db.savedArticleIds.includes(articleId);
@@ -244,6 +508,12 @@ export async function toggleArticleLike(
   if (!db.signedIn) {
     throw new Error('登录后才能点赞');
   }
+  if (
+    isDeleted(db.deletedWorkIds, articleId) ||
+    !db.articles.some(item => item.id === articleId)
+  ) {
+    throw new Error('作品不存在或已被删除');
+  }
 
   const stats = db.stats.find(item => item.articleId === articleId);
   const liked = db.likedArticleIds.includes(articleId);
@@ -264,17 +534,35 @@ export async function toggleArticleLike(
   return { liked: !liked };
 }
 
-export async function fetchMyArticles(): Promise<Article[]> {
+/** 我的作品（v1.3 支持 status + 分页；返回 WorkSummary）。 */
+export async function fetchMyWorks(
+  options: ListQuery & { status?: MyWorksStatus } = {},
+): Promise<WorkListItem[]> {
   const db = await loadDb();
   await delay();
 
-  return db.articles
+  const status = options.status ?? 'published';
+  if (!['published', 'draft', 'all'].includes(status)) {
+    throw new Error('status 参数无效');
+  }
+
+  const author = db.users.find(user => user.id === db.currentUserId);
+  if (!author) {
+    throw new Error('找不到当前用户');
+  }
+
+  const items = db.articles
     .filter(article => article.authorId === db.currentUserId)
+    .filter(article => !isDeleted(db.deletedWorkIds, article.id))
+    .filter(article => status === 'all' || article.status === status)
     .sort((a, b) =>
       (b.publishedAt ?? b.updatedAt).localeCompare(
         a.publishedAt ?? a.updatedAt,
       ),
-    );
+    )
+    .map(article => toListItem(article, statsOf(db.stats, article.id), author));
+
+  return windowList(items, options);
 }
 
 /** 当前用户的徽章（按影响力降序，最多 20 枚）——开发面板演示用。 */
@@ -328,13 +616,14 @@ export async function fetchMyProfile(): Promise<MyProfile> {
     throw new Error('找不到当前用户');
   }
 
-  // 徽章不可隐藏、不可挑选：徽章墙与预览都来自同一份按影响力排序的结果。
   const wall = topBadges(db.grants, db.rules, db.currentUserId, 100);
 
   const myWorks = db.articles
     .filter(
       article =>
-        article.authorId === db.currentUserId && article.status === 'published',
+        article.authorId === db.currentUserId &&
+        article.status === 'published' &&
+        !isDeleted(db.deletedWorkIds, article.id),
     )
     .sort((a, b) =>
       (b.publishedAt ?? b.updatedAt).localeCompare(
@@ -342,18 +631,9 @@ export async function fetchMyProfile(): Promise<MyProfile> {
       ),
     );
 
-  const statsOf = (articleId: string) =>
-    db.stats.find(item => item.articleId === articleId) ?? {
-      articleId,
-      views: 0,
-      uniqueViews: 0,
-      savedBy: 0,
-      likes: 0,
-    };
-
   const stats = myWorks.reduce(
     (acc, article) => {
-      const item = statsOf(article.id);
+      const item = statsOf(db.stats, article.id);
 
       return {
         workCount: acc.workCount + 1,
@@ -382,14 +662,11 @@ export async function fetchMyProfile(): Promise<MyProfile> {
 
 export const MAX_COMMENT_LENGTH = 200;
 
-/** 文章评论：两级楼中楼（一级评论按时间倒序，回复按时间正序）。 */
-export async function fetchArticleComments(
+function decorateComments(
+  db: Awaited<ReturnType<typeof loadDb>>,
   articleId: string,
-): Promise<CommentThread[]> {
-  const db = await loadDb();
-  await delay();
-
-  const withAuthor = db.comments
+): CommentWithAuthor[] {
+  return db.comments
     .filter(comment => comment.articleId === articleId)
     .map(comment => {
       const author = db.users.find(user => user.id === comment.authorId);
@@ -403,11 +680,30 @@ export async function fetchArticleComments(
         ...comment,
         author,
         replyToNickname: replyTo?.nickname ?? null,
+        liked: db.likedCommentIds.includes(comment.id),
       };
     })
     .filter((item): item is CommentWithAuthor => item !== null);
+}
 
-  return withAuthor
+/** 作品评论：两级楼中楼（一级倒序、回复正序）；v1.3 支持分页。 */
+export async function fetchArticleComments(
+  articleId: string,
+  query: ListQuery = {},
+): Promise<CommentThread[]> {
+  const db = await loadDb();
+  await delay();
+
+  if (
+    isDeleted(db.deletedWorkIds, articleId) ||
+    !db.articles.some(item => item.id === articleId)
+  ) {
+    throw new Error('作品不存在或已被删除');
+  }
+
+  const withAuthor = decorateComments(db, articleId);
+
+  const threads = withAuthor
     .filter(comment => !comment.parentId)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .map(comment => ({
@@ -416,6 +712,8 @@ export async function fetchArticleComments(
         .filter(reply => reply.parentId === comment.id)
         .sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
     }));
+
+  return windowList(threads, query);
 }
 
 /**
@@ -446,8 +744,11 @@ export async function addComment(
   if (content.length > MAX_COMMENT_LENGTH) {
     throw new Error(`评论最多 ${MAX_COMMENT_LENGTH} 字`);
   }
-  if (!db.articles.some(article => article.id === articleId)) {
-    throw new Error('文章不存在');
+  if (
+    isDeleted(db.deletedWorkIds, articleId) ||
+    !db.articles.some(article => article.id === articleId)
+  ) {
+    throw new Error('作品不存在或已被删除');
   }
 
   let rootId: string | null = null;
@@ -468,6 +769,8 @@ export async function addComment(
     parentId: rootId,
     replyToUserId,
     body: content,
+    likes: 0,
+    editedAt: null,
     createdAt: new Date().toISOString(),
   };
 
@@ -479,10 +782,11 @@ export async function addComment(
     replyToNickname: replyToUserId
       ? db.users.find(user => user.id === replyToUserId)?.nickname ?? null
       : null,
+    liked: false,
   };
 }
 
-/** 删除自己的评论。 */
+/** 删除自己的评论（一级评论级联删除回复）。 */
 export async function deleteComment(
   commentId: string,
 ): Promise<{ deleted: boolean }> {
@@ -501,7 +805,6 @@ export async function deleteComment(
     throw new Error('只能删除自己的评论');
   }
 
-  // 删除一级评论时连同其回复一起删除；删除回复只影响本人这条。
   db.comments = db.comments.filter(
     item => item.id !== commentId && item.parentId !== commentId,
   );
@@ -509,27 +812,292 @@ export async function deleteComment(
   return { deleted: true };
 }
 
-// ── 推荐 / 动态 ──────────────────────────────────────
-
-/** 推荐文章：本社区已发布文章按热度排序（去重阅读 + 收藏 ×5）。 */
-export async function fetchRecommendedArticles(): Promise<CommunityArticle[]> {
+/** 编辑自己的评论（v3.0，1–200 字，写入 editedAt）。 */
+export async function updateComment(
+  commentId: string,
+  body: string,
+): Promise<CommentWithAuthor> {
   const db = await loadDb();
   await delay();
 
-  const scored = db.articles
+  if (!db.signedIn) {
+    throw new Error('登录后才能编辑评论');
+  }
+
+  const comment = db.comments.find(item => item.id === commentId);
+  if (!comment) {
+    throw new Error('评论不存在');
+  }
+  if (comment.authorId !== db.currentUserId) {
+    throw new Error('只能编辑自己的评论');
+  }
+
+  const content = body.trim();
+  if (content.length === 0) {
+    throw new Error('评论不能为空');
+  }
+  if (content.length > MAX_COMMENT_LENGTH) {
+    throw new Error(`评论最多 ${MAX_COMMENT_LENGTH} 字`);
+  }
+
+  comment.body = content;
+  comment.editedAt = new Date().toISOString();
+
+  const author = db.users.find(user => user.id === comment.authorId);
+  if (!author) {
+    throw new Error('找不到作者');
+  }
+
+  await saveDb();
+  return {
+    ...comment,
+    author,
+    replyToNickname: comment.replyToUserId
+      ? db.users.find(user => user.id === comment.replyToUserId)?.nickname ??
+        null
+      : null,
+    liked: db.likedCommentIds.includes(comment.id),
+  };
+}
+
+/** 点赞 / 取消点赞评论（v3.0，幂等切换）。 */
+export async function toggleCommentLike(
+  commentId: string,
+): Promise<{ liked: boolean }> {
+  const db = await loadDb();
+  await delay();
+
+  if (!db.signedIn) {
+    throw new Error('登录后才能点赞');
+  }
+
+  const comment = db.comments.find(item => item.id === commentId);
+  if (!comment) {
+    throw new Error('评论不存在');
+  }
+
+  const liked = db.likedCommentIds.includes(commentId);
+  if (liked) {
+    db.likedCommentIds = db.likedCommentIds.filter(id => id !== commentId);
+    if (comment.likes > 0) {
+      comment.likes -= 1;
+    }
+  } else {
+    db.likedCommentIds.push(commentId);
+    comment.likes += 1;
+  }
+
+  await saveDb();
+  return { liked: !liked };
+}
+
+// ── 举报 / 审核 ──────────────────────────────────────
+
+function createReport(
+  db: Awaited<ReturnType<typeof loadDb>>,
+  targetType: Report['targetType'],
+  targetId: string,
+  reason: string,
+): Report {
+  const content = reason.trim();
+  if (content.length === 0) {
+    throw new Error('举报理由不能为空');
+  }
+  if (content.length > 200) {
+    throw new Error('举报理由最多 200 字');
+  }
+  const exists = db.reports.some(
+    report =>
+      report.targetType === targetType &&
+      report.targetId === targetId &&
+      report.reporterId === db.currentUserId &&
+      report.status === 'pending',
+  );
+  if (exists) {
+    throw new Error('你已提交过举报，等待处理');
+  }
+
+  const report: Report = {
+    id: `report-${Date.now()}`,
+    targetType,
+    targetId,
+    reason: content,
+    status: 'pending',
+    createdAt: new Date().toISOString(),
+    reviewedAt: null,
+    note: null,
+    reporterId: db.currentUserId,
+  };
+  db.reports.push(report);
+  return report;
+}
+
+/** 举报评论（v3.0）。 */
+export async function reportComment(
+  commentId: string,
+  reason: string,
+): Promise<Report> {
+  const db = await loadDb();
+  await delay();
+
+  if (!db.signedIn) {
+    throw new Error('登录后才能举报');
+  }
+  if (!db.comments.some(item => item.id === commentId)) {
+    throw new Error('评论不存在');
+  }
+
+  const report = createReport(db, 'comment', commentId, reason);
+  await saveDb();
+  return report;
+}
+
+/** 举报作品（v4.0）。 */
+export async function reportWork(
+  articleId: string,
+  reason: string,
+): Promise<Report> {
+  const db = await loadDb();
+  await delay();
+
+  if (!db.signedIn) {
+    throw new Error('登录后才能举报');
+  }
+  if (
+    isDeleted(db.deletedWorkIds, articleId) ||
+    !db.articles.some(item => item.id === articleId)
+  ) {
+    throw new Error('作品不存在或已被删除');
+  }
+
+  const report = createReport(db, 'work', articleId, reason);
+  await saveDb();
+  return report;
+}
+
+function requireModerator(db: Awaited<ReturnType<typeof loadDb>>): User {
+  if (!db.signedIn) {
+    throw new Error('登录后才能审核');
+  }
+  const user = db.users.find(item => item.id === db.currentUserId);
+  if (!user || (user.role !== 'moderator' && user.role !== 'operator')) {
+    throw new Error('没有审核权限');
+  }
+  return user;
+}
+
+/** 举报列表（运营/管理员，v4.0 使用用户角色鉴权）。 */
+export async function listModerationReports(
+  options: ListQuery & { status?: Report['status'] } = {},
+): Promise<Report[]> {
+  const db = await loadDb();
+  await delay();
+
+  requireModerator(db);
+
+  const status = options.status ?? 'pending';
+  if (!['pending', 'resolved', 'dismissed'].includes(status)) {
+    throw new Error('status 参数无效');
+  }
+
+  const list = db.reports
+    .filter(report => report.status === status)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+  return windowList(list, options);
+}
+
+/** 处理举报（v4.0）：dismiss / delete_comment / delete_work。 */
+export async function resolveReport(
+  reportId: string,
+  decision: 'dismiss' | 'delete_comment' | 'delete_work',
+  note?: string | null,
+): Promise<Report> {
+  const db = await loadDb();
+  await delay();
+
+  const reviewer = requireModerator(db);
+
+  const report = db.reports.find(item => item.id === reportId);
+  if (!report) {
+    throw new Error('举报不存在');
+  }
+  if (report.status !== 'pending') {
+    throw new Error('举报已处理');
+  }
+  if (decision === 'delete_comment' && report.targetType !== 'comment') {
+    throw new Error('处理决定与举报对象不匹配');
+  }
+  if (decision === 'delete_work' && report.targetType !== 'work') {
+    throw new Error('处理决定与举报对象不匹配');
+  }
+
+  if (decision === 'delete_comment') {
+    db.comments = db.comments.filter(
+      item => item.id !== report.targetId && item.parentId !== report.targetId,
+    );
+    report.status = 'resolved';
+  } else if (decision === 'delete_work') {
+    if (!db.deletedWorkIds.includes(report.targetId)) {
+      db.deletedWorkIds.push(report.targetId);
+    }
+    report.status = 'resolved';
+  } else {
+    report.status = 'dismissed';
+  }
+
+  report.reviewedAt = new Date().toISOString();
+  report.note = note ?? null;
+  report.reporterId = report.reporterId || reviewer.id;
+
+  await saveDb();
+  return report;
+}
+
+/** 修改用户角色（v4.0，仅 operator，不能改自己）。 */
+export async function setUserRole(
+  userId: string,
+  role: UserRole,
+): Promise<User> {
+  const db = await loadDb();
+  await delay();
+
+  if (!db.signedIn) {
+    throw new Error('登录后才能操作');
+  }
+  const operator = db.users.find(item => item.id === db.currentUserId);
+  if (!operator || operator.role !== 'operator') {
+    throw new Error('只有运营可以修改角色');
+  }
+  if (userId === db.currentUserId) {
+    throw new Error('不能修改自己的角色');
+  }
+  const target = db.users.find(item => item.id === userId);
+  if (!target) {
+    throw new Error('用户不存在');
+  }
+
+  target.role = role;
+  await saveDb();
+  return target;
+}
+
+// ── 推荐 / 动态 ──────────────────────────────────────
+
+/** 推荐作品：已发布作品按热度排序（去重阅读 + 收藏 ×5），固定前 20。 */
+export async function fetchRecommendedArticles(): Promise<WorkListItem[]> {
+  const db = await loadDb();
+  await delay();
+
+  return db.articles
     .filter(
       article =>
         article.communityId === db.community.id &&
-        article.status === 'published',
+        article.status === 'published' &&
+        !isDeleted(db.deletedWorkIds, article.id),
     )
     .map(article => {
-      const stats = db.stats.find(item => item.articleId === article.id) ?? {
-        articleId: article.id,
-        views: 0,
-        uniqueViews: 0,
-        savedBy: 0,
-        likes: 0,
-      };
+      const stats = statsOf(db.stats, article.id);
       return {
         article,
         stats,
@@ -544,22 +1112,18 @@ export async function fetchRecommendedArticles(): Promise<CommunityArticle[]> {
         a.article.publishedAt ?? a.article.updatedAt,
       );
     })
-    .slice(0, 20);
-
-  return scored
+    .slice(0, 20)
     .map(item => {
       const author = db.users.find(user => user.id === item.article.authorId);
-      return author
-        ? { article: item.article, author, stats: item.stats }
-        : null;
+      return author ? toListItem(item.article, item.stats, author) : null;
     })
-    .filter((item): item is CommunityArticle => item !== null);
+    .filter((item): item is WorkListItem => item !== null);
 }
 
-/**
- * 动态：已连接或互动过的人（我反馈过 / 反馈过我）的文章发布与徽章派发。
- */
-export async function fetchActivityFeed(): Promise<ActivityEvent[]> {
+/** 动态：已连接或互动过的人的作品发布与徽章派发，最近 30 条。 */
+export async function fetchActivityFeed(
+  query: ListQuery = {},
+): Promise<ActivityEvent[]> {
   const db = await loadDb();
   await delay();
 
@@ -587,7 +1151,8 @@ export async function fetchActivityFeed(): Promise<ActivityEvent[]> {
     if (
       article.status !== 'published' ||
       !related.has(article.authorId) ||
-      !article.publishedAt
+      !article.publishedAt ||
+      isDeleted(db.deletedWorkIds, article.id)
     ) {
       continue;
     }
@@ -595,7 +1160,7 @@ export async function fetchActivityFeed(): Promise<ActivityEvent[]> {
     if (!user) {
       continue;
     }
-    const stats = db.stats.find(item => item.articleId === article.id);
+    const stats = statsOf(db.stats, article.id);
     events.push({
       id: `article:${article.id}`,
       kind: 'article',
@@ -604,13 +1169,13 @@ export async function fetchActivityFeed(): Promise<ActivityEvent[]> {
       article: {
         id: article.id,
         title: article.title,
-        excerpt: article.body.slice(0, 60),
+        excerpt: excerptOf(article.body),
         coverUrl: article.coverUrl,
         coverColor: article.coverColor,
         kind: article.kind,
-        uniqueViews: stats?.uniqueViews ?? 0,
-        savedBy: stats?.savedBy ?? 0,
-        likes: stats?.likes ?? 0,
+        uniqueViews: stats.uniqueViews,
+        savedBy: stats.savedBy,
+        likes: stats.likes,
       },
     });
   }
@@ -640,7 +1205,10 @@ export async function fetchActivityFeed(): Promise<ActivityEvent[]> {
     });
   }
 
-  return events.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 30);
+  return windowList(
+    events.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 30),
+    query,
+  );
 }
 
 // ── 会话 / 资料 ──────────────────────────────────────
@@ -659,12 +1227,16 @@ export const AVATAR_COLORS = [
 
 const PHONE_PATTERN = /^1\d{10}$/;
 
+function newToken(): string {
+  return `mock-token-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
 export async function fetchSession(): Promise<Session> {
   const db = await loadDb();
   await delay();
 
   const user = db.users.find(item => item.id === db.currentUserId) ?? null;
-  return { signedIn: db.signedIn, user };
+  return { signedIn: db.signedIn, user, token: db.token ?? undefined };
 }
 
 /** mock 登录：手机号格式校验通过即登录（验证码由界面固定为 123456）。 */
@@ -677,10 +1249,27 @@ export async function login(phone: string): Promise<Session> {
   await delay();
 
   db.signedIn = true;
+  db.token = newToken();
   await saveDb();
 
   const user = db.users.find(item => item.id === db.currentUserId) ?? null;
-  return { signedIn: true, user };
+  return { signedIn: true, user, token: db.token };
+}
+
+/** 刷新 token（v4.1）：轮换，旧 token 立即失效。 */
+export async function refreshSession(): Promise<Session> {
+  const db = await loadDb();
+  await delay();
+
+  if (!db.signedIn) {
+    throw new Error('登录已失效，请重新登录');
+  }
+
+  db.token = newToken();
+  await saveDb();
+
+  const user = db.users.find(item => item.id === db.currentUserId) ?? null;
+  return { signedIn: true, user, token: db.token };
 }
 
 export async function logout(): Promise<void> {
@@ -688,6 +1277,41 @@ export async function logout(): Promise<void> {
   await delay();
 
   db.signedIn = false;
+  db.token = null;
+  await saveDb();
+}
+
+/** 注销当前账号（v4.2）：匿名化资料、失效会话、软删除作品；评论保留。 */
+export async function deleteAccount(): Promise<void> {
+  const db = await loadDb();
+  await delay();
+
+  if (!db.signedIn) {
+    throw new Error('请先登录');
+  }
+
+  const user = db.users.find(item => item.id === db.currentUserId);
+  if (!user) {
+    throw new Error('找不到当前用户');
+  }
+
+  user.nickname = '已注销用户';
+  user.initial = '已';
+  user.avatarColor = '#9e9e9e';
+  user.nicknameChangedAt = null;
+  user.role = 'member';
+
+  for (const article of db.articles) {
+    if (
+      article.authorId === user.id &&
+      !db.deletedWorkIds.includes(article.id)
+    ) {
+      db.deletedWorkIds.push(article.id);
+    }
+  }
+
+  db.signedIn = false;
+  db.token = null;
   await saveDb();
 }
 
@@ -737,10 +1361,14 @@ export async function updateProfile(input: {
   return user;
 }
 
-/** 开发面板 / 演示用：切换当前登录用户。 */
+/** 开发面板 / 演示用：切换当前登录用户（v1.2 起需要登录）。 */
 export async function switchUser(userId: string): Promise<Session> {
   const db = await loadDb();
   await delay();
+
+  if (!db.signedIn) {
+    throw new Error('登录后才能使用开发接口');
+  }
 
   const user = db.users.find(item => item.id === userId);
   if (!user) {
@@ -749,9 +1377,10 @@ export async function switchUser(userId: string): Promise<Session> {
 
   db.currentUserId = userId;
   db.signedIn = true;
+  db.token = newToken();
   await saveDb();
 
-  return { signedIn: true, user };
+  return { signedIn: true, user, token: db.token };
 }
 
 // ── 开发面板 ──────────────────────────────────────────
@@ -763,9 +1392,16 @@ export async function simulateReads(
   const db = await loadDb();
   await delay();
 
+  if (!db.signedIn) {
+    throw new Error('登录后才能使用开发接口');
+  }
+
   const stats = db.stats.find(item => item.articleId === articleId);
   if (!stats) {
-    throw new Error('文章不存在');
+    throw new Error('作品不存在');
+  }
+  if (!Number.isInteger(count) || count < 1 || count > 100000) {
+    throw new Error('count 需在 1–100000 之间');
   }
   stats.uniqueViews += count;
   stats.views += count * 3;
@@ -777,6 +1413,10 @@ export async function simulateReads(
 export async function advanceDay(): Promise<{ granted: number }> {
   const db = await loadDb();
   await delay();
+
+  if (!db.signedIn) {
+    throw new Error('登录后才能使用开发接口');
+  }
 
   const newGrants = dispatchGrants(db, new Date().toISOString());
   db.grants.push(...newGrants);

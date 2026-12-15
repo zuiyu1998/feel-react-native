@@ -1,13 +1,30 @@
 import {
   addComment,
+  createWork,
+  deleteAccount,
   deleteComment,
+  deleteWork,
   fetchArticle,
   fetchArticleComments,
+  fetchCommunityArticles,
   fetchMyProfile,
+  fetchMyWorks,
+  fetchSession,
+  listModerationReports,
   logout,
+  publishWork,
+  reportComment,
+  reportWork,
   resetMockData,
+  resolveReport,
+  setUserRole,
   switchUser,
   toggleArticleLike,
+  toggleCommentLike,
+  unpublishWork,
+  updateComment,
+  advanceDay,
+  simulateReads,
 } from '../src/mock/services';
 import {
   dispatchGrants,
@@ -316,6 +333,129 @@ describe('my profile', () => {
     expect(profile.stats.videoCount).toBe(0);
     expect(profile.stats.totalUniqueViews).toBe(12);
     expect(profile.stats.totalSaves).toBe(1);
+  });
+});
+
+describe('works lifecycle', () => {
+  beforeEach(async () => {
+    await resetMockData();
+  });
+
+  it('草稿 → 发布 → 下架 → 删除', async () => {
+    const draft = await createWork({
+      title: '新的作品',
+      body: '正文内容',
+      kind: 'article',
+      coverColor: '#111111',
+    });
+    expect(draft.status).toBe('draft');
+
+    const all = await fetchMyWorks({ status: 'all' });
+    expect(all.some(item => item.id === draft.id)).toBe(true);
+
+    const published = await publishWork(draft.id);
+    expect(published.status).toBe('published');
+
+    const draftAgain = await unpublishWork(draft.id);
+    expect(draftAgain.status).toBe('draft');
+
+    await deleteWork(draft.id);
+    await expect(fetchArticle(draft.id)).rejects.toThrow('作品不存在');
+  });
+
+  it('列表返回摘要与统计并支持分页', async () => {
+    const first = await fetchCommunityArticles({ limit: 1 });
+    const second = await fetchCommunityArticles({ limit: 1, cursor: '1' });
+
+    expect(first).toHaveLength(1);
+    expect(first[0].excerpt.length).toBeLessThanOrEqual(60);
+    expect(first[0].stats).toBeDefined();
+    expect(first[0].id).not.toBe(second[0].id);
+    await expect(fetchCommunityArticles({ limit: 0 })).rejects.toThrow('limit');
+  });
+});
+
+describe('comment interactions', () => {
+  beforeEach(async () => {
+    await resetMockData();
+  });
+
+  it('评论点赞与编辑', async () => {
+    const created = await addComment('a1', '原始评论');
+    const liked = await toggleCommentLike(created.id);
+    expect(liked.liked).toBe(true);
+
+    const updated = await updateComment(created.id, '编辑后的评论');
+    expect(updated.body).toBe('编辑后的评论');
+    expect(updated.editedAt).not.toBeNull();
+
+    const threads = await fetchArticleComments('a1');
+    const target = threads.find(item => item.comment.id === created.id);
+    expect(target?.comment.likes).toBe(1);
+    expect(target?.comment.liked).toBe(true);
+  });
+});
+
+describe('reports & moderation', () => {
+  beforeEach(async () => {
+    await resetMockData();
+  });
+
+  it('举报去重，管理员处理举报', async () => {
+    const report = await reportComment('c1', '不当内容');
+    await expect(reportComment('c1', '重复举报')).rejects.toThrow('已提交');
+
+    await switchUser('u10');
+    const pending = await listModerationReports();
+    expect(pending.some(item => item.id === report.id)).toBe(true);
+
+    const resolved = await resolveReport(report.id, 'dismiss');
+    expect(resolved.status).toBe('dismissed');
+  });
+
+  it('删除作品并让读取返回 404', async () => {
+    const report = await reportWork('a1', '侵权');
+    await switchUser('u10');
+    await resolveReport(report.id, 'delete_work');
+
+    await expect(fetchArticle('a1')).rejects.toThrow('作品不存在');
+    await expect(fetchCommunityArticles()).resolves.toBeTruthy();
+  });
+
+  it('只有运营能修改角色', async () => {
+    await switchUser('u11');
+    const updated = await setUserRole('u12', 'moderator');
+    expect(updated.role).toBe('moderator');
+
+    await switchUser('u12');
+    await expect(setUserRole('u1', 'moderator')).rejects.toThrow('只有运营');
+  });
+});
+
+describe('dev endpoints auth', () => {
+  beforeEach(async () => {
+    await resetMockData();
+  });
+
+  it('游客不能使用开发接口', async () => {
+    await logout();
+    await expect(simulateReads('a1', 5)).rejects.toThrow('登录');
+    await expect(advanceDay()).rejects.toThrow('登录');
+  });
+});
+
+describe('account deletion', () => {
+  beforeEach(async () => {
+    await resetMockData();
+  });
+
+  it('注销后匿名化并隐藏作品，会话失效', async () => {
+    await deleteAccount();
+
+    const session = await fetchSession();
+    expect(session.signedIn).toBe(false);
+    expect(session.user?.nickname).toBe('已注销用户');
+    await expect(fetchArticle('a1')).rejects.toThrow('作品不存在');
   });
 });
 

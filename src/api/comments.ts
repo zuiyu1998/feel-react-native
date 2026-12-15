@@ -4,18 +4,21 @@ import {
   addComment,
   deleteComment,
   fetchArticleComments,
+  toggleCommentLike,
+  updateComment,
 } from '../mock/services';
+import type { ListQuery } from '../mock/services';
 
 export const commentKeys = {
   all: ['comments'] as const,
-  article: (articleId: string) =>
-    [...commentKeys.all, 'article', articleId] as const,
+  article: (articleId: string, query?: ListQuery) =>
+    [...commentKeys.all, 'article', articleId, query ?? null] as const,
 };
 
-export function useArticleComments(articleId: string) {
+export function useArticleComments(articleId: string, query?: ListQuery) {
   return useQuery({
-    queryKey: commentKeys.article(articleId),
-    queryFn: () => fetchArticleComments(articleId),
+    queryKey: commentKeys.article(articleId, query),
+    queryFn: () => fetchArticleComments(articleId, query),
   });
 }
 
@@ -41,6 +44,31 @@ export function useDeleteComment() {
 
   return useMutation({
     mutationFn: (commentId: string) => deleteComment(commentId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: commentKeys.all });
+    },
+  });
+}
+
+/** 编辑自己的评论（v3.0）。 */
+export function useUpdateComment() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ commentId, body }: { commentId: string; body: string }) =>
+      updateComment(commentId, body),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: commentKeys.all });
+    },
+  });
+}
+
+/** 评论点赞切换（v3.0）。 */
+export function useToggleCommentLike() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (commentId: string) => toggleCommentLike(commentId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: commentKeys.all });
     },
