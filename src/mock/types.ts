@@ -153,6 +153,13 @@ export type Report = {
   reporterId: UserId;
 };
 
+export type Media = {
+  id: string;
+  url: string;
+  mime: string;
+  size: number;
+};
+
 export type DbState = {
   currentUserId: UserId;
   /** 是否已登录；false 为游客态（可浏览，写操作需登录）。 */
@@ -160,6 +167,8 @@ export type DbState = {
   /** 当前 Bearer token（mock 用，刷新后轮换）。 */
   token: string | null;
   users: User[];
+  /** 手机号绑定（仅 mock 保存；User schema 不暴露）。 */
+  accounts: { userId: string; phone: string }[];
   community: { id: string; name: string };
   articles: Article[];
   stats: ArticleStats[];
@@ -169,6 +178,7 @@ export type DbState = {
   connections: Connection[];
   comments: Comment[];
   reports: Report[];
+  media: Media[];
   savedArticleIds: string[];
   likedArticleIds: string[];
   likedCommentIds: string[];

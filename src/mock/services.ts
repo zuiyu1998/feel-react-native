@@ -9,6 +9,7 @@ import type {
   CommentThread,
   CommentWithAuthor,
   CommunityMember,
+  Media,
   MyProfile,
   PersonDetail,
   ReactionKind,
@@ -1082,6 +1083,83 @@ export async function setUserRole(
   return target;
 }
 
+// ── 媒体上传 / 导入草稿（v4.3） ──────────────────────
+
+/** 上传图片（mock：只记录元数据，不存二进制）。 */
+export async function uploadMedia(input: {
+  mime: string;
+  size: number;
+  dataUrl?: string;
+}): Promise<Media> {
+  const db = await loadDb();
+  await delay();
+
+  if (!db.signedIn) {
+    throw new Error('登录后才能上传');
+  }
+  const allowed = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
+  if (!allowed.includes(input.mime)) {
+    throw new Error('不支持的图片格式');
+  }
+  if (!Number.isFinite(input.size) || input.size <= 0) {
+    throw new Error('图片大小无效');
+  }
+  if (input.size > 5 * 1024 * 1024) {
+    throw new Error('图片过大');
+  }
+
+  const id = `media-${Date.now()}`;
+  const media: Media = {
+    id,
+    url: `/media/${id}`,
+    mime: input.mime,
+    size: input.size,
+  };
+  db.media.push(media);
+  await saveDb();
+  return media;
+}
+
+/** 读取媒体元数据（mock：无二进制内容）。 */
+export async function fetchMedia(mediaId: string): Promise<Media> {
+  const db = await loadDb();
+  await delay();
+
+  const media = db.media.find(item => item.id === mediaId);
+  if (!media) {
+    throw new Error('媒体不存在');
+  }
+  return media;
+}
+
+/** 导入 Markdown / 纯文本生成草稿（v4.3）：首行标题、其余正文。 */
+export async function importWork(input: {
+  format: 'markdown' | 'text';
+  content: string;
+}): Promise<Article> {
+  if (!['markdown', 'text'].includes(input.format)) {
+    throw new Error('不支持的导入格式');
+  }
+  if (input.content.length > 256 * 1024) {
+    throw new Error('文件过大');
+  }
+
+  const lines = input.content.replace(/\r\n/g, '\n').split('\n');
+  const first = lines[0]?.trim() ?? '';
+  const title =
+    input.format === 'markdown'
+      ? first.replace(/^#+\s*/, '').trim() || '导入的草稿'
+      : first || '导入的草稿';
+  const body = lines.slice(1).join('\n').trim();
+
+  return createWork({
+    title: title.slice(0, 100),
+    body,
+    kind: 'article',
+    coverColor: '#2f6fed',
+  });
+}
+
 // ── 推荐 / 动态 ──────────────────────────────────────
 
 /** 推荐作品：已发布作品按热度排序（去重阅读 + 收藏 ×5），固定前 20。 */
@@ -1248,11 +1326,65 @@ export async function login(phone: string): Promise<Session> {
   const db = await loadDb();
   await delay();
 
+  const account = db.accounts.find(item => item.phone === phone.trim());
+  if (!account) {
+    throw new Error('该手机号尚未注册，请先注册');
+  }
+
+  db.currentUserId = account.userId;
   db.signedIn = true;
   db.token = newToken();
   await saveDb();
 
   const user = db.users.find(item => item.id === db.currentUserId) ?? null;
+  return { signedIn: true, user, token: db.token };
+}
+
+/** 注册新用户（v4.3）：手机号 + 昵称，成功后自动登录。 */
+export async function register(input: {
+  phone: string;
+  nickname: string;
+}): Promise<Session> {
+  const phone = input.phone.trim();
+  if (!PHONE_PATTERN.test(phone)) {
+    throw new Error('请输入 11 位手机号');
+  }
+  const nickname = input.nickname.trim();
+  if (nickname.length < 2 || nickname.length > 20) {
+    throw new Error('昵称需要 2–20 个字符');
+  }
+
+  const db = await loadDb();
+  await delay();
+
+  if (db.accounts.some(item => item.phone === phone)) {
+    throw new Error('该手机号已注册');
+  }
+  if (db.users.some(item => item.nickname === nickname)) {
+    throw new Error('这个昵称已被占用');
+  }
+
+  const now = new Date().toISOString();
+  const user: User = {
+    id: `u-${Date.now()}`,
+    nickname,
+    initial: nickname.slice(0, 1),
+    avatarColor: AVATAR_COLORS[db.users.length % AVATAR_COLORS.length],
+    communityId: db.community.id,
+    lastActiveAt: now,
+    commentCount: 0,
+    repliesReceived: 0,
+    nicknameChangedAt: null,
+    role: 'member',
+  };
+
+  db.users.push(user);
+  db.accounts.push({ userId: user.id, phone });
+  db.currentUserId = user.id;
+  db.signedIn = true;
+  db.token = newToken();
+  await saveDb();
+
   return { signedIn: true, user, token: db.token };
 }
 
@@ -1310,6 +1442,7 @@ export async function deleteAccount(): Promise<void> {
     }
   }
 
+  db.accounts = db.accounts.filter(item => item.userId !== user.id);
   db.signedIn = false;
   db.token = null;
   await saveDb();

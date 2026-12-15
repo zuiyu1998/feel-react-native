@@ -11,7 +11,9 @@ import {
   fetchMyWorks,
   fetchSession,
   listModerationReports,
+  login,
   logout,
+  register,
   publishWork,
   reportComment,
   reportWork,
@@ -456,6 +458,41 @@ describe('account deletion', () => {
     expect(session.signedIn).toBe(false);
     expect(session.user?.nickname).toBe('已注销用户');
     await expect(fetchArticle('a1')).rejects.toThrow('作品不存在');
+  });
+});
+
+describe('registration', () => {
+  beforeEach(async () => {
+    await resetMockData();
+  });
+
+  it('注册新用户并自动登录，手机号/昵称唯一', async () => {
+    const session = await register({
+      phone: '13800138099',
+      nickname: '新跑者',
+    });
+    expect(session.signedIn).toBe(true);
+    expect(session.user?.nickname).toBe('新跑者');
+    expect(session.token).toBeTruthy();
+
+    await expect(
+      register({ phone: '13800138099', nickname: '另一个' }),
+    ).rejects.toThrow('已注册');
+    await expect(
+      register({ phone: '13800138098', nickname: '新跑者' }),
+    ).rejects.toThrow('昵称');
+
+    await logout();
+    await expect(login('13800138098')).rejects.toThrow('尚未注册');
+  });
+
+  it('注销后同一手机号可以重新注册', async () => {
+    await deleteAccount();
+    const session = await register({
+      phone: '13800138000',
+      nickname: '回头跑者',
+    });
+    expect(session.user?.nickname).toBe('回头跑者');
   });
 });
 

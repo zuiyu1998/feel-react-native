@@ -43,7 +43,8 @@ export function LoginScreen({ navigation }: RootStackScreenProps<'Login'>) {
           登录 feel
         </Text>
         <Text style={[styles.hint, { color: theme.colors.textMuted }]}>
-          手机号必填；不提供密码登录。演示环境验证码固定为 {MOCK_CODE}。
+          手机号必填；不提供密码登录。演示环境验证码固定为 {MOCK_CODE}，演示账号
+          13800138000。未注册的手机号请先注册。
         </Text>
 
         <Text style={[styles.label, { color: theme.colors.textMuted }]}>
@@ -89,6 +90,12 @@ export function LoginScreen({ navigation }: RootStackScreenProps<'Login'>) {
         />
 
         <AppButton disabled={login.isPending} label="登录" onPress={submit} />
+
+        <AppButton
+          label="没有账号？去注册"
+          onPress={() => navigation.navigate('Register')}
+          variant="ghost"
+        />
 
         <AppButton
           label="先随便看看（游客）"

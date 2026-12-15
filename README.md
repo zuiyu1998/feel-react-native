@@ -61,6 +61,7 @@ scripts/                  # 工具脚本（docs:check 文档状态校验等）
 | [docs/design/screens/recommended.md](docs/design/screens/recommended.md)       | 已完成 | 推荐：双列封面流（图文 / 视频），点作者进第一印象                                                            |
 | [docs/design/screens/activity.md](docs/design/screens/activity.md)             | 已完成 | 动态：作品封面/摘要/数据与徽章详情，支持类型筛选                                                             |
 | [docs/design/screens/login.md](docs/design/screens/login.md)                   | 已完成 | 登录：手机号 + 固定验证码，游客可浏览                                                                        |
+| [docs/design/screens/register.md](docs/design/screens/register.md)             | 已完成 | 注册：手机号 + 昵称，自动登录，注销后可重注册                                                                |
 | [docs/design/screens/edit-profile.md](docs/design/screens/edit-profile.md)     | 已完成 | 编辑资料：昵称（30 天限改）+ 头像颜色                                                                        |
 | [docs/design/screens/connections.md](docs/design/screens/connections.md)       | 已废除 | 已连接：双向成立结果页（MVP 无对话）                                                                         |
 | [docs/design/screens/dev-panel.md](docs/design/screens/dev-panel.md)           | 已完成 | 开发面板：模拟阅读、推进一天、重置数据                                                                       |

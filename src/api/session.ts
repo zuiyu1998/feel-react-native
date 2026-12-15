@@ -6,6 +6,7 @@ import {
   login,
   logout,
   refreshSession,
+  register,
   switchUser,
   updateProfile,
 } from '../mock/services';
@@ -27,6 +28,18 @@ export function useLogin() {
 
   return useMutation({
     mutationFn: (phone: string) => login(phone),
+    onSuccess: () => {
+      queryClient.invalidateQueries();
+    },
+  });
+}
+
+/** 注册新用户（v4.3）：成功后自动登录。 */
+export function useRegister() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: { phone: string; nickname: string }) => register(input),
     onSuccess: () => {
       queryClient.invalidateQueries();
     },

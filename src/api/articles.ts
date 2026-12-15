@@ -109,45 +109,50 @@ export function useCreateWork() {
   });
 }
 
-export function useUpdateWork(articleId: string) {
+export function useUpdateWork() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (patch: Parameters<typeof updateWork>[1]) =>
-      updateWork(articleId, patch),
+    mutationFn: ({
+      articleId,
+      patch,
+    }: {
+      articleId: string;
+      patch: Parameters<typeof updateWork>[1];
+    }) => updateWork(articleId, patch),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: articleKeys.all });
     },
   });
 }
 
-export function usePublishWork(articleId: string) {
+export function usePublishWork() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: () => publishWork(articleId),
+    mutationFn: (articleId: string) => publishWork(articleId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: articleKeys.all });
     },
   });
 }
 
-export function useUnpublishWork(articleId: string) {
+export function useUnpublishWork() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: () => unpublishWork(articleId),
+    mutationFn: (articleId: string) => unpublishWork(articleId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: articleKeys.all });
     },
   });
 }
 
-export function useDeleteWork(articleId: string) {
+export function useDeleteWork() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: () => deleteWork(articleId),
+    mutationFn: (articleId: string) => deleteWork(articleId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: articleKeys.all });
     },

@@ -14,6 +14,7 @@ import { LoginScreen } from '../screens/LoginScreen';
 import { MyProfileScreen } from '../screens/MyProfileScreen';
 import { PersonDetailScreen } from '../screens/PersonDetailScreen';
 import { RecommendedScreen } from '../screens/RecommendedScreen';
+import { RegisterScreen } from '../screens/RegisterScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { toNavigationTheme } from '../theme/theme';
 import { useAppTheme } from '../theme/useAppTheme';
@@ -151,6 +152,11 @@ export function RootNavigator() {
           component={LoginScreen}
           name="Login"
           options={{ title: '登录', headerBackTitle: '返回' }}
+        />
+        <Stack.Screen
+          component={RegisterScreen}
+          name="Register"
+          options={{ title: '注册', headerBackTitle: '返回' }}
         />
         <Stack.Screen
           component={EditProfileScreen}

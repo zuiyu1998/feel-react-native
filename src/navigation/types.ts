@@ -14,6 +14,7 @@ export type RootStackParamList = {
   DevPanel: undefined;
   Settings: undefined;
   Login: undefined;
+  Register: undefined;
   EditProfile: undefined;
 };
 

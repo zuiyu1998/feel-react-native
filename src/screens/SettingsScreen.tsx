@@ -1,9 +1,16 @@
 import type { PropsWithChildren } from 'react';
-import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import {
+  Alert,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useResetMockData } from '../api/impressions';
-import { useSession } from '../api/session';
+import { useDeleteAccount, useSession } from '../api/session';
 import { AppButton } from '../components/AppButton';
 import { Screen } from '../components/Screen';
 import type { RootStackScreenProps } from '../navigation/types';
@@ -34,6 +41,44 @@ export function SettingsScreen({
 
   const resetMockData = useResetMockData();
   const session = useSession();
+  const deleteAccount = useDeleteAccount();
+
+  const confirmDeleteAccount = () => {
+    Alert.alert(
+      '注销账号',
+      '注销后资料会匿名化、作品全部隐藏，且无法恢复。手机号可重新注册。',
+      [
+        { text: '取消', style: 'cancel' },
+        {
+          text: '继续',
+          style: 'destructive',
+          onPress: () => {
+            Alert.alert('再次确认', '确定要注销当前账号吗？', [
+              { text: '取消', style: 'cancel' },
+              {
+                text: '确认注销',
+                style: 'destructive',
+                onPress: () => {
+                  deleteAccount.mutate(undefined, {
+                    onSuccess: () => {
+                      navigation.reset({
+                        index: 0,
+                        routes: [
+                          { name: 'Tabs', params: { screen: 'Profile' } },
+                        ],
+                      });
+                    },
+                    onError: (error: Error) =>
+                      Alert.alert('注销失败', error.message),
+                  });
+                },
+              },
+            ]);
+          },
+        },
+      ],
+    );
+  };
 
   return (
     <Screen>
@@ -63,6 +108,28 @@ export function SettingsScreen({
             )}
           </View>
         </Section>
+
+        {session.data?.signedIn ? (
+          <Section title="账号安全">
+            <View style={styles.row}>
+              <View style={styles.rowText}>
+                <Text style={[styles.rowTitle, { color: theme.colors.text }]}>
+                  注销账号
+                </Text>
+                <Text
+                  style={[styles.rowHint, { color: theme.colors.textMuted }]}
+                >
+                  匿名化资料、隐藏作品；手机号可重新注册
+                </Text>
+              </View>
+              <AppButton
+                disabled={deleteAccount.isPending}
+                label={deleteAccount.isPending ? '注销中…' : '注销'}
+                onPress={confirmDeleteAccount}
+              />
+            </View>
+          </Section>
+        ) : null}
 
         <Section title="外观">
           <View style={styles.themeRow}>

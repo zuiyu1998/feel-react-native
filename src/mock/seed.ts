@@ -433,8 +433,13 @@ export function createSeedState(): DbState {
     signedIn: true,
     token: null,
     reports: [],
+    media: [],
     likedCommentIds: [],
     deletedWorkIds: [],
+    accounts: USERS.map((user, index) => ({
+      userId: user.id,
+      phone: String(13800138000 + index),
+    })),
     users: USERS.map(user => {
       if (user.id === 'u10') {
         return { ...user, role: 'moderator' as const };
