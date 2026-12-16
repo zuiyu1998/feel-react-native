@@ -1,17 +1,37 @@
 import { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, TextInput } from 'react-native';
+import {
+  Alert,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 
 import { useLogin } from '../api/session';
 import { AppButton } from '../components/AppButton';
 import { Screen } from '../components/Screen';
 import type { RootStackScreenProps } from '../navigation/types';
+import { useSettingsStore } from '../state/settingsStore';
 import { useAppTheme } from '../theme/useAppTheme';
+
+const DEMO_PASSWORD = 'feel-demo-123456';
+const MOCK_DEMO_PHONE = '13800138000';
+const REMOTE_DEMO_PHONE = '13800000001';
 
 export function LoginScreen({ navigation }: RootStackScreenProps<'Login'>) {
   const theme = useAppTheme();
+  const backendMode = useSettingsStore(state => state.backendMode);
   const login = useLogin();
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
+  const isMock = backendMode === 'mock';
+  const demoPhone = isMock ? MOCK_DEMO_PHONE : REMOTE_DEMO_PHONE;
+
+  const fillDemoAccount = () => {
+    setPhone(demoPhone);
+    setPassword(DEMO_PASSWORD);
+  };
 
   const submit = () => {
     if (!/^1\d{10}$/.test(phone.trim())) {
@@ -43,9 +63,68 @@ export function LoginScreen({ navigation }: RootStackScreenProps<'Login'>) {
         <Text style={[styles.title, { color: theme.colors.text }]}>
           登录 feel
         </Text>
+
+        <View
+          style={[
+            styles.demoCard,
+            {
+              backgroundColor: theme.colors.card,
+              borderColor: theme.colors.primary,
+            },
+          ]}
+        >
+          <View style={styles.demoHeader}>
+            <View
+              style={[
+                styles.demoBadge,
+                { backgroundColor: theme.colors.primary },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.demoBadgeText,
+                  { color: theme.colors.primaryContrast },
+                ]}
+              >
+                {isMock ? 'Mock 演示账号' : '真实后端演示账号'}
+              </Text>
+            </View>
+            <Text style={[styles.demoTitle, { color: theme.colors.text }]}>
+              直接用这个账号登录
+            </Text>
+          </View>
+          <View style={styles.demoRow}>
+            <Text style={[styles.demoKey, { color: theme.colors.textMuted }]}>
+              手机号
+            </Text>
+            <Text style={[styles.demoValue, { color: theme.colors.text }]}>
+              {demoPhone}
+            </Text>
+          </View>
+          <View style={styles.demoRow}>
+            <Text style={[styles.demoKey, { color: theme.colors.textMuted }]}>
+              密码
+            </Text>
+            <Text style={[styles.demoValue, { color: theme.colors.text }]}>
+              {DEMO_PASSWORD}
+            </Text>
+          </View>
+          {!isMock ? (
+            <Text style={[styles.demoNote, { color: theme.colors.textMuted }]}>
+              真实后端种子账号 13800000001–13800000004，密码相同（需后端支持契约
+              v4.8+）
+            </Text>
+          ) : null}
+          <AppButton
+            icon="log-in-outline"
+            label="一键填入"
+            onPress={fillDemoAccount}
+            variant="ghost"
+          />
+        </View>
+
         <Text style={[styles.hint, { color: theme.colors.textMuted }]}>
-          手机号 + 密码登录。演示账号：Mock 13800138000 / 真实后端 13800000001，
-          演示密码 feel-demo-123456。未注册的手机号请先注册。
+          手机号 + 密码登录；未注册的手机号请先注册。
         </Text>
 
         <Text style={[styles.label, { color: theme.colors.textMuted }]}>
@@ -142,6 +221,49 @@ const styles = StyleSheet.create({
   hint: {
     fontSize: 12,
     lineHeight: 18,
+  },
+  demoCard: {
+    borderWidth: 1.5,
+    borderRadius: 14,
+    padding: 12,
+    gap: 8,
+  },
+  demoHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flexWrap: 'wrap',
+  },
+  demoBadge: {
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  demoBadgeText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  demoTitle: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  demoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  demoKey: {
+    width: 48,
+    fontSize: 12,
+  },
+  demoValue: {
+    fontSize: 15,
+    fontWeight: '700',
+    letterSpacing: 0.3,
+  },
+  demoNote: {
+    fontSize: 11,
+    lineHeight: 16,
   },
   label: {
     fontSize: 12,
