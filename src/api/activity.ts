@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useBackendScope } from './backendScope';
 
 import { fetchActivityFeed } from './services';
 
@@ -8,8 +9,9 @@ export const activityKeys = {
 };
 
 export function useActivityFeed() {
+  const scope = useBackendScope();
   return useQuery({
-    queryKey: activityKeys.feed(),
+    queryKey: [...activityKeys.feed(), scope],
     queryFn: () => fetchActivityFeed(),
   });
 }

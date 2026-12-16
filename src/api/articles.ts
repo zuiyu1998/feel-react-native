@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useBackendScope } from './backendScope';
 
 import {
   createWork,
@@ -28,22 +29,25 @@ export const articleKeys = {
 };
 
 export function useArticle(articleId: string) {
+  const scope = useBackendScope();
   return useQuery({
-    queryKey: articleKeys.detail(articleId),
+    queryKey: [...articleKeys.detail(articleId), scope],
     queryFn: () => fetchArticle(articleId),
   });
 }
 
 export function useCommunityArticles(query?: ListQuery) {
+  const scope = useBackendScope();
   return useQuery({
-    queryKey: articleKeys.community(query),
+    queryKey: [...articleKeys.community(query), scope],
     queryFn: () => fetchCommunityArticles(query),
   });
 }
 
 export function useRecommendedArticles() {
+  const scope = useBackendScope();
   return useQuery({
-    queryKey: articleKeys.recommended(),
+    queryKey: [...articleKeys.recommended(), scope],
     queryFn: fetchRecommendedArticles,
   });
 }
@@ -52,47 +56,51 @@ export function useMyWorks(
   status: MyWorksStatus = 'published',
   query?: ListQuery,
 ) {
+  const scope = useBackendScope();
   return useQuery({
-    queryKey: articleKeys.mine(status, query),
+    queryKey: [...articleKeys.mine(status, query), scope],
     queryFn: () => fetchMyWorks({ ...query, status }),
   });
 }
 
 /** 进入详情页时调用一次：记录 UV（同账号同一天只计一次）。 */
 export function useRecordArticleView(articleId: string) {
+  const scope = useBackendScope();
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: () => recordArticleView(articleId),
     onSuccess: () => {
       queryClient.invalidateQueries({
-        queryKey: articleKeys.detail(articleId),
+        queryKey: [...articleKeys.detail(articleId), scope],
       });
     },
   });
 }
 
 export function useToggleArticleSave(articleId: string) {
+  const scope = useBackendScope();
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: () => toggleArticleSave(articleId),
     onSuccess: () => {
       queryClient.invalidateQueries({
-        queryKey: articleKeys.detail(articleId),
+        queryKey: [...articleKeys.detail(articleId), scope],
       });
     },
   });
 }
 
 export function useToggleArticleLike(articleId: string) {
+  const scope = useBackendScope();
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: () => toggleArticleLike(articleId),
     onSuccess: () => {
       queryClient.invalidateQueries({
-        queryKey: articleKeys.detail(articleId),
+        queryKey: [...articleKeys.detail(articleId), scope],
       });
     },
   });

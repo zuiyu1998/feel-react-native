@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useBackendScope } from './backendScope';
 
 import {
   deleteAccount,
@@ -17,8 +18,9 @@ export const sessionKeys = {
 };
 
 export function useSession() {
+  const scope = useBackendScope();
   return useQuery({
-    queryKey: sessionKeys.me(),
+    queryKey: [...sessionKeys.me(), scope],
     queryFn: fetchSession,
   });
 }

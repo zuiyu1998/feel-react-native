@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useBackendScope } from './backendScope';
 
 import {
   createWork,
@@ -17,8 +18,9 @@ export const questionKeys = {
 
 /** 问题列表：契约未单独提供 /questions，复用社区作品（已发布）并按 kind=question 过滤。 */
 export function useQuestions() {
+  const scope = useBackendScope();
   return useQuery({
-    queryKey: questionKeys.list(),
+    queryKey: [...questionKeys.list(), scope],
     queryFn: async () => {
       const works = await fetchCommunityArticles({ limit: 50 });
       return works.filter(item => item.kind === 'question');
@@ -27,8 +29,9 @@ export function useQuestions() {
 }
 
 export function useQuestionAnswers(questionId: string, query?: ListQuery) {
+  const scope = useBackendScope();
   return useQuery({
-    queryKey: questionKeys.answers(questionId, query),
+    queryKey: [...questionKeys.answers(questionId, query), scope],
     queryFn: () => fetchQuestionAnswers(questionId, query),
   });
 }

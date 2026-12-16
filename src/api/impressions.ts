@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useBackendScope } from './backendScope';
 
 import {
   fetchCommunityMembers,
@@ -16,20 +17,23 @@ export const impressionKeys = {
 };
 
 export function useCommunityMembers() {
+  const scope = useBackendScope();
   return useQuery({
-    queryKey: impressionKeys.members(),
+    queryKey: [...impressionKeys.members(), scope],
     queryFn: fetchCommunityMembers,
   });
 }
 
 export function usePersonDetail(userId: string) {
+  const scope = useBackendScope();
   return useQuery({
-    queryKey: impressionKeys.person(userId),
+    queryKey: [...impressionKeys.person(userId), scope],
     queryFn: () => fetchPersonDetail(userId),
   });
 }
 
 export function useFeedback() {
+  const scope = useBackendScope();
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -38,7 +42,7 @@ export function useFeedback() {
     onSuccess: (_result, variables) => {
       queryClient.invalidateQueries({ queryKey: impressionKeys.members() });
       queryClient.invalidateQueries({
-        queryKey: impressionKeys.person(variables.userId),
+        queryKey: [...impressionKeys.person(variables.userId), scope],
       });
     },
   });

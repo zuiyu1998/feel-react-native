@@ -53,12 +53,13 @@ toNavigationTheme(theme); // 把 primary/background/card/text/border 映射进 N
 
 ## 公共组件
 
-| 组件        | 用途                     | 主要 props                                                                                     |
-| ----------- | ------------------------ | ---------------------------------------------------------------------------------------------- |
-| `Screen`    | 页面容器，统一背景色     | `children` / `style`                                                                           |
-| `AppButton` | 按钮，支持三种变体与图标 | `label`、`onPress`、`variant: 'primary' \| 'danger' \| 'ghost'`、`icon`、`loading`、`disabled` |
-| `StateView` | 加载 / 错误 / 空态占位   | `title`、`description`、`icon`、`loading`、`actionLabel`、`actionIcon`、`onAction`             |
-| `Icon`      | 图标统一入口             | `name`、`size`、`color`                                                                        |
+| 组件         | 用途                     | 主要 props                                                                                                |
+| ------------ | ------------------------ | --------------------------------------------------------------------------------------------------------- |
+| `Screen`     | 页面容器，统一背景色     | `children` / `style`                                                                                      |
+| `AppButton`  | 按钮，支持三种变体与图标 | `label`、`onPress`、`variant: 'primary' \| 'danger' \| 'ghost'`、`icon`、`loading`、`disabled`            |
+| `StateView`  | 加载 / 错误 / 空态占位   | `title`、`description`、`icon`、`loading`、`actionLabel`、`actionIcon`、`onAction`                        |
+| `Icon`       | 图标统一入口             | `name`、`size`、`color`                                                                                   |
+| `CoverImage` | 封面图 + 失败回退色块    | `color`、`uri`、`style`、`children`（基于 `react-native-fast-image` 10，`objectFit="cover"`，不可变缓存） |
 
 > 社区成员行（`MemberRow`）目前是 `CommunityScreen` 的内部实现，不单独导出；
 > 等 M1-B 引入文章卡片时再抽成公共组件。

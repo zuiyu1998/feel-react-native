@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useBackendScope } from './backendScope';
 
 import {
   listModerationReports,
@@ -15,15 +16,17 @@ export const moderationKeys = {
 };
 
 export function useModerationReports(status: Report['status'] = 'pending') {
+  const scope = useBackendScope();
   return useQuery({
-    queryKey: moderationKeys.reports(status),
+    queryKey: [...moderationKeys.reports(status), scope],
     queryFn: () => listModerationReports({ status }),
   });
 }
 
 export function useModerationUsers(role?: UserRole) {
+  const scope = useBackendScope();
   return useQuery({
-    queryKey: [...moderationKeys.all, 'users', role ?? 'all'],
+    queryKey: [...[...moderationKeys.all, 'users', role ?? 'all'], scope],
     queryFn: () => listModerationUsers({ role }),
   });
 }

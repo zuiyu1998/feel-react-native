@@ -15,6 +15,7 @@
 | 服务端状态 | TanStack Query 5（缓存、重试、下拉刷新、AppState 回前台自动刷新）          |
 | 客户端状态 | Zustand 5 + persist（AsyncStorage 持久化）                                 |
 | 图标       | @react-native-vector-icons/ionicons 14（`/static` 入口，非 Expo 动态加载） |
+| 图片       | react-native-fast-image 10（原生内存/磁盘缓存，失败回退色块）              |
 | 主题       | 浅色 / 深色 / 跟随系统，同时提供给 React Navigation 的 theme               |
 
 ## 目录结构
@@ -24,12 +25,12 @@ src/
   api/
     impressions.ts        # query key 工厂 + useCommunityMembers / usePersonDetail / useFeedback
     http.ts               # axios 客户端（可配置 baseURL、Bearer、超时、错误映射）
-  remote.ts             # 真实后端接口实现（契约 v4.6）
+  remote.ts             # 真实后端接口实现（契约 v4.7.1）
   services.ts           # mock / http 门面
     queryClient.ts        # 全局 QueryClient 默认配置
     useQueryAppFocus.ts   # AppState → TanStack Query focusManager
   mock/                   # MVP 数据源：seed / db / services / 纯函数 engine
-  components/             # Screen / AppButton / StateView / Icon
+  components/             # Screen / AppButton / StateView / Icon / CoverImage（FastImage）
   navigation/
     types.ts              # RootStackParamList、TabParamList、全局类型增强
     RootNavigator.tsx     # NavigationContainer + Stack + 底部 Tab

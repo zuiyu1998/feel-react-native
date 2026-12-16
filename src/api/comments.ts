@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useBackendScope } from './backendScope';
 
 import {
   addComment,
@@ -16,8 +17,9 @@ export const commentKeys = {
 };
 
 export function useArticleComments(articleId: string, query?: ListQuery) {
+  const scope = useBackendScope();
   return useQuery({
-    queryKey: commentKeys.article(articleId, query),
+    queryKey: [...commentKeys.article(articleId, query), scope],
     queryFn: () => fetchArticleComments(articleId, query),
   });
 }
