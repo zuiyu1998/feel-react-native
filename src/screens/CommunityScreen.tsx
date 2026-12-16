@@ -112,7 +112,7 @@ export function CommunityScreen({ navigation }: TabScreenProps<'Community'>) {
         <View style={styles.topRow}>
           <View style={styles.topText}>
             <Text style={[styles.pageHint, { color: theme.colors.textMuted }]}>
-              管理已加入的社区，查看其他社区排行榜与介绍。
+              管理已加入的社区，查看其他社区介绍与排行榜。
             </Text>
           </View>
           <AppButton
@@ -189,10 +189,10 @@ export function CommunityScreen({ navigation }: TabScreenProps<'Community'>) {
 
         <View style={styles.sectionHeader}>
           <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>
-            其他社区排行榜
+            其他社区
           </Text>
           <Text style={[styles.sectionHint, { color: theme.colors.textMuted }]}>
-            按热度排行
+            未加入的社区介绍
           </Text>
         </View>
 
@@ -219,16 +219,117 @@ export function CommunityScreen({ navigation }: TabScreenProps<'Community'>) {
             />
           </View>
         ) : (
-          others.map((item, index) => (
+          others.map(item => (
             <OtherCommunityCard
               key={item.community.id}
-              rank={index + 1}
               recommendation={item}
               joining={join.isPending}
               onJoin={() => handleJoin(item.community)}
               onView={() => openCommunity(item.community.id)}
             />
           ))
+        )}
+
+        <View style={styles.sectionHeader}>
+          <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>
+            排行榜
+          </Text>
+          <Text style={[styles.sectionHint, { color: theme.colors.textMuted }]}>
+            社区热度榜
+          </Text>
+        </View>
+
+        {(discoverQuery.data ?? []).length === 0 ? (
+          <Text style={[styles.sectionHint, { color: theme.colors.textMuted }]}>
+            暂无排行榜数据。
+          </Text>
+        ) : (
+          <View
+            style={[
+              styles.rankCard,
+              {
+                backgroundColor: theme.colors.card,
+                borderColor: theme.colors.border,
+              },
+            ]}
+          >
+            {(discoverQuery.data ?? []).map((item, index) => {
+              const rank = index + 1;
+              const rankColor =
+                rank === 1
+                  ? '#F59E0B'
+                  : rank === 2
+                  ? '#94A3B8'
+                  : rank === 3
+                  ? '#B45309'
+                  : null;
+              return (
+                <Pressable
+                  accessibilityRole="button"
+                  key={item.community.id}
+                  onPress={() => openCommunity(item.community.id)}
+                  style={[
+                    styles.rankRow,
+                    index > 0
+                      ? [
+                          styles.rankDivider,
+                          { borderTopColor: theme.colors.border },
+                        ]
+                      : null,
+                  ]}
+                >
+                  <View
+                    style={[
+                      styles.rankBadge,
+                      {
+                        backgroundColor: rankColor ?? theme.colors.background,
+                        borderColor: rankColor ?? theme.colors.border,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.rankText,
+                        {
+                          color: rankColor ? '#ffffff' : theme.colors.textMuted,
+                        },
+                      ]}
+                    >
+                      {rank}
+                    </Text>
+                  </View>
+                  <CommunityAvatar
+                    color={item.community.avatarColor}
+                    name={item.community.name}
+                    size={32}
+                  />
+                  <View style={styles.rankTextWrap}>
+                    <Text
+                      numberOfLines={1}
+                      style={[styles.rankName, { color: theme.colors.text }]}
+                    >
+                      {item.community.name}
+                      {item.community.joined ? ' · 已加入' : ''}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.rankMeta,
+                        { color: theme.colors.textMuted },
+                      ]}
+                    >
+                      {item.community.memberCount} 成员 ·{' '}
+                      {item.community.workCount} 作品
+                    </Text>
+                  </View>
+                  <Text
+                    style={[styles.rankScore, { color: theme.colors.primary }]}
+                  >
+                    热度 {item.score}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
         )}
       </ScrollView>
     </Screen>
@@ -355,13 +456,11 @@ function JoinedCommunityCard({
 }
 
 function OtherCommunityCard({
-  rank,
   recommendation,
   joining,
   onJoin,
   onView,
 }: {
-  rank: number;
   recommendation: {
     community: Community;
     score: number;
@@ -374,14 +473,6 @@ function OtherCommunityCard({
 }) {
   const theme = useAppTheme();
   const { community, score, recentMembers7d, recentWorks7d } = recommendation;
-  const rankColor =
-    rank === 1
-      ? '#F59E0B'
-      : rank === 2
-      ? '#94A3B8'
-      : rank === 3
-      ? '#B45309'
-      : null;
 
   return (
     <View
@@ -398,24 +489,6 @@ function OtherCommunityCard({
         onPress={onView}
         style={styles.cardTop}
       >
-        <View
-          style={[
-            styles.rankBadge,
-            {
-              backgroundColor: rankColor ?? theme.colors.background,
-              borderColor: rankColor ?? theme.colors.border,
-            },
-          ]}
-        >
-          <Text
-            style={[
-              styles.rankText,
-              { color: rankColor ? '#ffffff' : theme.colors.textMuted },
-            ]}
-          >
-            {rank}
-          </Text>
-        </View>
         <CommunityAvatar
           color={community.avatarColor}
           name={community.name}
@@ -540,6 +613,35 @@ const styles = StyleSheet.create({
   rankText: {
     fontSize: 12,
     fontWeight: '800',
+  },
+  rankCard: {
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingHorizontal: 12,
+  },
+  rankRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 10,
+  },
+  rankDivider: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  rankTextWrap: {
+    flex: 1,
+    gap: 2,
+  },
+  rankName: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  rankMeta: {
+    fontSize: 11,
+  },
+  rankScore: {
+    fontSize: 12,
+    fontWeight: '700',
   },
   avatar: {
     alignItems: 'center',
