@@ -12,8 +12,10 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import {
   useCommunity,
+  useCommunityMemberLeaderboard,
   useCommunityMembersOf,
   useCommunityStats,
+  useCommunityWorkLeaderboard,
   useCommunityWorks,
   useJoinCommunity,
   useLeaveCommunity,
@@ -33,6 +35,17 @@ const FEEDS: { label: string; value: Feed }[] = [
   { label: '精选', value: 'featured' },
   { label: '置顶', value: 'pinned' },
   { label: '最新', value: 'latest' },
+];
+
+const BOARD_TABS = [
+  { label: '成员贡献榜', value: 'members' as const },
+  { label: '作品热度榜', value: 'works' as const },
+];
+
+const WINDOWS = [
+  { label: '全部', value: 'all' as const },
+  { label: '7 日', value: '7d' as const },
+  { label: '30 日', value: '30d' as const },
 ];
 
 const ROLE_LABELS: Record<CommunityRole, string> = {
@@ -77,10 +90,20 @@ export function CommunityView({ communityId }: { communityId: string }) {
   const statsQuery = useCommunityStats(communityId);
   const membersQuery = useCommunityMembersOf(communityId, { limit: 8 });
   const [feed, setFeed] = useState<Feed>('latest');
+  const [board, setBoard] = useState<'members' | 'works'>('members');
+  const [timeWindow, setTimeWindow] = useState<'all' | '7d' | '30d'>('all');
   const feedKey: 'featured' | 'pinned' | 'latest' = feed;
   const worksQuery = useCommunityWorks(communityId, {
     feed: feedKey,
     limit: 12,
+  });
+  const memberBoardQuery = useCommunityMemberLeaderboard(communityId, {
+    window: timeWindow,
+    limit: 5,
+  });
+  const workBoardQuery = useCommunityWorkLeaderboard(communityId, {
+    window: timeWindow,
+    limit: 5,
   });
   const join = useJoinCommunity();
   const leave = useLeaveCommunity();
@@ -391,6 +414,224 @@ export function CommunityView({ communityId }: { communityId: string }) {
 
       <View style={styles.sectionHeader}>
         <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>
+          社区排行榜
+        </Text>
+        <View style={styles.feedTabs}>
+          {BOARD_TABS.map(item => {
+            const active = item.value === board;
+            return (
+              <Pressable
+                accessibilityRole="button"
+                key={item.value}
+                onPress={() => setBoard(item.value)}
+                style={[
+                  styles.feedTab,
+                  {
+                    backgroundColor: active
+                      ? theme.colors.primary
+                      : theme.colors.card,
+                    borderColor: active
+                      ? theme.colors.primary
+                      : theme.colors.border,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.feedTabText,
+                    {
+                      color: active
+                        ? theme.colors.primaryContrast
+                        : theme.colors.textMuted,
+                    },
+                  ]}
+                >
+                  {item.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+      <View style={styles.windowRow}>
+        {WINDOWS.map(item => {
+          const active = item.value === timeWindow;
+          return (
+            <Pressable
+              accessibilityRole="button"
+              key={item.value}
+              onPress={() => setTimeWindow(item.value)}
+              style={[
+                styles.windowChip,
+                {
+                  backgroundColor: active
+                    ? theme.colors.primary
+                    : theme.colors.card,
+                  borderColor: active
+                    ? theme.colors.primary
+                    : theme.colors.border,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.windowChipText,
+                  {
+                    color: active
+                      ? theme.colors.primaryContrast
+                      : theme.colors.textMuted,
+                  },
+                ]}
+              >
+                {item.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      {board === 'members' ? (
+        memberBoardQuery.isPending ? (
+          <Text style={[styles.hint, { color: theme.colors.textMuted }]}>
+            正在加载成员榜…
+          </Text>
+        ) : memberBoardQuery.isError ? (
+          <Text style={[styles.hint, { color: theme.colors.danger }]}>
+            {memberBoardQuery.error.message}
+          </Text>
+        ) : (memberBoardQuery.data ?? []).length === 0 ? (
+          <Text style={[styles.hint, { color: theme.colors.textMuted }]}>
+            该时间窗口暂无成员排行数据。
+          </Text>
+        ) : (
+          (memberBoardQuery.data ?? []).map(row => (
+            <Pressable
+              accessibilityRole="button"
+              key={row.member.user.id}
+              onPress={() =>
+                navigation.navigate('PersonDetail', {
+                  userId: row.member.user.id,
+                })
+              }
+              style={[
+                styles.boardRow,
+                {
+                  backgroundColor: theme.colors.card,
+                  borderColor: theme.colors.border,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.boardRank,
+                  {
+                    color:
+                      row.rank <= 3
+                        ? theme.colors.primary
+                        : theme.colors.textMuted,
+                  },
+                ]}
+              >
+                {row.rank}
+              </Text>
+              <View
+                style={[
+                  styles.boardAvatar,
+                  { backgroundColor: row.member.user.avatarColor },
+                ]}
+              >
+                <Text style={styles.boardAvatarText}>
+                  {row.member.user.initial}
+                </Text>
+              </View>
+              <View style={styles.boardText}>
+                <Text
+                  numberOfLines={1}
+                  style={[styles.boardName, { color: theme.colors.text }]}
+                >
+                  {row.member.user.nickname}
+                </Text>
+                <Text
+                  style={[styles.boardMeta, { color: theme.colors.textMuted }]}
+                >
+                  作品 {row.workCount} · 获赞 {row.likesReceived} · 评论{' '}
+                  {row.commentCount}
+                </Text>
+              </View>
+              <Text style={[styles.boardScore, { color: theme.colors.text }]}>
+                {row.score} 分
+              </Text>
+            </Pressable>
+          ))
+        )
+      ) : workBoardQuery.isPending ? (
+        <Text style={[styles.hint, { color: theme.colors.textMuted }]}>
+          正在加载作品榜…
+        </Text>
+      ) : workBoardQuery.isError ? (
+        <Text style={[styles.hint, { color: theme.colors.danger }]}>
+          {workBoardQuery.error.message}
+        </Text>
+      ) : (workBoardQuery.data ?? []).length === 0 ? (
+        <Text style={[styles.hint, { color: theme.colors.textMuted }]}>
+          该时间窗口暂无作品排行数据。
+        </Text>
+      ) : (
+        (workBoardQuery.data ?? []).map(row => (
+          <Pressable
+            accessibilityRole="button"
+            key={row.work.id}
+            onPress={() =>
+              navigation.navigate('ArticleDetail', { articleId: row.work.id })
+            }
+            style={[
+              styles.boardRow,
+              {
+                backgroundColor: theme.colors.card,
+                borderColor: theme.colors.border,
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.boardRank,
+                {
+                  color:
+                    row.rank <= 3
+                      ? theme.colors.primary
+                      : theme.colors.textMuted,
+                },
+              ]}
+            >
+              {row.rank}
+            </Text>
+            <CoverImage
+              color={row.work.coverColor}
+              style={styles.boardCover}
+              uri={row.work.coverUrl}
+            />
+            <View style={styles.boardText}>
+              <Text
+                numberOfLines={1}
+                style={[styles.boardName, { color: theme.colors.text }]}
+              >
+                {row.work.title}
+              </Text>
+              <Text
+                numberOfLines={1}
+                style={[styles.boardMeta, { color: theme.colors.textMuted }]}
+              >
+                {kindLabel(row.work.kind)} · 评论 {row.commentCount}
+              </Text>
+            </View>
+            <Text style={[styles.boardScore, { color: theme.colors.text }]}>
+              {row.score} 分
+            </Text>
+          </Pressable>
+        ))
+      )}
+
+      <View style={styles.sectionHeader}>
+        <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>
           成员 {community.memberCount}
         </Text>
       </View>
@@ -600,6 +841,66 @@ const styles = StyleSheet.create({
   feedTabText: {
     fontSize: 11,
     fontWeight: '600',
+  },
+  windowRow: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  windowChip: {
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+  },
+  windowChipText: {
+    fontSize: 10,
+    fontWeight: '600',
+  },
+  boardRow: {
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  boardRank: {
+    width: 18,
+    textAlign: 'center',
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  boardAvatar: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  boardAvatarText: {
+    color: '#ffffff',
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  boardCover: {
+    width: 46,
+    height: 32,
+    borderRadius: 6,
+  },
+  boardText: {
+    flex: 1,
+    gap: 2,
+  },
+  boardName: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  boardMeta: {
+    fontSize: 11,
+  },
+  boardScore: {
+    fontSize: 13,
+    fontWeight: '800',
   },
   hint: {
     fontSize: 12,

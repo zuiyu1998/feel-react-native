@@ -97,7 +97,11 @@ function TabsNavigator() {
       <Tab.Screen
         component={CommunityScreen}
         name="Community"
-        options={{ title: '社区', tabBarIcon: communityTabIcon }}
+        options={{
+          title: '社区',
+          tabBarIcon: communityTabIcon,
+          headerShown: false,
+        }}
       />
       <Tab.Screen
         component={MyProfileScreen}

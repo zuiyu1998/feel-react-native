@@ -6,6 +6,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   useDiscoverCommunities,
@@ -34,6 +35,7 @@ function formatDate(iso: string): string {
  */
 export function CommunityScreen({ navigation }: TabScreenProps<'Community'>) {
   const theme = useAppTheme();
+  const insets = useSafeAreaInsets();
   const session = useSession();
   const signedIn = !!session.data?.signedIn;
   const myQuery = useMyCommunities(signedIn);
@@ -101,13 +103,16 @@ export function CommunityScreen({ navigation }: TabScreenProps<'Community'>) {
   return (
     <Screen>
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[
+          styles.content,
+          { paddingTop: insets.top + 12 },
+        ]}
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.topRow}>
           <View style={styles.topText}>
             <Text style={[styles.pageHint, { color: theme.colors.textMuted }]}>
-              管理已加入的社区，看看其他跑步圈子的介绍。
+              管理已加入的社区，查看其他社区排行榜与介绍。
             </Text>
           </View>
           <AppButton
@@ -184,10 +189,10 @@ export function CommunityScreen({ navigation }: TabScreenProps<'Community'>) {
 
         <View style={styles.sectionHeader}>
           <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>
-            其他社区
+            其他社区排行榜
           </Text>
           <Text style={[styles.sectionHint, { color: theme.colors.textMuted }]}>
-            按活跃度推荐
+            按热度排行
           </Text>
         </View>
 
@@ -214,9 +219,10 @@ export function CommunityScreen({ navigation }: TabScreenProps<'Community'>) {
             />
           </View>
         ) : (
-          others.map(item => (
+          others.map((item, index) => (
             <OtherCommunityCard
               key={item.community.id}
+              rank={index + 1}
               recommendation={item}
               joining={join.isPending}
               onJoin={() => handleJoin(item.community)}
@@ -349,11 +355,13 @@ function JoinedCommunityCard({
 }
 
 function OtherCommunityCard({
+  rank,
   recommendation,
   joining,
   onJoin,
   onView,
 }: {
+  rank: number;
   recommendation: {
     community: Community;
     score: number;
@@ -366,6 +374,14 @@ function OtherCommunityCard({
 }) {
   const theme = useAppTheme();
   const { community, score, recentMembers7d, recentWorks7d } = recommendation;
+  const rankColor =
+    rank === 1
+      ? '#F59E0B'
+      : rank === 2
+      ? '#94A3B8'
+      : rank === 3
+      ? '#B45309'
+      : null;
 
   return (
     <View
@@ -382,6 +398,24 @@ function OtherCommunityCard({
         onPress={onView}
         style={styles.cardTop}
       >
+        <View
+          style={[
+            styles.rankBadge,
+            {
+              backgroundColor: rankColor ?? theme.colors.background,
+              borderColor: rankColor ?? theme.colors.border,
+            },
+          ]}
+        >
+          <Text
+            style={[
+              styles.rankText,
+              { color: rankColor ? '#ffffff' : theme.colors.textMuted },
+            ]}
+          >
+            {rank}
+          </Text>
+        </View>
         <CommunityAvatar
           color={community.avatarColor}
           name={community.name}
@@ -492,7 +526,20 @@ const styles = StyleSheet.create({
   },
   cardTop: {
     flexDirection: 'row',
+    alignItems: 'center',
     gap: 10,
+  },
+  rankBadge: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rankText: {
+    fontSize: 12,
+    fontWeight: '800',
   },
   avatar: {
     alignItems: 'center',
