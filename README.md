@@ -96,7 +96,7 @@ scripts/                  # 工具脚本（docs:check 文档状态校验等）
 ## 连接真实后端
 
 默认使用本地 Mock（离线）。设置 → 后端（数据来源）可切换「真实后端」并配置地址，支持保存、恢复默认与测试连接。
-默认地址集中在 [src/config.ts](src/config.ts)（`DEFAULT_API_BASE_URL = http://10.0.2.2:8080/api/v1`），运行时可在设置页覆盖并持久化。
+默认地址集中在 [src/config.ts](src/config.ts)（`DEFAULT_API_BASE_URL = http://139.196.201.132:8080/api/v1`），运行时可在设置页覆盖并持久化。
 
 真实后端：[zuiyu1998/feel](https://github.com/zuiyu1998/feel)（Rust，契约 v4.6）。本机运行：
 
@@ -105,7 +105,7 @@ scripts/                  # 工具脚本（docs:check 文档状态校验等）
 export DATABASE_URL=postgres://feel@127.0.0.1:55432/feel
 export ENABLE_DEV_API=true RATE_LIMIT_PER_MINUTE=0
 cargo run -- seed
-cargo run            # 监听 127.0.0.1:8080；模拟器用 10.0.2.2:8080
+cargo run            # 本地监听 127.0.0.1:8080；模拟器访问宿主机用 10.0.2.2:8080（需在设置页改地址）
 ```
 
 详细说明见 [docs/engineering/backend-integration.md](docs/engineering/backend-integration.md)。

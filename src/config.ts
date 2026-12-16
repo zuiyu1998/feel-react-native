@@ -3,10 +3,11 @@
  *
  * - 默认后端地址：可在「设置 → 后端（数据来源）」运行时覆盖并持久化；
  *   本文件只决定首次安装/恢复默认时的地址。
- * - 模拟器访问宿主机用 10.0.2.2；真机改为电脑局域网 IP；线上使用 HTTPS。
+ * - 默认指向线上后端 139.196.201.132:8080；本地调试可改为
+ *   http://10.0.2.2:8080/api/v1（模拟器访问宿主机）或局域网 IP。
  */
 export const APP_CONFIG = {
-  defaultApiBaseUrl: 'http://10.0.2.2:8080/api/v1',
+  defaultApiBaseUrl: 'http://139.196.201.132:8080/api/v1',
   requestTimeoutMs: 15_000,
 } as const;
 

@@ -23,12 +23,12 @@
 设置页「后端（数据来源）」提供：
 
 - **数据来源**：`本地 Mock` / `真实后端` 切换；
-- **后端地址**：默认 `http://10.0.2.2:8080/api/v1`（Android 模拟器通过 `10.0.2.2` 访问宿主机 8080）；
+- **后端地址**：默认 `http://139.196.201.132:8080/api/v1`（线上部署；本地调试可改为 `http://10.0.2.2:8080/api/v1` 让模拟器访问宿主机 8080，或局域网 IP）；
 - **测试连接**：请求 `GET /session`，成功提示当前会话（游客或昵称），失败提示网络/状态码；
 - **保存地址**：校验 `http(s)://` 前缀并持久化；
 - **恢复默认**：回到 [src/config.ts](../../src/config.ts) 中的 `DEFAULT_API_BASE_URL`。
 
-默认地址集中定义在 `src/config.ts`（`APP_CONFIG.defaultApiBaseUrl`，默认 `http://10.0.2.2:8080/api/v1`）；首次安装或恢复默认时使用该值，运行时在设置页覆盖后以 AsyncStorage 中的值为准。
+默认地址集中定义在 `src/config.ts`（`APP_CONFIG.defaultApiBaseUrl`，默认 `http://139.196.201.132:8080/api/v1`）；首次安装或恢复默认时使用该值，运行时在设置页覆盖后以 AsyncStorage 中的值为准。
 
 两者都持久化在 `feel/settings`（AsyncStorage，`useSettingsStore`），重启保留；切换模式或地址会清空 React Query 缓存并重新请求会话。
 
@@ -63,7 +63,7 @@ cargo run -- seed
 cargo run
 ```
 
-冒烟：`curl http://127.0.0.1:8080/healthz`。App 设置页切到「真实后端」，地址填 `http://10.0.2.2:8080/api/v1`，点「测试连接」应显示「已连接 · 当前为游客会话」。
+冒烟：`curl http://127.0.0.1:8080/healthz`。App 设置页切到「真实后端」，地址填 `http://139.196.201.132:8080/api/v1`，点「测试连接」应显示「已连接 · 当前为游客会话」。
 
 演示账号以 `cargo run -- seed` 为准（例如 `13800000001`，验证码固定 `123456`）；新用户可直接在 App 注册。
 

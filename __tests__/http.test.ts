@@ -120,7 +120,7 @@ describe('real backend (http mode, axios)', () => {
 
     state.resetSettings();
     expect(useSettingsStore.getState().apiBaseUrl).toBe(
-      'http://10.0.2.2:8080/api/v1',
+      'http://139.196.201.132:8080/api/v1',
     );
   });
 
@@ -180,7 +180,7 @@ describe('real backend (http mode, axios)', () => {
     expect(list[0].author.nickname).toBe('阿岚');
     expect(list[0].questionId).toBe('q1');
     expect(requestMock.mock.calls[0][0].url).toBe(
-      'http://10.0.2.2:8080/api/v1/works/q1/answers?limit=5',
+      'http://139.196.201.132:8080/api/v1/works/q1/answers?limit=5',
     );
   });
 
@@ -252,7 +252,7 @@ describe('real backend (http mode, axios)', () => {
 
     expect(list[0].author.nickname).toBe('林间');
     expect(requestMock.mock.calls[1][0].url).toBe(
-      'http://10.0.2.2:8080/api/v1/users/u1',
+      'http://139.196.201.132:8080/api/v1/users/u1',
     );
   });
 });
