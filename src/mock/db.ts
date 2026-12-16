@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { DEMO_PASSWORD, hashPassword } from './password';
 import { createSeedState } from './seed';
 import type { DbState } from './types';
 
@@ -40,6 +41,11 @@ export async function loadDb(): Promise<DbState> {
         users: (parsed.users ?? seed.users).map(user => ({
           ...user,
           nicknameChangedAt: user.nicknameChangedAt ?? null,
+        })),
+        accounts: (parsed.accounts ?? seed.accounts).map(account => ({
+          ...account,
+          // 旧版本 mock 账号没有密码：本地迁移为演示密码，避免升级后无法登录
+          passwordHash: account.passwordHash ?? hashPassword(DEMO_PASSWORD),
         })),
         signedIn: parsed.signedIn ?? true,
         // 旧版本没有 comments 字段：回填种子评论（显式空数组则尊重用户删除结果）。

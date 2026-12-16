@@ -19,6 +19,8 @@ import {
   reportComment,
   reportWork,
   resetMockData,
+  resetPassword,
+  changePassword,
   resolveReport,
   setUserRole,
   switchUser,
@@ -473,20 +475,40 @@ describe('registration', () => {
     const session = await register({
       phone: '13800138099',
       nickname: '新跑者',
+      password: 'password123',
     });
     expect(session.signedIn).toBe(true);
     expect(session.user?.nickname).toBe('新跑者');
     expect(session.token).toBeTruthy();
 
     await expect(
-      register({ phone: '13800138099', nickname: '另一个' }),
+      register({
+        phone: '13800138099',
+        nickname: '另一个',
+        password: 'password123',
+      }),
     ).rejects.toThrow('已注册');
     await expect(
-      register({ phone: '13800138098', nickname: '新跑者' }),
+      register({
+        phone: '13800138098',
+        nickname: '新跑者',
+        password: 'password123',
+      }),
     ).rejects.toThrow('昵称');
 
     await logout();
-    await expect(login('13800138098')).rejects.toThrow('尚未注册');
+    await expect(
+      login({ phone: '13800138098', password: 'password123' }),
+    ).rejects.toThrow('尚未注册');
+    await expect(
+      login({ phone: '13800138099', password: 'wrong-password' }),
+    ).rejects.toThrow('密码不正确');
+    await logout();
+    const relogin = await login({
+      phone: '13800138099',
+      password: 'password123',
+    });
+    expect(relogin.signedIn).toBe(true);
   });
 
   it('注销后同一手机号可以重新注册', async () => {
@@ -494,6 +516,7 @@ describe('registration', () => {
     const session = await register({
       phone: '13800138000',
       nickname: '回头跑者',
+      password: 'password123',
     });
     expect(session.user?.nickname).toBe('回头跑者');
   });
@@ -555,6 +578,60 @@ describe('Q&A works', () => {
 
     await deleteWork(question.id);
     await expect(fetchArticle(answer.id)).rejects.toThrow('作品不存在');
+  });
+});
+
+describe('password auth', () => {
+  beforeEach(async () => {
+    await resetMockData();
+  });
+
+  it('修改密码校验当前密码并生效', async () => {
+    await expect(
+      changePassword({
+        currentPassword: 'wrong',
+        newPassword: 'new-password-1',
+      }),
+    ).rejects.toThrow('当前密码不正确');
+
+    await changePassword({
+      currentPassword: 'feel-demo-123456',
+      newPassword: 'new-password-1',
+    });
+    await logout();
+
+    await expect(
+      login({ phone: '13800138000', password: 'feel-demo-123456' }),
+    ).rejects.toThrow('密码不正确');
+    const session = await login({
+      phone: '13800138000',
+      password: 'new-password-1',
+    });
+    expect(session.signedIn).toBe(true);
+  });
+
+  it('重置密码校验验证码并撤销会话', async () => {
+    await expect(
+      resetPassword({
+        phone: '13800138000',
+        code: '000000',
+        newPassword: 'reset-password-1',
+      }),
+    ).rejects.toThrow('验证码不正确');
+
+    await resetPassword({
+      phone: '13800138000',
+      code: '123456',
+      newPassword: 'reset-password-1',
+    });
+    const session = await fetchSession();
+    expect(session.signedIn).toBe(false);
+
+    const relogin = await login({
+      phone: '13800138000',
+      password: 'reset-password-1',
+    });
+    expect(relogin.signedIn).toBe(true);
   });
 });
 

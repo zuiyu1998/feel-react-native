@@ -1,4 +1,5 @@
 import { loadDb, resetDb as resetMockDb, saveDb } from './db';
+import { SMS_MOCK_CODE, hashPassword, isValidPassword } from './password';
 import { dispatchGrants, isMutual, topBadges } from './engine';
 import type {
   ActivityEvent,
@@ -1400,14 +1401,14 @@ export async function fetchActivityFeed(
 
 /** 资料编辑可选的头像颜色（系统生成的几何头像，不做照片墙）。 */
 export const AVATAR_COLORS = [
-  '#2f6fed',
-  '#0f9d58',
-  '#f29900',
-  '#d93025',
-  '#7b1fa2',
-  '#00838f',
-  '#ad1457',
-  '#3949ab',
+  '#F97316',
+  '#EF4444',
+  '#8B5CF6',
+  '#0EA5E9',
+  '#10B981',
+  '#F59E0B',
+  '#EC4899',
+  '#64748B',
 ] as const;
 
 const PHONE_PATTERN = /^1\d{10}$/;
@@ -1439,18 +1440,24 @@ export async function fetchSession(): Promise<Session> {
   };
 }
 
-/** mock 登录：手机号格式校验通过即登录（验证码由界面固定为 123456）。 */
-export async function login(phone: string): Promise<Session> {
-  if (!PHONE_PATTERN.test(phone.trim())) {
+/** mock 登录（v4.8）：手机号 + 密码；未注册 / 密码错误分别报错。 */
+export async function login(input: {
+  phone: string;
+  password: string;
+}): Promise<Session> {
+  if (!PHONE_PATTERN.test(input.phone.trim())) {
     throw new Error('请输入 11 位手机号');
   }
 
   const db = await loadDb();
   await delay();
 
-  const account = db.accounts.find(item => item.phone === phone.trim());
+  const account = db.accounts.find(item => item.phone === input.phone.trim());
   if (!account) {
     throw new Error('该手机号尚未注册，请先注册');
+  }
+  if (account.passwordHash !== hashPassword(input.password)) {
+    throw new Error('手机号或密码不正确');
   }
 
   db.currentUserId = account.userId;
@@ -1467,10 +1474,11 @@ export async function login(phone: string): Promise<Session> {
   };
 }
 
-/** 注册新用户（v4.3）：手机号 + 昵称，成功后自动登录。 */
+/** 注册新用户（v4.8）：手机号 + 昵称 + 密码，成功后自动登录。 */
 export async function register(input: {
   phone: string;
   nickname: string;
+  password: string;
 }): Promise<Session> {
   const phone = input.phone.trim();
   if (!PHONE_PATTERN.test(phone)) {
@@ -1479,6 +1487,9 @@ export async function register(input: {
   const nickname = input.nickname.trim();
   if (nickname.length < 2 || nickname.length > 20) {
     throw new Error('昵称需要 2–20 个字符');
+  }
+  if (!isValidPassword(input.password)) {
+    throw new Error('密码需要 8–64 个字符');
   }
 
   const db = await loadDb();
@@ -1506,7 +1517,11 @@ export async function register(input: {
   };
 
   db.users.push(user);
-  db.accounts.push({ userId: user.id, phone });
+  db.accounts.push({
+    userId: user.id,
+    phone,
+    passwordHash: hashPassword(input.password),
+  });
   db.currentUserId = user.id;
   db.signedIn = true;
   db.token = newToken();
@@ -1547,6 +1562,64 @@ export async function logout(): Promise<void> {
 
   db.signedIn = false;
   db.token = null;
+  await saveDb();
+}
+
+/** 忘记密码重置（v4.9）：手机号 + 验证码 + 新密码；成功后撤销该账号全部会话。 */
+export async function resetPassword(input: {
+  phone: string;
+  code: string;
+  newPassword: string;
+}): Promise<void> {
+  if (!PHONE_PATTERN.test(input.phone.trim())) {
+    throw new Error('请输入 11 位手机号');
+  }
+  if (!isValidPassword(input.newPassword)) {
+    throw new Error('密码需要 8–64 个字符');
+  }
+
+  const db = await loadDb();
+  await delay();
+
+  const account = db.accounts.find(item => item.phone === input.phone.trim());
+  if (!account) {
+    throw new Error('该手机号尚未注册');
+  }
+  if (input.code.trim() !== SMS_MOCK_CODE) {
+    throw new Error('验证码不正确');
+  }
+
+  account.passwordHash = hashPassword(input.newPassword);
+  if (db.currentUserId === account.userId) {
+    db.signedIn = false;
+    db.token = null;
+  }
+  await saveDb();
+}
+
+/** 修改密码（v4.9）：校验当前密码；成功后保留当前会话。 */
+export async function changePassword(input: {
+  currentPassword: string;
+  newPassword: string;
+}): Promise<void> {
+  const db = await loadDb();
+  await delay();
+
+  if (!db.signedIn) {
+    throw new Error('请先登录');
+  }
+  const account = db.accounts.find(item => item.userId === db.currentUserId);
+  if (!account) {
+    throw new Error('找不到当前账号');
+  }
+  if (account.passwordHash !== hashPassword(input.currentPassword)) {
+    throw new Error('当前密码不正确');
+  }
+  if (!isValidPassword(input.newPassword)) {
+    throw new Error('密码需要 8–64 个字符');
+  }
+
+  account.passwordHash = hashPassword(input.newPassword);
   await saveDb();
 }
 
@@ -1626,6 +1699,9 @@ export async function updateProfile(input: {
     user.nicknameChangedAt = new Date().toISOString();
   }
 
+  if (!(AVATAR_COLORS as readonly string[]).includes(input.avatarColor)) {
+    throw new Error('头像颜色不在可选范围');
+  }
   user.avatarColor = input.avatarColor;
   await saveDb();
   return user;

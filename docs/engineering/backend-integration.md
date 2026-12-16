@@ -5,10 +5,10 @@
 
 ## 1. 两种数据来源
 
-| 模式               | 说明                                                                              | 实现在                                  |
-| ------------------ | --------------------------------------------------------------------------------- | --------------------------------------- |
-| `mock`（默认）     | 纯本地、不联网，使用内置演示数据；便于离线演示与单测                              | `src/mock/services.ts`                  |
-| `http`（真实后端） | 按 [docs/contracts/openapi.yaml](../contracts/openapi.yaml)（v4.6）调用 HTTP 接口 | `src/api/http.ts` + `src/api/remote.ts` |
+| 模式               | 说明                                                                                | 实现在                                  |
+| ------------------ | ----------------------------------------------------------------------------------- | --------------------------------------- |
+| `mock`（默认）     | 纯本地、不联网，使用内置演示数据；便于离线演示与单测                                | `src/mock/services.ts`                  |
+| `http`（真实后端） | 按 [docs/contracts/openapi.yaml](../contracts/openapi.yaml)（v4.9.1）调用 HTTP 接口 | `src/api/http.ts` + `src/api/remote.ts` |
 
 页面与 hooks 只从 `src/api/services.ts`（门面）取数据；门面按设置里的 `backendMode` 在两套实现间切换，函数签名完全一致。
 
@@ -37,6 +37,7 @@
 
 ## 3. 认证与错误
 
+- 密码登录 `POST /auth/login { phone, password }`、密码注册 `POST /auth/register { phone, nickname, password }`、重置 `POST /auth/password/reset`、修改 `PATCH /me/password`（密码 8–64 字符）；
 - 登录 / 注册成功返回 `Session.token`，写入 `AsyncStorage`（`feel/auth-token`），后续请求自动带 `Authorization: Bearer <token>`；
 - 登出 / 注销会清空 token；`GET /session` 返回未登录时也清空；
 - 错误体 `{ code, message }` 映射为 `ApiError`（message 直接展示给用户）；网络失败/超时（15s）提示「无法连接后端（网络不可达/请求超时）：<baseUrl>」；
@@ -44,7 +45,7 @@
 
 ## 4. 真实后端运行
 
-后端仓库：[zuiyu1998/feel](https://github.com/zuiyu1998/feel)（Rust，实现契约 v4.6 全部 38 个路径 / 44 个操作）。
+后端仓库：[zuiyu1998/feel](https://github.com/zuiyu1998/feel)（Rust，需实现契约 v4.9.1；历史版本实现到 v4.6）。
 
 本地运行（需 Rust 1.85+ 与 PostgreSQL；本机 PostgreSQL 15 示例）：
 
@@ -65,11 +66,11 @@ cargo run
 
 冒烟：`curl http://127.0.0.1:8080/healthz`。App 设置页切到「真实后端」，地址填 `http://139.196.201.132:8080/api/v1`，点「测试连接」应显示「已连接 · 当前为游客会话」。
 
-演示账号以 `cargo run -- seed` 为准（例如 `13800000001`，验证码固定 `123456`）；新用户可直接在 App 注册。
+演示账号以 `cargo run -- seed` 为准（`13800000001`–`13800000004`，统一演示密码 `feel-demo-123456`）；新用户可在 App 用手机号 + 昵称 + 密码注册；忘记密码重置使用演示验证码 `123456`。
 
 ## 5. 契约覆盖
 
-`src/api/remote.ts` 覆盖契约 v4.6 中 App 使用的全部接口：会话/登录/注册/刷新/注销、资料、我的、社区成员与作品、推荐、作品详情/发布链路/UV/收藏/点赞/举报、评论（含点赞/编辑/举报）、第一印象与反馈、徽章、动态、媒体上传、导入草稿、审核举报/角色、`/dev/*`。
+`src/api/remote.ts` 覆盖契约 v4.9.1 中 App 使用的全部接口（含密码注册/登录、重置密码、修改密码）：会话/登录/注册/刷新/注销、资料、我的、社区成员与作品、推荐、作品详情/发布链路/UV/收藏/点赞/举报、评论（含点赞/编辑/举报）、第一印象与反馈、徽章、动态、媒体上传、导入草稿、审核举报/角色、`/dev/*`。
 
 说明：
 

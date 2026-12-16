@@ -17,7 +17,9 @@ import { AskQuestionScreen } from '../screens/AskQuestionScreen';
 import { QuestionDetailScreen } from '../screens/QuestionDetailScreen';
 import { RecommendedScreen } from '../screens/RecommendedScreen';
 import { WriteAnswerScreen } from '../screens/WriteAnswerScreen';
+import { ChangePasswordScreen } from '../screens/ChangePasswordScreen';
 import { RegisterScreen } from '../screens/RegisterScreen';
+import { ResetPasswordScreen } from '../screens/ResetPasswordScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { toNavigationTheme } from '../theme/theme';
 import { useAppTheme } from '../theme/useAppTheme';
@@ -160,6 +162,16 @@ export function RootNavigator() {
           component={RegisterScreen}
           name="Register"
           options={{ title: '注册', headerBackTitle: '返回' }}
+        />
+        <Stack.Screen
+          component={ResetPasswordScreen}
+          name="ResetPassword"
+          options={{ title: '重置密码', headerBackTitle: '返回' }}
+        />
+        <Stack.Screen
+          component={ChangePasswordScreen}
+          name="ChangePassword"
+          options={{ title: '修改密码', headerBackTitle: '返回' }}
         />
         <Stack.Screen
           component={EditProfileScreen}

@@ -158,6 +158,23 @@ export function SettingsScreen({
             <View style={styles.row}>
               <View style={styles.rowText}>
                 <Text style={[styles.rowTitle, { color: theme.colors.text }]}>
+                  修改密码
+                </Text>
+                <Text
+                  style={[styles.rowHint, { color: theme.colors.textMuted }]}
+                >
+                  校验当前密码后设置新密码（8–64 位）
+                </Text>
+              </View>
+              <AppButton
+                label="修改"
+                onPress={() => navigation.navigate('ChangePassword')}
+                variant="ghost"
+              />
+            </View>
+            <View style={styles.row}>
+              <View style={styles.rowText}>
+                <Text style={[styles.rowTitle, { color: theme.colors.text }]}>
                   注销账号
                 </Text>
                 <Text
@@ -184,7 +201,7 @@ export function SettingsScreen({
               <Text style={[styles.rowHint, { color: theme.colors.textMuted }]}>
                 {backendMode === 'mock'
                   ? '当前：本地 Mock（不联网，内置演示数据）'
-                  : '当前：真实后端（按 docs/contracts v4.6 契约）'}
+                  : '当前：真实后端（按 docs/contracts v4.9.1 契约）'}
               </Text>
             </View>
           </View>

@@ -191,12 +191,22 @@ export function fetchSession() {
   return impl().fetchSession();
 }
 
-export function login(phone: string) {
-  return impl().login(phone);
+export function login(input: Parameters<typeof mock.login>[0]) {
+  return impl().login(input);
 }
 
 export function register(input: Parameters<typeof mock.register>[0]) {
   return impl().register(input);
+}
+
+export function resetPassword(input: Parameters<typeof mock.resetPassword>[0]) {
+  return impl().resetPassword(input);
+}
+
+export function changePassword(
+  input: Parameters<typeof mock.changePassword>[0],
+) {
+  return impl().changePassword(input);
 }
 
 export function refreshSession() {

@@ -444,10 +444,13 @@ export async function fetchSession(): Promise<Session> {
   return session;
 }
 
-export async function login(phone: string): Promise<Session> {
+export async function login(input: {
+  phone: string;
+  password: string;
+}): Promise<Session> {
   const session = await apiRequest<Session>('/auth/login', {
     method: 'POST',
-    body: { phone },
+    body: input,
     auth: false,
   });
   return saveTokenFromSession(session);
@@ -456,6 +459,7 @@ export async function login(phone: string): Promise<Session> {
 export async function register(input: {
   phone: string;
   nickname: string;
+  password: string;
 }): Promise<Session> {
   const session = await apiRequest<Session>('/auth/register', {
     method: 'POST',
@@ -463,6 +467,28 @@ export async function register(input: {
     auth: false,
   });
   return saveTokenFromSession(session);
+}
+
+export async function resetPassword(input: {
+  phone: string;
+  code: string;
+  newPassword: string;
+}): Promise<void> {
+  await apiRequest<void>('/auth/password/reset', {
+    method: 'POST',
+    body: input,
+    auth: false,
+  });
+}
+
+export async function changePassword(input: {
+  currentPassword: string;
+  newPassword: string;
+}): Promise<void> {
+  await apiRequest<void>('/me/password', {
+    method: 'PATCH',
+    body: input,
+  });
 }
 
 export async function refreshSession(): Promise<Session> {

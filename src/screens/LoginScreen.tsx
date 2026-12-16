@@ -7,33 +7,34 @@ import { Screen } from '../components/Screen';
 import type { RootStackScreenProps } from '../navigation/types';
 import { useAppTheme } from '../theme/useAppTheme';
 
-const MOCK_CODE = '123456';
-
 export function LoginScreen({ navigation }: RootStackScreenProps<'Login'>) {
   const theme = useAppTheme();
   const login = useLogin();
   const [phone, setPhone] = useState('');
-  const [code, setCode] = useState('');
+  const [password, setPassword] = useState('');
 
   const submit = () => {
     if (!/^1\d{10}$/.test(phone.trim())) {
       Alert.alert('手机号格式不对', '请输入 11 位手机号。');
       return;
     }
-    if (code.trim() !== MOCK_CODE) {
-      Alert.alert('验证码不对', `演示环境验证码固定为 ${MOCK_CODE}。`);
+    if (password.length === 0) {
+      Alert.alert('请输入密码', '密码不能为空。');
       return;
     }
-    login.mutate(phone.trim(), {
-      onSuccess: () => {
-        if (navigation.canGoBack()) {
-          navigation.goBack();
-        } else {
-          navigation.navigate('Tabs', { screen: 'Community' });
-        }
+    login.mutate(
+      { phone: phone.trim(), password },
+      {
+        onSuccess: () => {
+          if (navigation.canGoBack()) {
+            navigation.goBack();
+          } else {
+            navigation.navigate('Tabs', { screen: 'Community' });
+          }
+        },
+        onError: (error: Error) => Alert.alert('登录失败', error.message),
       },
-      onError: (error: Error) => Alert.alert('登录失败', error.message),
-    });
+    );
   };
 
   return (
@@ -43,9 +44,8 @@ export function LoginScreen({ navigation }: RootStackScreenProps<'Login'>) {
           登录 feel
         </Text>
         <Text style={[styles.hint, { color: theme.colors.textMuted }]}>
-          手机号必填；不提供密码登录。演示环境验证码固定为 {MOCK_CODE}；Mock
-          演示账号 13800138000，真实后端种子账号
-          13800000001。未注册的手机号请先注册。
+          手机号 + 密码登录。演示账号：Mock 13800138000 / 真实后端 13800000001，
+          演示密码 feel-demo-123456。未注册的手机号请先注册。
         </Text>
 
         <Text style={[styles.label, { color: theme.colors.textMuted }]}>
@@ -70,15 +70,17 @@ export function LoginScreen({ navigation }: RootStackScreenProps<'Login'>) {
         />
 
         <Text style={[styles.label, { color: theme.colors.textMuted }]}>
-          验证码
+          密码
         </Text>
         <TextInput
-          accessibilityLabel="验证码"
-          keyboardType="number-pad"
-          maxLength={6}
-          onChangeText={setCode}
-          placeholder={MOCK_CODE}
+          accessibilityLabel="密码"
+          autoCapitalize="none"
+          autoCorrect={false}
+          maxLength={64}
+          onChangeText={setPassword}
+          placeholder="8–64 个字符"
           placeholderTextColor={theme.colors.textMuted}
+          secureTextEntry
           style={[
             styles.input,
             {
@@ -87,10 +89,20 @@ export function LoginScreen({ navigation }: RootStackScreenProps<'Login'>) {
               backgroundColor: theme.colors.card,
             },
           ]}
-          value={code}
+          value={password}
         />
 
-        <AppButton disabled={login.isPending} label="登录" onPress={submit} />
+        <AppButton
+          disabled={login.isPending}
+          label={login.isPending ? '登录中…' : '登录'}
+          onPress={submit}
+        />
+
+        <AppButton
+          label="忘记密码？"
+          onPress={() => navigation.navigate('ResetPassword')}
+          variant="ghost"
+        />
 
         <AppButton
           label="没有账号？去注册"
@@ -111,7 +123,7 @@ export function LoginScreen({ navigation }: RootStackScreenProps<'Login'>) {
         />
 
         <Text style={[styles.hint, { color: theme.colors.textMuted }]}>
-          游客可以浏览社区、文章与第一印象；创作、反馈、收藏、连接需要登录。
+          游客可以浏览社区、文章与第一印象；反馈、收藏、点赞、评论需要登录。
         </Text>
       </ScrollView>
     </Screen>

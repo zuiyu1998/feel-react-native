@@ -64,7 +64,11 @@ describe('real backend (http mode, axios)', () => {
     );
 
     await expect(
-      register({ phone: '13800138099', nickname: '新跑者' }),
+      register({
+        phone: '13800138099',
+        nickname: '新跑者',
+        password: 'password123',
+      }),
     ).rejects.toThrow('该手机号已注册');
   });
 
@@ -90,7 +94,7 @@ describe('real backend (http mode, axios)', () => {
         }),
       );
 
-    await login('13800138000');
+    await login({ phone: '13800138000', password: 'feel-demo-123456' });
     await fetchArticle('a1');
 
     const config = requestMock.mock.calls[1][0];

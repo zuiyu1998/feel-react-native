@@ -25,7 +25,7 @@ src/
   api/
     impressions.ts        # query key 工厂 + useCommunityMembers / usePersonDetail / useFeedback
     http.ts               # axios 客户端（可配置 baseURL、Bearer、超时、错误映射）
-  remote.ts             # 真实后端接口实现（契约 v4.7.1）
+  remote.ts             # 真实后端接口实现（契约 v4.9.1）
   services.ts           # mock / http 门面
     queryClient.ts        # 全局 QueryClient 默认配置
     useQueryAppFocus.ts   # AppState → TanStack Query focusManager
@@ -67,8 +67,10 @@ scripts/                  # 工具脚本（docs:check 文档状态校验等）
 | [docs/design/screens/my-profile.md](docs/design/screens/my-profile.md)             | 已完成 | 我的：B 站式个人中心（数据三格 / 徽章墙 / 快捷入口 / 游客登录）                                              |
 | [docs/design/screens/recommended.md](docs/design/screens/recommended.md)           | 已完成 | 推荐：双列封面流（图文 / 视频），点作者进第一印象                                                            |
 | [docs/design/screens/activity.md](docs/design/screens/activity.md)                 | 已完成 | 动态：作品封面/摘要/数据与徽章详情，支持类型筛选                                                             |
-| [docs/design/screens/login.md](docs/design/screens/login.md)                       | 已完成 | 登录：手机号 + 固定验证码，游客可浏览                                                                        |
-| [docs/design/screens/register.md](docs/design/screens/register.md)                 | 已完成 | 注册：手机号 + 昵称，自动登录，注销后可重注册                                                                |
+| [docs/design/screens/login.md](docs/design/screens/login.md)                       | 已完成 | 登录：手机号 + 密码（忘记密码 / 去注册入口），游客可浏览                                                     |
+| [docs/design/screens/register.md](docs/design/screens/register.md)                 | 已完成 | 注册：手机号 + 昵称 + 密码，自动登录，注销后可重注册                                                         |
+| [docs/design/screens/reset-password.md](docs/design/screens/reset-password.md)     | 已完成 | 重置密码：手机号 + 验证码（演示 123456）+ 新密码                                                             |
+| [docs/design/screens/change-password.md](docs/design/screens/change-password.md)   | 已完成 | 修改密码：校验当前密码，设置 8–64 位新密码                                                                   |
 | [docs/design/screens/edit-profile.md](docs/design/screens/edit-profile.md)         | 已完成 | 编辑资料：昵称（30 天限改）+ 头像颜色                                                                        |
 | [docs/design/screens/connections.md](docs/design/screens/connections.md)           | 已废除 | 已连接：双向成立结果页（MVP 无对话）                                                                         |
 | [docs/design/screens/dev-panel.md](docs/design/screens/dev-panel.md)               | 已完成 | 开发面板：模拟阅读、推进一天、重置数据                                                                       |
@@ -96,10 +98,10 @@ scripts/                  # 工具脚本（docs:check 文档状态校验等）
 
 ## 连接真实后端
 
-默认使用本地 Mock（离线）。设置 → 后端（数据来源）可切换「真实后端」并配置地址，支持保存、恢复默认与测试连接。
+默认使用本地 Mock（离线）。设置 → 后端（数据来源）可切换「真实后端」并配置地址，支持保存、恢复默认与测试连接。演示账号密码统一 eel-demo-123456（Mock 13800138000；真实后端种子 13800000001–13800000004）。
 默认地址集中在 [src/config.ts](src/config.ts)（`DEFAULT_API_BASE_URL = http://139.196.201.132:8080/api/v1`），运行时可在设置页覆盖并持久化。
 
-真实后端：[zuiyu1998/feel](https://github.com/zuiyu1998/feel)（Rust，契约 v4.6）。本机运行：
+真实后端：[zuiyu1998/feel](https://github.com/zuiyu1998/feel)（Rust，契约 v4.9.1）。本机运行：
 
 ```sh
 # 后端仓库内（需 PostgreSQL；开发可用本机一次性库，见后端 README）

@@ -14,6 +14,8 @@ export function RegisterScreen({
   const register = useRegister();
   const [phone, setPhone] = useState('');
   const [nickname, setNickname] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
 
   const submit = () => {
     if (!/^1\d{10}$/.test(phone.trim())) {
@@ -24,9 +26,17 @@ export function RegisterScreen({
       Alert.alert('无法注册', '昵称需要 2–20 个字符');
       return;
     }
+    if (password.length < 8 || password.length > 64) {
+      Alert.alert('无法注册', '密码需要 8–64 个字符');
+      return;
+    }
+    if (password !== confirmPassword) {
+      Alert.alert('无法注册', '两次输入的密码不一致');
+      return;
+    }
 
     register.mutate(
-      { phone: phone.trim(), nickname: nickname.trim() },
+      { phone: phone.trim(), nickname: nickname.trim(), password },
       {
         onSuccess: () => {
           navigation.reset({
@@ -46,7 +56,8 @@ export function RegisterScreen({
           创建新账号
         </Text>
         <Text style={[styles.hint, { color: theme.colors.textMuted }]}>
-          手机号只用于登录；昵称 2–20 字，注册后 30 天内只能修改一次。
+          手机号只用于登录；昵称 2–20 字（30 天内只能修改一次）；密码 8–64
+          个字符。
         </Text>
 
         <Text style={[styles.label, { color: theme.colors.textMuted }]}>
@@ -88,6 +99,52 @@ export function RegisterScreen({
             },
           ]}
           value={nickname}
+        />
+
+        <Text style={[styles.label, { color: theme.colors.textMuted }]}>
+          密码
+        </Text>
+        <TextInput
+          accessibilityLabel="密码"
+          autoCapitalize="none"
+          autoCorrect={false}
+          maxLength={64}
+          onChangeText={setPassword}
+          placeholder="8–64 个字符"
+          placeholderTextColor={theme.colors.textMuted}
+          secureTextEntry
+          style={[
+            styles.input,
+            {
+              color: theme.colors.text,
+              borderColor: theme.colors.border,
+              backgroundColor: theme.colors.card,
+            },
+          ]}
+          value={password}
+        />
+
+        <Text style={[styles.label, { color: theme.colors.textMuted }]}>
+          确认密码
+        </Text>
+        <TextInput
+          accessibilityLabel="确认密码"
+          autoCapitalize="none"
+          autoCorrect={false}
+          maxLength={64}
+          onChangeText={setConfirmPassword}
+          placeholder="再输入一次密码"
+          placeholderTextColor={theme.colors.textMuted}
+          secureTextEntry
+          style={[
+            styles.input,
+            {
+              color: theme.colors.text,
+              borderColor: theme.colors.border,
+              backgroundColor: theme.colors.card,
+            },
+          ]}
+          value={confirmPassword}
         />
 
         <AppButton

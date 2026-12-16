@@ -1,4 +1,5 @@
 import { evaluateRules } from './engine';
+import { DEMO_PASSWORD, hashPassword } from './password';
 import type {
   Article,
   ArticleStats,
@@ -580,6 +581,7 @@ export function createSeedState(): DbState {
     accounts: USERS.map((user, index) => ({
       userId: user.id,
       phone: String(13800138000 + index),
+      passwordHash: hashPassword(DEMO_PASSWORD),
     })),
     users: USERS.map(user => {
       if (user.id === 'u10') {

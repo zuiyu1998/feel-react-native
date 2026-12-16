@@ -2,12 +2,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useBackendScope } from './backendScope';
 
 import {
+  changePassword,
   deleteAccount,
   fetchSession,
   login,
   logout,
   refreshSession,
   register,
+  resetPassword,
   switchUser,
   updateProfile,
 } from './services';
@@ -29,7 +31,7 @@ export function useLogin() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (phone: string) => login(phone),
+    mutationFn: (input: { phone: string; password: string }) => login(input),
     onSuccess: () => {
       queryClient.invalidateQueries();
     },
@@ -41,7 +43,35 @@ export function useRegister() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (input: { phone: string; nickname: string }) => register(input),
+    mutationFn: (input: {
+      phone: string;
+      nickname: string;
+      password: string;
+    }) => register(input),
+    onSuccess: () => {
+      queryClient.invalidateQueries();
+    },
+  });
+}
+
+/** 忘记密码重置（v4.9）。 */
+export function useResetPassword() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: resetPassword,
+    onSuccess: () => {
+      queryClient.clear();
+    },
+  });
+}
+
+/** 修改密码（v4.9）。 */
+export function useChangePassword() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: changePassword,
     onSuccess: () => {
       queryClient.invalidateQueries();
     },

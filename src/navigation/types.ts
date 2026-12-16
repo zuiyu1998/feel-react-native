@@ -18,6 +18,8 @@ export type RootStackParamList = {
   Settings: undefined;
   Login: undefined;
   Register: undefined;
+  ResetPassword: undefined;
+  ChangePassword: undefined;
   EditProfile: undefined;
 };
 
