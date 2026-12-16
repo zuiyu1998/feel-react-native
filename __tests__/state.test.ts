@@ -7,6 +7,30 @@ import {
   fetchArticle,
   fetchArticleComments,
   fetchCommunityArticles,
+  fetchCommunities,
+  fetchCommunity,
+  fetchCommunityMembersOf,
+  fetchCommunityStats,
+  fetchCommunityWorks,
+  fetchRecommendedCommunityWorks,
+  fetchMyCommunities,
+  joinCommunity,
+  leaveCommunity,
+  createCommunity,
+  updateCommunity,
+  updateCommunityMemberRole,
+  removeCommunityMember,
+  transferCommunityOwner,
+  muteCommunityMember,
+  unmuteCommunityMember,
+  banCommunityMember,
+  unbanCommunityMember,
+  fetchAnnouncements,
+  createAnnouncement,
+  deleteAnnouncement,
+  pinCommunityWork,
+  unpinCommunityWork,
+  fetchActivityFeed,
   fetchMyProfile,
   fetchMyWorks,
   fetchQuestionAnswers,
@@ -519,6 +543,169 @@ describe('registration', () => {
       password: 'password123',
     });
     expect(session.user?.nickname).toBe('回头跑者');
+  });
+});
+
+describe('community refactor', () => {
+  beforeEach(async () => {
+    await resetMockData();
+  });
+
+  it('多社区列表、加入退出与作品隔离', async () => {
+    const list = await fetchCommunities();
+    expect(list.length).toBeGreaterThanOrEqual(3);
+    const home = list.find(item => item.id === 'c-run');
+    expect(home?.joined).toBe(true);
+    expect(home?.myRole).toBe('owner');
+
+    const trail = list.find(item => item.id === 'c-trail');
+    expect(trail?.joined).toBe(false);
+
+    const trailWorks = await fetchCommunityWorks('c-trail');
+    expect(trailWorks.length).toBeGreaterThan(0);
+    expect(trailWorks.every(item => item.id.startsWith('c2'))).toBe(true);
+    const pinned = await fetchCommunityWorks('c-trail', { feed: 'pinned' });
+    expect(pinned.map(item => item.id)).toEqual(['c2a1']);
+    const recommended = await fetchRecommendedCommunityWorks('c-trail');
+    expect(recommended.some(item => item.id === 'c2a1')).toBe(true);
+
+    await joinCommunity('c-trail');
+    const mine = await fetchMyCommunities();
+    expect(
+      mine.some(
+        item => item.role === 'member' && item.community.id === 'c-trail',
+      ),
+    ).toBe(true);
+    const afterJoin = await fetchCommunity('c-trail');
+    expect(afterJoin.joined).toBe(true);
+
+    await leaveCommunity('c-trail');
+    const afterLeave = await fetchCommunity('c-trail');
+    expect(afterLeave.joined).toBe(false);
+
+    // 加入社区后才能在该社区发作品
+    await expect(
+      createWork({
+        title: '未加入社区发帖',
+        body: 'x',
+        kind: 'article',
+        coverColor: '#10B981',
+        communityId: 'c-trail',
+      }),
+    ).rejects.toThrow('请先加入');
+    await joinCommunity('c-trail');
+    const work = await createWork({
+      title: '社区隔离测试',
+      body: 'x',
+      kind: 'article',
+      coverColor: '#10B981',
+      communityId: 'c-trail',
+    });
+    expect(work.communityId).toBe('c-trail');
+  });
+
+  it('创建/编辑社区、公告与置顶精选', async () => {
+    const created = await createCommunity({
+      name: '夜跑小队',
+      description: '晚上一起跑步',
+      avatarColor: '#F97316',
+      rules: '注意安全',
+    });
+    expect(created.myRole).toBe('owner');
+    expect(created.joined).toBe(true);
+
+    const updated = await updateCommunity(created.id, { name: '晨跑小队' });
+    expect(updated.name).toBe('晨跑小队');
+
+    const ann = await createAnnouncement(created.id, {
+      title: '第一次约跑',
+      body: '周三晚 8 点',
+      pinned: true,
+    });
+    const anns = await fetchAnnouncements(created.id);
+    expect(anns.map(item => item.id)).toContain(ann.id);
+    const detail = await fetchCommunity(created.id);
+    expect(detail.latestAnnouncement?.title).toBe('第一次约跑');
+    await deleteAnnouncement(created.id, ann.id);
+    expect((await fetchAnnouncements(created.id)).length).toBe(0);
+
+    await pinCommunityWork('c-run', { workId: 'a2', kind: 'pin' });
+    const pinned = await fetchCommunityWorks('c-run', { feed: 'pinned' });
+    expect(pinned.some(item => item.id === 'a2')).toBe(true);
+    await unpinCommunityWork('c-run', 'a2', 'pin');
+    const after = await fetchCommunityWorks('c-run', { feed: 'pinned' });
+    expect(after.some(item => item.id === 'a2')).toBe(false);
+  });
+
+  it('成员角色、移除、禁言封禁与转让', async () => {
+    const members = await fetchCommunityMembersOf('c-run', { role: 'member' });
+    expect(members.length).toBeGreaterThan(0);
+    expect(members.every(item => item.role === 'member')).toBe(true);
+
+    await updateCommunityMemberRole('c-run', 'u4', 'moderator');
+    const mods = await fetchCommunityMembersOf('c-run', { role: 'moderator' });
+    expect(mods.some(item => item.user.id === 'u4')).toBe(true);
+
+    // 成员不能管理角色
+    await switchUser('u4');
+    await expect(
+      updateCommunityMemberRole('c-run', 'u5', 'moderator'),
+    ).rejects.toThrow('没有权限');
+    await switchUser('u1');
+
+    // 移除主社区成员（还有 c-trail 可切换）
+    await removeCommunityMember('c-run', 'u6');
+    expect(
+      (await fetchCommunityMembersOf('c-run')).some(
+        item => item.user.id === 'u6',
+      ),
+    ).toBe(false);
+    const u6 = (await fetchCommunities()).find(item => item.id === 'c-trail');
+    expect(u6).toBeDefined();
+
+    // 禁言后不能评论/发帖
+    await muteCommunityMember('c-run', 'u5', 3600);
+    await switchUser('u5');
+    await expect(
+      createWork({
+        title: '禁言测试',
+        body: 'x',
+        kind: 'article',
+        coverColor: '#F97316',
+      }),
+    ).rejects.toThrow('禁言');
+    await switchUser('u1');
+    await unmuteCommunityMember('c-run', 'u5');
+
+    // 封禁后不能重新加入
+    await banCommunityMember('c-run', 'u8', '测试');
+    await switchUser('u8');
+    await expect(joinCommunity('c-run')).rejects.toThrow('封禁');
+    await switchUser('u1');
+    await unbanCommunityMember('c-run', 'u8');
+    await switchUser('u8');
+    await expect(joinCommunity('c-run')).resolves.toBeTruthy();
+    await switchUser('u1');
+
+    // 转让 owner
+    const newOwner = await transferCommunityOwner('c-run', 'u2');
+    expect(newOwner.role).toBe('owner');
+    const membersAfter = await fetchCommunityMembersOf('c-run', {
+      role: 'admin',
+    });
+    expect(membersAfter.some(item => item.user.id === 'u1')).toBe(true);
+  });
+
+  it('社区统计与动态按社区过滤', async () => {
+    const stats = await fetchCommunityStats('c-run');
+    expect(stats.memberCount).toBe(12);
+    expect(stats.workCount).toBeGreaterThan(0);
+    expect(stats.totalViews).toBeGreaterThan(0);
+    expect(stats.commentCount).toBeGreaterThan(0);
+
+    const activity = await fetchActivityFeed({ communityId: 'c-trail' });
+    expect(activity.length).toBeGreaterThan(0);
+    expect(activity.some(event => event.id === 'article:c2a1')).toBe(true);
   });
 });
 

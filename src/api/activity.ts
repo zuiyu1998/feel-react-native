@@ -8,10 +8,10 @@ export const activityKeys = {
   feed: () => [...activityKeys.all, 'feed'] as const,
 };
 
-export function useActivityFeed() {
+export function useActivityFeed(query?: { communityId?: string }) {
   const scope = useBackendScope();
   return useQuery({
-    queryKey: [...activityKeys.feed(), scope],
-    queryFn: () => fetchActivityFeed(),
+    queryKey: [...activityKeys.feed(), query ?? null, scope],
+    queryFn: () => fetchActivityFeed(query),
   });
 }

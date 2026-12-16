@@ -1,10 +1,14 @@
 import { evaluateRules } from './engine';
 import { DEMO_PASSWORD, hashPassword } from './password';
 import type {
+  Announcement,
   Article,
   ArticleStats,
   BadgeRule,
   Comment,
+  CommunityMembership,
+  CommunityPin,
+  CommunityRecord,
   DbState,
   Reaction,
   User,
@@ -433,6 +437,158 @@ const ANSWER_SEEDS: [
   ],
 ];
 
+const COMMUNITIES: CommunityRecord[] = [
+  {
+    id: COMMUNITY.id,
+    name: '跑步',
+    description: '城市路跑与日常训练：配速、跑量、装备与比赛经验。',
+    avatarColor: '#F97316',
+    rules: '友善交流、不发布广告；训练建议请结合自身情况。',
+    status: 'active',
+    createdAt: '2026-11-01T08:00:00.000Z',
+    updatedAt: '2026-12-01T08:00:00.000Z',
+    creatorId: 'u1',
+  },
+  {
+    id: 'c-trail',
+    name: '越野跑',
+    description: '山路、越野赛事、装备与户外安全经验分享。',
+    avatarColor: '#10B981',
+    rules: '安全第一；分享路线请注明难度与补给点。',
+    status: 'active',
+    createdAt: '2026-11-20T08:00:00.000Z',
+    updatedAt: '2026-12-05T08:00:00.000Z',
+    creatorId: 'u2',
+  },
+  {
+    id: 'c-marathon',
+    name: '马拉松训练',
+    description: '从 5 公里到全马的训练计划、配速策略与赛后恢复。',
+    avatarColor: '#8B5CF6',
+    rules: '理性训练，量力而行；不鼓励带伤硬撑。',
+    status: 'active',
+    createdAt: '2026-12-01T08:00:00.000Z',
+    updatedAt: '2026-12-08T08:00:00.000Z',
+    creatorId: 'u3',
+  },
+];
+
+const ALL_USER_IDS = [
+  'u1',
+  'u2',
+  'u3',
+  'u4',
+  'u5',
+  'u6',
+  'u7',
+  'u8',
+  'u9',
+  'u10',
+  'u11',
+  'u12',
+];
+
+const COMMUNITY_MEMBERS: CommunityMembership[] = [
+  ...ALL_USER_IDS.map((userId, index) => ({
+    communityId: COMMUNITY.id,
+    userId,
+    role: (userId === 'u1'
+      ? 'owner'
+      : userId === 'u2'
+      ? 'admin'
+      : userId === 'u3' || userId === 'u10'
+      ? 'moderator'
+      : 'member') as CommunityMembership['role'],
+    joinedAt: new Date(Date.UTC(2026, 10, 1 + index, 8, 0, 0)).toISOString(),
+  })),
+  ...['u2', 'u4', 'u5', 'u6', 'u7', 'u8'].map((userId, index) => ({
+    communityId: 'c-trail',
+    userId,
+    role: (userId === 'u2'
+      ? 'owner'
+      : userId === 'u4'
+      ? 'admin'
+      : 'member') as CommunityMembership['role'],
+    joinedAt: new Date(Date.UTC(2026, 10, 20 + index, 8, 0, 0)).toISOString(),
+  })),
+  ...['u3', 'u5', 'u9', 'u10', 'u11', 'u12'].map((userId, index) => ({
+    communityId: 'c-marathon',
+    userId,
+    role: (userId === 'u3'
+      ? 'owner'
+      : userId === 'u5'
+      ? 'admin'
+      : 'member') as CommunityMembership['role'],
+    joinedAt: new Date(Date.UTC(2026, 11, 1 + index, 8, 0, 0)).toISOString(),
+  })),
+];
+
+const ANNOUNCEMENTS: Announcement[] = [
+  {
+    id: 'ann-1',
+    communityId: COMMUNITY.id,
+    authorId: 'u1',
+    title: '跑步社区公告：一起维护训练氛围',
+    body: '欢迎分享训练日常与比赛经验；提问前可先看看精选内容。',
+    pinned: true,
+    createdAt: '2026-12-01T08:00:00.000Z',
+    updatedAt: '2026-12-01T08:00:00.000Z',
+  },
+  {
+    id: 'ann-2',
+    communityId: COMMUNITY.id,
+    authorId: 'u2',
+    title: '本周话题：冬训如何坚持',
+    body: '天气转冷，大家是怎么安排晨跑和热身的？欢迎发帖讨论。',
+    pinned: false,
+    createdAt: '2026-12-10T08:00:00.000Z',
+    updatedAt: '2026-12-10T08:00:00.000Z',
+  },
+  {
+    id: 'ann-3',
+    communityId: 'c-trail',
+    authorId: 'u2',
+    title: '越野跑社区须知',
+    body: '分享路线请注明距离、累计爬升和补给点；夜跑务必结伴并带头灯。',
+    pinned: true,
+    createdAt: '2026-12-05T08:00:00.000Z',
+    updatedAt: '2026-12-05T08:00:00.000Z',
+  },
+];
+
+const COMMUNITY_PINS: CommunityPin[] = [
+  {
+    communityId: COMMUNITY.id,
+    workId: 'a1',
+    kind: 'pin',
+    pinnedAt: '2026-12-11T08:00:00.000Z',
+  },
+  {
+    communityId: COMMUNITY.id,
+    workId: 'v1',
+    kind: 'feature',
+    pinnedAt: '2026-12-11T08:00:00.000Z',
+  },
+  {
+    communityId: 'c-trail',
+    workId: 'c2a1',
+    kind: 'pin',
+    pinnedAt: '2026-12-12T08:00:00.000Z',
+  },
+  {
+    communityId: 'c-trail',
+    workId: 'c2v1',
+    kind: 'feature',
+    pinnedAt: '2026-12-12T08:00:00.000Z',
+  },
+  {
+    communityId: 'c-marathon',
+    workId: 'c3a1',
+    kind: 'feature',
+    pinnedAt: '2026-12-12T08:00:00.000Z',
+  },
+];
+
 export function createSeedState(): DbState {
   const articleWorks: Article[] = ARTICLE_SEEDS.map(
     ([authorId, title, ,], index) => {
@@ -532,11 +688,60 @@ export function createSeedState(): DbState {
     },
   );
 
+  const otherCommunityWorks: Article[] = [
+    {
+      id: 'c2a1',
+      authorId: 'u4',
+      communityId: 'c-trail',
+      title: '越野跑入门：从 10 公里山路开始',
+      body: '第一次越野跑建议从成熟路线、10 公里以内、累计爬升 300 米左右开始，穿抓地力好的越野鞋，随身带水与能量胶。',
+      status: 'published' as const,
+      publishedAt: '2026-12-09T08:00:00.000Z',
+      updatedAt: '2026-12-09T08:00:00.000Z',
+      kind: 'article' as const,
+      coverColor: '#10B981',
+      coverUrl: null,
+      durationSeconds: null,
+      questionId: null,
+    },
+    {
+      id: 'c2v1',
+      authorId: 'u2',
+      communityId: 'c-trail',
+      title: '雨战越野：泥地跑法实测',
+      body: '（演示数据）视频作品占位：雨天越野的下坡步频与落地方式。',
+      status: 'published' as const,
+      publishedAt: '2026-12-10T08:00:00.000Z',
+      updatedAt: '2026-12-10T08:00:00.000Z',
+      kind: 'video' as const,
+      coverColor: '#F97316',
+      coverUrl: null,
+      durationSeconds: 745,
+      questionId: null,
+    },
+    {
+      id: 'c3a1',
+      authorId: 'u3',
+      communityId: 'c-marathon',
+      title: '马拉松训练周期怎么排',
+      body: '全马备赛建议 16–20 周，分为基础期、强化期、专项期和减量期；每周跑量增幅不要超过 10%，每 3–4 周安排一个恢复周。',
+      status: 'published' as const,
+      publishedAt: '2026-12-11T08:00:00.000Z',
+      updatedAt: '2026-12-11T08:00:00.000Z',
+      kind: 'article' as const,
+      coverColor: '#8B5CF6',
+      coverUrl: null,
+      durationSeconds: null,
+      questionId: null,
+    },
+  ];
+
   const articles: Article[] = [
     ...articleWorks,
     ...videoWorks,
     ...questionWorks,
     ...answerWorks,
+    ...otherCommunityWorks,
   ];
 
   const stats: ArticleStats[] = [
@@ -568,6 +773,9 @@ export function createSeedState(): DbState {
       savedBy: 0,
       likes: 4 + index,
     })),
+    { articleId: 'c2a1', views: 30, uniqueViews: 6, savedBy: 1, likes: 8 },
+    { articleId: 'c2v1', views: 22, uniqueViews: 5, savedBy: 1, likes: 4 },
+    { articleId: 'c3a1', views: 36, uniqueViews: 7, savedBy: 2, likes: 9 },
   ];
 
   return {
@@ -592,7 +800,11 @@ export function createSeedState(): DbState {
       }
       return user;
     }),
-    community: COMMUNITY,
+    communities: COMMUNITIES,
+    communityMembers: COMMUNITY_MEMBERS,
+    announcements: ANNOUNCEMENTS,
+    communityPins: COMMUNITY_PINS,
+    communitySanctions: [],
     articles,
     stats,
     rules: RULES,

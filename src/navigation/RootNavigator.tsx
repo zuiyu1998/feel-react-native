@@ -7,7 +7,11 @@ import { Icon } from '../components/Icon';
 import { ActivityScreen } from '../screens/ActivityScreen';
 import { ArticleDetailScreen } from '../screens/ArticleDetailScreen';
 import { BadgeDetailScreen } from '../screens/BadgeDetailScreen';
+import { CommunityDetailScreen } from '../screens/CommunityDetailScreen';
+import { CommunityListScreen } from '../screens/CommunityListScreen';
+import { CommunityManageScreen } from '../screens/CommunityManageScreen';
 import { CommunityScreen } from '../screens/CommunityScreen';
+import { CreateCommunityScreen } from '../screens/CreateCommunityScreen';
 import { DevPanelScreen } from '../screens/DevPanelScreen';
 import { EditProfileScreen } from '../screens/EditProfileScreen';
 import { LoginScreen } from '../screens/LoginScreen';
@@ -147,6 +151,26 @@ export function RootNavigator() {
           component={DevPanelScreen}
           name="DevPanel"
           options={{ title: '开发面板', headerBackTitle: '返回' }}
+        />
+        <Stack.Screen
+          component={CommunityListScreen}
+          name="Communities"
+          options={{ title: '社区列表', headerBackTitle: '返回' }}
+        />
+        <Stack.Screen
+          component={CommunityDetailScreen}
+          name="CommunityDetail"
+          options={{ title: '社区', headerBackTitle: '返回' }}
+        />
+        <Stack.Screen
+          component={CreateCommunityScreen}
+          name="CreateCommunity"
+          options={{ title: '创建社区', headerBackTitle: '返回' }}
+        />
+        <Stack.Screen
+          component={CommunityManageScreen}
+          name="CommunityManage"
+          options={{ title: '社区管理', headerBackTitle: '返回' }}
         />
         <Stack.Screen
           component={SettingsScreen}

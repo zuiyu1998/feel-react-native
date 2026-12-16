@@ -3,15 +3,24 @@ import { SMS_MOCK_CODE, hashPassword, isValidPassword } from './password';
 import { dispatchGrants, isMutual, topBadges } from './engine';
 import type {
   ActivityEvent,
+  Announcement,
   Article,
   ArticleStats,
   ArticleView,
   BadgeDetail,
   CommentThread,
   CommentWithAuthor,
-  DbState,
+  Community,
   CommunityMember,
+  CommunityPin,
+  CommunityRecord,
+  CommunityRole,
+  CommunitySanction,
+  CommunityStats,
+  ContentKind,
+  DbState,
   Media,
+  MyCommunity,
   MyProfile,
   PersonDetail,
   ReactionKind,
@@ -88,6 +97,324 @@ function softDeleteWorkInDb(db: DbState, articleId: string): void {
   }
 }
 
+const DEFAULT_COMMUNITY_ID = 'c-run';
+const MAX_COMMUNITIES_PER_USER = 5;
+const MAX_PINS_PER_COMMUNITY = 3;
+const COMMUNITY_ROLES: CommunityRole[] = [
+  'owner',
+  'admin',
+  'moderator',
+  'member',
+];
+const CONTENT_KINDS: ContentKind[] = ['article', 'video', 'question', 'answer'];
+
+function findCommunityRecord(
+  db: DbState,
+  communityId: string,
+): CommunityRecord | undefined {
+  return db.communities.find(item => item.id === communityId);
+}
+
+function requireCommunityRecord(
+  db: DbState,
+  communityId: string,
+): CommunityRecord {
+  const record = findCommunityRecord(db, communityId);
+  if (!record) {
+    throw new Error('社区不存在');
+  }
+  return record;
+}
+
+function communityNameOf(db: DbState, communityId: string): string {
+  return findCommunityRecord(db, communityId)?.name ?? '社区';
+}
+
+function primaryCommunityId(
+  db: DbState,
+  userId: string = db.currentUserId,
+): string {
+  return (
+    db.users.find(user => user.id === userId)?.communityId ??
+    DEFAULT_COMMUNITY_ID
+  );
+}
+
+function actorOf(db: DbState): User | null {
+  return db.users.find(user => user.id === db.currentUserId) ?? null;
+}
+
+function requireSignedInUser(db: DbState): User {
+  if (!db.signedIn) {
+    throw new Error('请先登录');
+  }
+  const user = actorOf(db);
+  if (!user) {
+    throw new Error('找不到当前用户');
+  }
+  return user;
+}
+
+function membershipOf(db: DbState, communityId: string, userId: string) {
+  return db.communityMembers.find(
+    item => item.communityId === communityId && item.userId === userId,
+  );
+}
+
+function communityRoleFor(
+  db: DbState,
+  communityId: string,
+  userId: string,
+): CommunityRole | null {
+  return membershipOf(db, communityId, userId)?.role ?? null;
+}
+
+function toCommunity(db: DbState, record: CommunityRecord): Community {
+  const membership = membershipOf(db, record.id, db.currentUserId);
+  const announcements = db.announcements
+    .filter(item => item.communityId === record.id)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+  return {
+    id: record.id,
+    name: record.name,
+    description: record.description,
+    avatarColor: record.avatarColor,
+    rules: record.rules,
+    status: record.status,
+    memberCount: db.communityMembers.filter(
+      item => item.communityId === record.id,
+    ).length,
+    workCount: db.articles.filter(
+      article =>
+        article.communityId === record.id &&
+        article.status === 'published' &&
+        !isDeleted(db.deletedWorkIds, article.id),
+    ).length,
+    createdAt: record.createdAt,
+    joined: !!membership,
+    myRole: membership?.role ?? null,
+    latestAnnouncement: announcements[0] ?? null,
+  };
+}
+
+function communityMembersList(
+  db: DbState,
+  communityId: string,
+  options: ListQuery & { role?: CommunityRole; q?: string } = {},
+): CommunityMember[] {
+  requireCommunityRecord(db, communityId);
+  if (options.role && !COMMUNITY_ROLES.includes(options.role)) {
+    throw new Error('role 参数无效');
+  }
+  const keyword = options.q?.trim().toLowerCase() ?? '';
+
+  const items = db.communityMembers
+    .filter(item => item.communityId === communityId)
+    .map(item => {
+      const user = db.users.find(u => u.id === item.userId);
+      if (!user) {
+        return null;
+      }
+      return {
+        user,
+        badgeCount: totalBadges(db.grants, user.id),
+        lastActiveAt: user.lastActiveAt,
+        role: item.role,
+        joinedAt: item.joinedAt,
+      };
+    })
+    .filter((item): item is CommunityMember => item !== null)
+    .filter(item => !options.role || item.role === options.role)
+    .filter(
+      item => !keyword || item.user.nickname.toLowerCase().includes(keyword),
+    )
+    .sort((a, b) => b.lastActiveAt.localeCompare(a.lastActiveAt));
+
+  return windowList(items, options);
+}
+
+function communityWorksList(
+  db: DbState,
+  communityId: string,
+  options: ListQuery & {
+    kind?: ContentKind;
+    feed?: 'latest' | 'pinned' | 'featured';
+  } = {},
+): WorkListItem[] {
+  requireCommunityRecord(db, communityId);
+  const feed = options.feed ?? 'latest';
+  if (!['latest', 'pinned', 'featured'].includes(feed)) {
+    throw new Error('feed 参数无效');
+  }
+  if (options.kind && !CONTENT_KINDS.includes(options.kind)) {
+    throw new Error('kind 参数无效');
+  }
+
+  const base = db.articles.filter(
+    article =>
+      article.communityId === communityId &&
+      article.status === 'published' &&
+      !isDeleted(db.deletedWorkIds, article.id),
+  );
+
+  let ordered: Article[];
+  if (feed === 'latest') {
+    ordered = [...base].sort((a, b) =>
+      (b.publishedAt ?? b.updatedAt).localeCompare(
+        a.publishedAt ?? a.updatedAt,
+      ),
+    );
+  } else {
+    ordered = db.communityPins
+      .filter(
+        pin =>
+          pin.communityId === communityId &&
+          pin.kind === (feed === 'pinned' ? 'pin' : 'feature'),
+      )
+      .sort((a, b) => b.pinnedAt.localeCompare(a.pinnedAt))
+      .map(pin => base.find(article => article.id === pin.workId))
+      .filter((article): article is Article => !!article);
+  }
+
+  const filtered = options.kind
+    ? ordered.filter(article => article.kind === options.kind)
+    : ordered;
+
+  const items = filtered
+    .map(article => {
+      const author = db.users.find(user => user.id === article.authorId);
+      return author
+        ? toListItem(article, statsOf(db.stats, article.id), author)
+        : null;
+    })
+    .filter((item): item is WorkListItem => item !== null);
+
+  return windowList(items, options);
+}
+
+function recommendedWorksForCommunity(
+  db: DbState,
+  communityId: string,
+  limit = 20,
+): WorkListItem[] {
+  requireCommunityRecord(db, communityId);
+  if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
+    throw new Error('limit 需在 1–50 之间');
+  }
+  return db.articles
+    .filter(
+      article =>
+        article.communityId === communityId &&
+        article.status === 'published' &&
+        !isDeleted(db.deletedWorkIds, article.id),
+    )
+    .map(article => {
+      const stats = statsOf(db.stats, article.id);
+      return {
+        article,
+        stats,
+        score: stats.uniqueViews + stats.savedBy * 5,
+      };
+    })
+    .sort((a, b) => {
+      if (b.score !== a.score) {
+        return b.score - a.score;
+      }
+      return (b.article.publishedAt ?? b.article.updatedAt).localeCompare(
+        a.article.publishedAt ?? a.article.updatedAt,
+      );
+    })
+    .slice(0, limit)
+    .map(item => {
+      const author = db.users.find(user => user.id === item.article.authorId);
+      return author ? toListItem(item.article, item.stats, author) : null;
+    })
+    .filter((item): item is WorkListItem => item !== null);
+}
+
+function assertCanParticipate(
+  db: DbState,
+  communityId: string,
+  user: User,
+  action: 'post' | 'comment',
+): void {
+  if (!membershipOf(db, communityId, user.id)) {
+    throw new Error(
+      action === 'post'
+        ? '请先加入该社区后再发布内容'
+        : '请先加入该社区后再评论',
+    );
+  }
+  const sanction = db.communitySanctions.find(
+    item => item.communityId === communityId && item.userId === user.id,
+  );
+  if (sanction?.banned) {
+    throw new Error('你已被该社区封禁');
+  }
+  if (
+    sanction?.mutedUntil &&
+    new Date(sanction.mutedUntil).getTime() > Date.now()
+  ) {
+    throw new Error('你已被该社区禁言');
+  }
+}
+
+function canManageCommunity(
+  db: DbState,
+  communityId: string,
+  user: User,
+): boolean {
+  if (user.role === 'operator') {
+    return true;
+  }
+  const role = communityRoleFor(db, communityId, user.id);
+  return role === 'owner' || role === 'admin';
+}
+
+function canModerateCommunity(
+  db: DbState,
+  communityId: string,
+  user: User,
+): boolean {
+  if (user.role === 'operator') {
+    return true;
+  }
+  const role = communityRoleFor(db, communityId, user.id);
+  return role === 'owner' || role === 'admin' || role === 'moderator';
+}
+
+function requireCommunityManager(db: DbState, communityId: string): User {
+  const user = requireSignedInUser(db);
+  if (!canManageCommunity(db, communityId, user)) {
+    throw new Error('没有权限管理该社区');
+  }
+  return user;
+}
+
+function requireCommunityModerator(db: DbState, communityId: string): User {
+  const user = requireSignedInUser(db);
+  if (!canModerateCommunity(db, communityId, user)) {
+    throw new Error('没有权限管理该社区');
+  }
+  return user;
+}
+
+function managedCommunityIds(db: DbState, user: User): string[] {
+  if (user.role === 'moderator' || user.role === 'operator') {
+    return db.communities.map(item => item.id);
+  }
+  return db.communityMembers
+    .filter(
+      item =>
+        item.userId === user.id &&
+        (item.role === 'owner' ||
+          item.role === 'admin' ||
+          item.role === 'moderator'),
+    )
+    .map(item => item.communityId);
+}
+
 function toListItem(
   article: Article,
   stats: ArticleStats,
@@ -112,51 +439,20 @@ function toListItem(
   };
 }
 
-/** 社区成员列表：同社区其他玩家，按最近活跃降序（MVP 不做发现流）。 */
+/** 兼容旧接口：主社区成员列表（v5 新客户端用 fetchCommunityMembersOf）。 */
 export async function fetchCommunityMembers(): Promise<CommunityMember[]> {
   const db = await loadDb();
   await delay();
-
-  const viewerId = db.currentUserId;
-
-  return db.users
-    .filter(user => user.id !== viewerId)
-    .sort((a, b) => b.lastActiveAt.localeCompare(a.lastActiveAt))
-    .map(user => ({
-      user,
-      badgeCount: totalBadges(db.grants, user.id),
-      lastActiveAt: user.lastActiveAt,
-    }));
+  return communityMembersList(db, primaryCommunityId(db));
 }
 
-/** 社区代表作：已发布作品，按发布时间倒序；支持 keyset 分页。 */
+/** 兼容旧接口：主社区作品列表（v5 新客户端用 fetchCommunityWorks）。 */
 export async function fetchCommunityArticles(
   query: ListQuery = {},
 ): Promise<WorkListItem[]> {
   const db = await loadDb();
   await delay();
-
-  const items = db.articles
-    .filter(
-      article =>
-        article.communityId === db.community.id &&
-        article.status === 'published' &&
-        !isDeleted(db.deletedWorkIds, article.id),
-    )
-    .sort((a, b) =>
-      (b.publishedAt ?? b.updatedAt).localeCompare(
-        a.publishedAt ?? a.updatedAt,
-      ),
-    )
-    .map(article => {
-      const author = db.users.find(user => user.id === article.authorId);
-      return author
-        ? toListItem(article, statsOf(db.stats, article.id), author)
-        : null;
-    })
-    .filter((item): item is WorkListItem => item !== null);
-
-  return windowList(items, query);
+  return communityWorksList(db, primaryCommunityId(db), query);
 }
 
 export async function fetchPersonDetail(userId: string): Promise<PersonDetail> {
@@ -188,7 +484,7 @@ export async function fetchPersonDetail(userId: string): Promise<PersonDetail> {
     totalBadges: totalBadges(db.grants, userId),
     connected,
     alreadyReacted,
-    communityName: db.community.name,
+    communityName: communityNameOf(db, primaryCommunityId(db, userId)),
   };
 }
 
@@ -266,7 +562,7 @@ export async function fetchArticle(articleId: string): Promise<ArticleView> {
     stats,
     saved: db.savedArticleIds.includes(articleId),
     liked: db.likedArticleIds.includes(articleId),
-    communityName: db.community.name,
+    communityName: communityNameOf(db, article.communityId),
   };
 }
 
@@ -279,12 +575,17 @@ export async function createWork(input: {
   coverUrl?: string | null;
   durationSeconds?: number | null;
   questionId?: string | null;
+  communityId?: string | null;
 }): Promise<Article> {
   const db = await loadDb();
   await delay();
 
   if (!db.signedIn) {
     throw new Error('登录后才能创作');
+  }
+  const author = actorOf(db);
+  if (!author) {
+    throw new Error('找不到当前用户');
   }
 
   const title = input.title.trim();
@@ -303,6 +604,8 @@ export async function createWork(input: {
   if (input.kind === 'question' && input.durationSeconds != null) {
     throw new Error('提问不接受时长');
   }
+  let targetCommunityId =
+    input.communityId ?? primaryCommunityId(db, author.id);
   if (input.kind === 'answer') {
     if (!input.questionId) {
       throw new Error('回答必须指定问题');
@@ -315,15 +618,21 @@ export async function createWork(input: {
     ) {
       throw new Error('问题不存在或已被删除');
     }
+    if (input.communityId && input.communityId !== question.communityId) {
+      throw new Error('回答必须与问题属于同一社区');
+    }
+    targetCommunityId = question.communityId;
   } else if (input.questionId) {
     throw new Error('只有回答可以指定问题');
   }
+  requireCommunityRecord(db, targetCommunityId);
+  assertCanParticipate(db, targetCommunityId, author, 'post');
 
   const now = new Date().toISOString();
   const article: Article = {
     id: `w-${Date.now()}`,
     authorId: db.currentUserId,
-    communityId: db.community.id,
+    communityId: targetCommunityId,
     title,
     body: input.body,
     status: 'draft',
@@ -829,12 +1138,11 @@ export async function addComment(
   if (content.length > MAX_COMMENT_LENGTH) {
     throw new Error(`评论最多 ${MAX_COMMENT_LENGTH} 字`);
   }
-  if (
-    isDeleted(db.deletedWorkIds, articleId) ||
-    !db.articles.some(article => article.id === articleId)
-  ) {
+  const targetWork = db.articles.find(article => article.id === articleId);
+  if (!targetWork || isDeleted(db.deletedWorkIds, articleId)) {
     throw new Error('作品不存在或已被删除');
   }
+  assertCanParticipate(db, targetWork.communityId, author, 'comment');
 
   let rootId: string | null = null;
   let replyToUserId: string | null = null;
@@ -983,6 +1291,7 @@ function createReport(
   targetType: Report['targetType'],
   targetId: string,
   reason: string,
+  communityId: string,
 ): Report {
   const content = reason.trim();
   if (content.length === 0) {
@@ -1004,6 +1313,7 @@ function createReport(
 
   const report: Report = {
     id: `report-${Date.now()}`,
+    communityId,
     targetType,
     targetId,
     reason: content,
@@ -1028,11 +1338,18 @@ export async function reportComment(
   if (!db.signedIn) {
     throw new Error('登录后才能举报');
   }
-  if (!db.comments.some(item => item.id === commentId)) {
+  const comment = db.comments.find(item => item.id === commentId);
+  if (!comment) {
     throw new Error('评论不存在');
   }
-
-  const report = createReport(db, 'comment', commentId, reason);
+  const work = db.articles.find(item => item.id === comment.articleId);
+  const report = createReport(
+    db,
+    'comment',
+    commentId,
+    reason,
+    work?.communityId ?? DEFAULT_COMMUNITY_ID,
+  );
   await saveDb();
   return report;
 }
@@ -1048,14 +1365,12 @@ export async function reportWork(
   if (!db.signedIn) {
     throw new Error('登录后才能举报');
   }
-  if (
-    isDeleted(db.deletedWorkIds, articleId) ||
-    !db.articles.some(item => item.id === articleId)
-  ) {
+  const work = db.articles.find(item => item.id === articleId);
+  if (!work || isDeleted(db.deletedWorkIds, articleId)) {
     throw new Error('作品不存在或已被删除');
   }
 
-  const report = createReport(db, 'work', articleId, reason);
+  const report = createReport(db, 'work', articleId, reason, work.communityId);
   await saveDb();
   return report;
 }
@@ -1071,22 +1386,37 @@ function requireModerator(db: Awaited<ReturnType<typeof loadDb>>): User {
   return user;
 }
 
-/** 举报列表（运营/管理员，v4.0 使用用户角色鉴权）。 */
+/** 举报列表（v5.1）：平台 moderator/operator 可见全部；社区 owner/admin/moderator 仅见其管理社区。 */
 export async function listModerationReports(
-  options: ListQuery & { status?: Report['status'] } = {},
+  options: ListQuery & {
+    status?: Report['status'];
+    communityId?: string;
+  } = {},
 ): Promise<Report[]> {
   const db = await loadDb();
   await delay();
 
-  requireModerator(db);
+  const user = requireSignedInUser(db);
+  const managed = managedCommunityIds(db, user);
+  if (managed.length === 0) {
+    throw new Error('没有审核权限');
+  }
 
   const status = options.status ?? 'pending';
   if (!['pending', 'resolved', 'dismissed'].includes(status)) {
     throw new Error('status 参数无效');
   }
+  if (options.communityId && !managed.includes(options.communityId)) {
+    throw new Error('没有审核权限');
+  }
 
   const list = db.reports
     .filter(report => report.status === status)
+    .filter(report => managed.includes(report.communityId))
+    .filter(
+      report =>
+        !options.communityId || report.communityId === options.communityId,
+    )
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
   return windowList(list, options);
@@ -1101,11 +1431,15 @@ export async function resolveReport(
   const db = await loadDb();
   await delay();
 
-  const reviewer = requireModerator(db);
+  const reviewer = requireSignedInUser(db);
+  const managed = managedCommunityIds(db, reviewer);
 
   const report = db.reports.find(item => item.id === reportId);
   if (!report) {
     throw new Error('举报不存在');
+  }
+  if (!managed.includes(report.communityId)) {
+    throw new Error('没有审核权限');
   }
   if (report.status !== 'pending') {
     throw new Error('举报已处理');
@@ -1271,44 +1605,16 @@ export async function importWork(input: {
 // ── 推荐 / 动态 ──────────────────────────────────────
 
 /** 推荐作品：已发布作品按热度排序（去重阅读 + 收藏 ×5），固定前 20。 */
+/** 兼容旧接口：当前用户主社区的推荐（v5 新客户端用 fetchRecommendedCommunityWorks）。 */
 export async function fetchRecommendedArticles(): Promise<WorkListItem[]> {
   const db = await loadDb();
   await delay();
-
-  return db.articles
-    .filter(
-      article =>
-        article.communityId === db.community.id &&
-        article.status === 'published' &&
-        !isDeleted(db.deletedWorkIds, article.id),
-    )
-    .map(article => {
-      const stats = statsOf(db.stats, article.id);
-      return {
-        article,
-        stats,
-        score: stats.uniqueViews + stats.savedBy * 5,
-      };
-    })
-    .sort((a, b) => {
-      if (b.score !== a.score) {
-        return b.score - a.score;
-      }
-      return (b.article.publishedAt ?? b.article.updatedAt).localeCompare(
-        a.article.publishedAt ?? a.article.updatedAt,
-      );
-    })
-    .slice(0, 20)
-    .map(item => {
-      const author = db.users.find(user => user.id === item.article.authorId);
-      return author ? toListItem(item.article, item.stats, author) : null;
-    })
-    .filter((item): item is WorkListItem => item !== null);
+  return recommendedWorksForCommunity(db, primaryCommunityId(db), 20);
 }
 
 /** 动态：已连接或互动过的人的作品发布与徽章派发，最近 30 条。 */
 export async function fetchActivityFeed(
-  query: ListQuery = {},
+  query: ListQuery & { communityId?: string } = {},
 ): Promise<ActivityEvent[]> {
   const db = await loadDb();
   await delay();
@@ -1346,6 +1652,9 @@ export async function fetchActivityFeed(
     if (!user) {
       continue;
     }
+    if (query.communityId && article.communityId !== query.communityId) {
+      continue;
+    }
     const stats = statsOf(db.stats, article.id);
     events.push({
       id: `article:${article.id}`,
@@ -1376,6 +1685,9 @@ export async function fetchActivityFeed(
       continue;
     }
     const evidence = db.articles.find(item => item.id === grant.articleId);
+    if (query.communityId && evidence?.communityId !== query.communityId) {
+      continue;
+    }
     events.push({
       id: `badge:${grant.id}`,
       kind: 'badge',
@@ -1508,7 +1820,7 @@ export async function register(input: {
     nickname,
     initial: nickname.slice(0, 1),
     avatarColor: AVATAR_COLORS[db.users.length % AVATAR_COLORS.length],
-    communityId: db.community.id,
+    communityId: DEFAULT_COMMUNITY_ID,
     lastActiveAt: now,
     commentCount: 0,
     repliesReceived: 0,
@@ -1521,6 +1833,12 @@ export async function register(input: {
     userId: user.id,
     phone,
     passwordHash: hashPassword(input.password),
+  });
+  db.communityMembers.push({
+    communityId: DEFAULT_COMMUNITY_ID,
+    userId: user.id,
+    role: 'member',
+    joinedAt: now,
   });
   db.currentUserId = user.id;
   db.signedIn = true;
@@ -1653,6 +1971,12 @@ export async function deleteAccount(): Promise<void> {
   }
 
   db.accounts = db.accounts.filter(item => item.userId !== user.id);
+  db.communityMembers = db.communityMembers.filter(
+    item => item.userId !== user.id,
+  );
+  db.communitySanctions = db.communitySanctions.filter(
+    item => item.userId !== user.id,
+  );
   db.signedIn = false;
   db.token = null;
   await saveDb();
@@ -1775,4 +2099,728 @@ export async function advanceDay(): Promise<{ granted: number }> {
 
   await saveDb();
   return { granted: newGrants.length };
+}
+
+// ── 社区（v5.0–v5.2） ─────────────────────────────────
+
+/** 社区列表：活跃社区，创建时间倒序，支持名称搜索与分页。 */
+export async function fetchCommunities(
+  query: ListQuery & { q?: string } = {},
+): Promise<Community[]> {
+  const db = await loadDb();
+  await delay();
+
+  const keyword = query.q?.trim().toLowerCase() ?? '';
+  const list = db.communities
+    .filter(item => item.status === 'active')
+    .filter(item => !keyword || item.name.toLowerCase().includes(keyword))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .map(item => toCommunity(db, item));
+
+  return windowList(list, query);
+}
+
+/** 创建社区：创建者为 owner 并自动加入；每用户创建的社区数量上限 5。 */
+export async function createCommunity(input: {
+  name: string;
+  description?: string;
+  avatarColor?: string;
+  rules?: string;
+}): Promise<Community> {
+  const db = await loadDb();
+  await delay();
+  const user = requireSignedInUser(db);
+
+  const name = input.name.trim();
+  if (name.length < 2 || name.length > 20) {
+    throw new Error('社区名称需要 2–20 个字符');
+  }
+  if (db.communities.some(item => item.name === name)) {
+    throw new Error('社区名称已被占用');
+  }
+  const description = (input.description ?? '').trim();
+  if (description.length > 200) {
+    throw new Error('社区简介最多 200 字');
+  }
+  const rules = (input.rules ?? '').trim();
+  if (rules.length > 1000) {
+    throw new Error('社区规则最多 1000 字');
+  }
+  const avatarColor = input.avatarColor ?? AVATAR_COLORS[0];
+  if (!(AVATAR_COLORS as readonly string[]).includes(avatarColor)) {
+    throw new Error('头像颜色不在可选范围');
+  }
+  const createdCount = db.communities.filter(
+    item => item.creatorId === user.id,
+  ).length;
+  if (createdCount >= MAX_COMMUNITIES_PER_USER) {
+    throw new Error('创建的社区数量已达上限');
+  }
+
+  const now = new Date().toISOString();
+  const record: CommunityRecord = {
+    id: `c-${Date.now()}`,
+    name,
+    description,
+    avatarColor,
+    rules,
+    status: 'active',
+    createdAt: now,
+    updatedAt: now,
+    creatorId: user.id,
+  };
+  db.communities.push(record);
+  db.communityMembers.push({
+    communityId: record.id,
+    userId: user.id,
+    role: 'owner',
+    joinedAt: now,
+  });
+  await saveDb();
+  return toCommunity(db, record);
+}
+
+export async function fetchCommunity(communityId: string): Promise<Community> {
+  const db = await loadDb();
+  await delay();
+  const record = requireCommunityRecord(db, communityId);
+  return toCommunity(db, record);
+}
+
+export async function updateCommunity(
+  communityId: string,
+  patch: {
+    name?: string;
+    description?: string;
+    avatarColor?: string;
+    rules?: string;
+  },
+): Promise<Community> {
+  const db = await loadDb();
+  await delay();
+  const record = requireCommunityRecord(db, communityId);
+  requireCommunityManager(db, communityId);
+
+  if (patch.name !== undefined) {
+    const name = patch.name.trim();
+    if (name.length < 2 || name.length > 20) {
+      throw new Error('社区名称需要 2–20 个字符');
+    }
+    if (
+      db.communities.some(item => item.id !== communityId && item.name === name)
+    ) {
+      throw new Error('社区名称已被占用');
+    }
+    record.name = name;
+  }
+  if (patch.description !== undefined) {
+    const description = patch.description.trim();
+    if (description.length > 200) {
+      throw new Error('社区简介最多 200 字');
+    }
+    record.description = description;
+  }
+  if (patch.rules !== undefined) {
+    const rules = patch.rules.trim();
+    if (rules.length > 1000) {
+      throw new Error('社区规则最多 1000 字');
+    }
+    record.rules = rules;
+  }
+  if (patch.avatarColor !== undefined) {
+    if (!(AVATAR_COLORS as readonly string[]).includes(patch.avatarColor)) {
+      throw new Error('头像颜色不在可选范围');
+    }
+    record.avatarColor = patch.avatarColor;
+  }
+  record.updatedAt = new Date().toISOString();
+  await saveDb();
+  return toCommunity(db, record);
+}
+
+export async function fetchMyCommunities(): Promise<MyCommunity[]> {
+  const db = await loadDb();
+  await delay();
+  const user = requireSignedInUser(db);
+  return db.communityMembers
+    .filter(item => item.userId === user.id)
+    .map(item => {
+      const record = findCommunityRecord(db, item.communityId);
+      if (!record) {
+        return null;
+      }
+      return {
+        community: toCommunity(db, record),
+        role: item.role,
+        joinedAt: item.joinedAt,
+      };
+    })
+    .filter((item): item is MyCommunity => item !== null)
+    .sort((a, b) => b.joinedAt.localeCompare(a.joinedAt));
+}
+
+export async function fetchCommunityMembersOf(
+  communityId: string,
+  options: ListQuery & { role?: CommunityRole; q?: string } = {},
+): Promise<CommunityMember[]> {
+  const db = await loadDb();
+  await delay();
+  return communityMembersList(db, communityId, options);
+}
+
+export async function joinCommunity(
+  communityId: string,
+): Promise<{ communityId: string; role: CommunityRole; joinedAt: string }> {
+  const db = await loadDb();
+  await delay();
+  const user = requireSignedInUser(db);
+  const record = requireCommunityRecord(db, communityId);
+  if (record.status !== 'active') {
+    throw new Error('社区已关闭，无法加入');
+  }
+  const sanction = db.communitySanctions.find(
+    item => item.communityId === communityId && item.userId === user.id,
+  );
+  if (sanction?.banned) {
+    throw new Error('你已被该社区封禁');
+  }
+  const existing = membershipOf(db, communityId, user.id);
+  if (existing) {
+    return {
+      communityId,
+      role: existing.role,
+      joinedAt: existing.joinedAt,
+    };
+  }
+  const joinedAt = new Date().toISOString();
+  db.communityMembers.push({
+    communityId,
+    userId: user.id,
+    role: 'member',
+    joinedAt,
+  });
+  await saveDb();
+  return { communityId, role: 'member', joinedAt };
+}
+
+export async function leaveCommunity(communityId: string): Promise<void> {
+  const db = await loadDb();
+  await delay();
+  const user = requireSignedInUser(db);
+  requireCommunityRecord(db, communityId);
+  const membership = membershipOf(db, communityId, user.id);
+  if (!membership) {
+    throw new Error('你不是该社区成员');
+  }
+  if (membership.role === 'owner') {
+    throw new Error('社区 owner 不能直接退出');
+  }
+  const others = db.communityMembers.filter(
+    item => item.userId === user.id && item.communityId !== communityId,
+  );
+  if (user.communityId === communityId) {
+    if (others.length === 0) {
+      throw new Error('主社区不能退出：没有其他已加入社区');
+    }
+    user.communityId = others[0].communityId;
+  }
+  db.communityMembers = db.communityMembers.filter(
+    item => !(item.communityId === communityId && item.userId === user.id),
+  );
+  await saveDb();
+}
+
+export async function updateCommunityMemberRole(
+  communityId: string,
+  userId: string,
+  role: 'member' | 'moderator' | 'admin',
+): Promise<CommunityMember> {
+  const db = await loadDb();
+  await delay();
+  const actor = requireCommunityManager(db, communityId);
+  if (!['member', 'moderator', 'admin'].includes(role)) {
+    throw new Error('角色无效');
+  }
+  if (userId === actor.id) {
+    throw new Error('不能修改自己的角色');
+  }
+  const target = membershipOf(db, communityId, userId);
+  if (!target) {
+    throw new Error('该用户不是社区成员');
+  }
+  if (target.role === 'owner') {
+    throw new Error('不能修改 owner 的角色');
+  }
+  if (actor.role !== 'operator' && actor.role !== 'moderator') {
+    const actorCommunityRole = communityRoleFor(db, communityId, actor.id);
+    if (
+      actorCommunityRole === 'admin' &&
+      (role === 'admin' ||
+        (target.role !== 'member' && target.role !== 'moderator'))
+    ) {
+      throw new Error('管理员只能管理成员和版主');
+    }
+  }
+  target.role = role;
+  await saveDb();
+  return communityMembersList(db, communityId, { limit: 50 }).find(
+    item => item.user.id === userId,
+  ) as CommunityMember;
+}
+
+export async function removeCommunityMember(
+  communityId: string,
+  userId: string,
+): Promise<void> {
+  const db = await loadDb();
+  await delay();
+  const actor = requireCommunityManager(db, communityId);
+  requireCommunityRecord(db, communityId);
+  if (userId === actor.id) {
+    throw new Error('不能移除自己');
+  }
+  const target = membershipOf(db, communityId, userId);
+  if (!target) {
+    throw new Error('该用户不是社区成员');
+  }
+  if (target.role === 'owner') {
+    throw new Error('不能移除 owner');
+  }
+  const targetUser = db.users.find(item => item.id === userId);
+  if (!targetUser) {
+    throw new Error('用户不存在');
+  }
+  if (targetUser.communityId === communityId) {
+    const others = db.communityMembers.filter(
+      item => item.userId === userId && item.communityId !== communityId,
+    );
+    if (others.length === 0) {
+      throw new Error('主社区成员没有其他已加入社区，无法移除');
+    }
+    targetUser.communityId = others[0].communityId;
+  }
+  db.communityMembers = db.communityMembers.filter(
+    item => !(item.communityId === communityId && item.userId === userId),
+  );
+  await saveDb();
+}
+
+export async function transferCommunityOwner(
+  communityId: string,
+  userId: string,
+): Promise<CommunityMember> {
+  const db = await loadDb();
+  await delay();
+  const actor = requireSignedInUser(db);
+  requireCommunityRecord(db, communityId);
+  const actorMembership = membershipOf(db, communityId, actor.id);
+  if (actor.role !== 'operator' && actorMembership?.role !== 'owner') {
+    throw new Error('只有 owner 可以转让社区');
+  }
+  if (userId === actor.id) {
+    throw new Error('不能转让给自己');
+  }
+  const target = membershipOf(db, communityId, userId);
+  if (!target) {
+    throw new Error('该用户不是社区成员');
+  }
+  target.role = 'owner';
+  if (actorMembership) {
+    actorMembership.role = 'admin';
+  }
+  await saveDb();
+  return communityMembersList(db, communityId, { limit: 50 }).find(
+    item => item.user.id === userId,
+  ) as CommunityMember;
+}
+
+function upsertSanction(
+  db: DbState,
+  communityId: string,
+  userId: string,
+  patch: Partial<Pick<CommunitySanction, 'banned' | 'mutedUntil' | 'reason'>>,
+): CommunitySanction {
+  let sanction = db.communitySanctions.find(
+    item => item.communityId === communityId && item.userId === userId,
+  );
+  if (!sanction) {
+    sanction = {
+      communityId,
+      userId,
+      banned: false,
+      mutedUntil: null,
+      reason: '',
+      createdAt: new Date().toISOString(),
+    };
+    db.communitySanctions.push(sanction);
+  }
+  Object.assign(sanction, patch);
+  return sanction;
+}
+
+export async function muteCommunityMember(
+  communityId: string,
+  userId: string,
+  durationSeconds: number,
+  reason?: string,
+): Promise<CommunitySanction> {
+  const db = await loadDb();
+  await delay();
+  const actor = requireCommunityModerator(db, communityId);
+  requireCommunityRecord(db, communityId);
+  if (!membershipOf(db, communityId, userId)) {
+    throw new Error('该用户不是社区成员');
+  }
+  if (userId === actor.id) {
+    throw new Error('不能禁言自己');
+  }
+  if (
+    !Number.isInteger(durationSeconds) ||
+    durationSeconds < 1 ||
+    durationSeconds > 2592000
+  ) {
+    throw new Error('禁言时长需在 1–2592000 秒之间');
+  }
+  const target = membershipOf(db, communityId, userId);
+  if (target?.role === 'owner') {
+    throw new Error('不能禁言 owner');
+  }
+  const mutedUntil = new Date(
+    Date.now() + durationSeconds * 1000,
+  ).toISOString();
+  const sanction = upsertSanction(db, communityId, userId, {
+    mutedUntil,
+    reason: (reason ?? '').trim(),
+  });
+  await saveDb();
+  return sanction;
+}
+
+export async function unmuteCommunityMember(
+  communityId: string,
+  userId: string,
+): Promise<void> {
+  const db = await loadDb();
+  await delay();
+  requireCommunityModerator(db, communityId);
+  requireCommunityRecord(db, communityId);
+  const sanction = db.communitySanctions.find(
+    item => item.communityId === communityId && item.userId === userId,
+  );
+  if (!sanction) {
+    throw new Error('该用户未被禁言');
+  }
+  if (sanction.banned) {
+    sanction.mutedUntil = null;
+  } else {
+    db.communitySanctions = db.communitySanctions.filter(
+      item => !(item.communityId === communityId && item.userId === userId),
+    );
+  }
+  await saveDb();
+}
+
+export async function banCommunityMember(
+  communityId: string,
+  userId: string,
+  reason?: string,
+): Promise<CommunitySanction> {
+  const db = await loadDb();
+  await delay();
+  const actor = requireCommunityManager(db, communityId);
+  requireCommunityRecord(db, communityId);
+  if (userId === actor.id) {
+    throw new Error('不能封禁自己');
+  }
+  const target = membershipOf(db, communityId, userId);
+  if (!target) {
+    throw new Error('该用户不是社区成员');
+  }
+  if (target.role === 'owner') {
+    throw new Error('不能封禁 owner');
+  }
+  const targetUser = db.users.find(item => item.id === userId);
+  if (!targetUser) {
+    throw new Error('用户不存在');
+  }
+  if (targetUser.communityId === communityId) {
+    const others = db.communityMembers.filter(
+      item => item.userId === userId && item.communityId !== communityId,
+    );
+    if (others.length === 0) {
+      throw new Error('主社区成员没有其他已加入社区，无法封禁');
+    }
+    targetUser.communityId = others[0].communityId;
+  }
+  db.communityMembers = db.communityMembers.filter(
+    item => !(item.communityId === communityId && item.userId === userId),
+  );
+  const sanction = upsertSanction(db, communityId, userId, {
+    banned: true,
+    mutedUntil: null,
+    reason: (reason ?? '').trim(),
+  });
+  await saveDb();
+  return sanction;
+}
+
+export async function unbanCommunityMember(
+  communityId: string,
+  userId: string,
+): Promise<void> {
+  const db = await loadDb();
+  await delay();
+  requireCommunityManager(db, communityId);
+  requireCommunityRecord(db, communityId);
+  const sanction = db.communitySanctions.find(
+    item => item.communityId === communityId && item.userId === userId,
+  );
+  if (!sanction || !sanction.banned) {
+    throw new Error('该用户未被封禁');
+  }
+  if (sanction.mutedUntil) {
+    sanction.banned = false;
+  } else {
+    db.communitySanctions = db.communitySanctions.filter(
+      item => !(item.communityId === communityId && item.userId === userId),
+    );
+  }
+  await saveDb();
+}
+
+export async function fetchAnnouncements(
+  communityId: string,
+  query: ListQuery = {},
+): Promise<Announcement[]> {
+  const db = await loadDb();
+  await delay();
+  requireCommunityRecord(db, communityId);
+  const list = db.announcements
+    .filter(item => item.communityId === communityId)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return windowList(list, query);
+}
+
+export async function createAnnouncement(
+  communityId: string,
+  input: { title: string; body?: string; pinned?: boolean },
+): Promise<Announcement> {
+  const db = await loadDb();
+  await delay();
+  const user = requireCommunityManager(db, communityId);
+  requireCommunityRecord(db, communityId);
+  const title = input.title.trim();
+  if (title.length < 1 || title.length > 100) {
+    throw new Error('公告标题需要 1–100 个字符');
+  }
+  const body = (input.body ?? '').trim();
+  if (body.length > 2000) {
+    throw new Error('公告正文最多 2000 字');
+  }
+  const now = new Date().toISOString();
+  const announcement: Announcement = {
+    id: `ann-${Date.now()}`,
+    communityId,
+    authorId: user.id,
+    title,
+    body,
+    pinned: input.pinned ?? false,
+    createdAt: now,
+    updatedAt: now,
+  };
+  db.announcements.push(announcement);
+  await saveDb();
+  return announcement;
+}
+
+export async function updateAnnouncement(
+  communityId: string,
+  announcementId: string,
+  patch: { title?: string; body?: string; pinned?: boolean },
+): Promise<Announcement> {
+  const db = await loadDb();
+  await delay();
+  requireCommunityManager(db, communityId);
+  const announcement = db.announcements.find(
+    item => item.id === announcementId && item.communityId === communityId,
+  );
+  if (!announcement) {
+    throw new Error('公告不存在');
+  }
+  if (patch.title !== undefined) {
+    const title = patch.title.trim();
+    if (title.length < 1 || title.length > 100) {
+      throw new Error('公告标题需要 1–100 个字符');
+    }
+    announcement.title = title;
+  }
+  if (patch.body !== undefined) {
+    const body = patch.body.trim();
+    if (body.length > 2000) {
+      throw new Error('公告正文最多 2000 字');
+    }
+    announcement.body = body;
+  }
+  if (patch.pinned !== undefined) {
+    announcement.pinned = patch.pinned;
+  }
+  announcement.updatedAt = new Date().toISOString();
+  await saveDb();
+  return announcement;
+}
+
+export async function deleteAnnouncement(
+  communityId: string,
+  announcementId: string,
+): Promise<void> {
+  const db = await loadDb();
+  await delay();
+  requireCommunityManager(db, communityId);
+  const exists = db.announcements.some(
+    item => item.id === announcementId && item.communityId === communityId,
+  );
+  if (!exists) {
+    throw new Error('公告不存在');
+  }
+  db.announcements = db.announcements.filter(
+    item => !(item.id === announcementId && item.communityId === communityId),
+  );
+  await saveDb();
+}
+
+export async function pinCommunityWork(
+  communityId: string,
+  input: { workId: string; kind: 'pin' | 'feature' },
+): Promise<CommunityPin> {
+  const db = await loadDb();
+  await delay();
+  requireCommunityManager(db, communityId);
+  requireCommunityRecord(db, communityId);
+  if (!['pin', 'feature'].includes(input.kind)) {
+    throw new Error('置顶类型无效');
+  }
+  const work = db.articles.find(item => item.id === input.workId);
+  if (
+    !work ||
+    isDeleted(db.deletedWorkIds, work.id) ||
+    work.status !== 'published' ||
+    work.communityId !== communityId
+  ) {
+    throw new Error('作品不在该社区或未发布');
+  }
+  const existing = db.communityPins.find(
+    item =>
+      item.communityId === communityId &&
+      item.workId === input.workId &&
+      item.kind === input.kind,
+  );
+  if (existing) {
+    return existing;
+  }
+  if (input.kind === 'pin') {
+    const count = db.communityPins.filter(
+      item => item.communityId === communityId && item.kind === 'pin',
+    ).length;
+    if (count >= MAX_PINS_PER_COMMUNITY) {
+      throw new Error('置顶数量已达上限（最多 3 篇）');
+    }
+  }
+  const pin: CommunityPin = {
+    communityId,
+    workId: input.workId,
+    kind: input.kind,
+    pinnedAt: new Date().toISOString(),
+  };
+  db.communityPins.push(pin);
+  await saveDb();
+  return pin;
+}
+
+export async function unpinCommunityWork(
+  communityId: string,
+  workId: string,
+  kind: 'pin' | 'feature',
+): Promise<void> {
+  const db = await loadDb();
+  await delay();
+  requireCommunityManager(db, communityId);
+  requireCommunityRecord(db, communityId);
+  if (!['pin', 'feature'].includes(kind)) {
+    throw new Error('置顶类型无效');
+  }
+  const exists = db.communityPins.some(
+    item =>
+      item.communityId === communityId &&
+      item.workId === workId &&
+      item.kind === kind,
+  );
+  if (!exists) {
+    throw new Error('未找到对应的置顶/精选');
+  }
+  db.communityPins = db.communityPins.filter(
+    item =>
+      !(
+        item.communityId === communityId &&
+        item.workId === workId &&
+        item.kind === kind
+      ),
+  );
+  await saveDb();
+}
+
+export async function fetchCommunityWorks(
+  communityId: string,
+  options: ListQuery & {
+    kind?: ContentKind;
+    feed?: 'latest' | 'pinned' | 'featured';
+  } = {},
+): Promise<WorkListItem[]> {
+  const db = await loadDb();
+  await delay();
+  return communityWorksList(db, communityId, options);
+}
+
+export async function fetchRecommendedCommunityWorks(
+  communityId: string,
+  limit = 20,
+): Promise<WorkListItem[]> {
+  const db = await loadDb();
+  await delay();
+  return recommendedWorksForCommunity(db, communityId, limit);
+}
+
+export async function fetchCommunityStats(
+  communityId: string,
+): Promise<CommunityStats> {
+  const db = await loadDb();
+  await delay();
+  requireCommunityRecord(db, communityId);
+  const members = db.communityMembers.filter(
+    item => item.communityId === communityId,
+  );
+  const works = db.articles.filter(
+    article =>
+      article.communityId === communityId &&
+      article.status === 'published' &&
+      !isDeleted(db.deletedWorkIds, article.id),
+  );
+  const workIds = new Set(works.map(item => item.id));
+  const stats = works.map(article => statsOf(db.stats, article.id));
+  const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  const recent = (iso: string | null) =>
+    !!iso && new Date(iso).getTime() >= sevenDaysAgo;
+
+  return {
+    communityId,
+    memberCount: members.length,
+    workCount: works.length,
+    totalViews: stats.reduce((sum, item) => sum + item.views, 0),
+    totalUniqueViews: stats.reduce((sum, item) => sum + item.uniqueViews, 0),
+    totalSaves: stats.reduce((sum, item) => sum + item.savedBy, 0),
+    totalLikes: stats.reduce((sum, item) => sum + item.likes, 0),
+    commentCount: db.comments.filter(item => workIds.has(item.articleId))
+      .length,
+    newMembers7d: members.filter(item => recent(item.joinedAt)).length,
+    newWorks7d: works.filter(item => recent(item.publishedAt)).length,
+  };
 }

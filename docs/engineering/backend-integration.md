@@ -8,7 +8,7 @@
 | 模式               | 说明                                                                                | 实现在                                  |
 | ------------------ | ----------------------------------------------------------------------------------- | --------------------------------------- |
 | `mock`（默认）     | 纯本地、不联网，使用内置演示数据；便于离线演示与单测                                | `src/mock/services.ts`                  |
-| `http`（真实后端） | 按 [docs/contracts/openapi.yaml](../contracts/openapi.yaml)（v4.9.1）调用 HTTP 接口 | `src/api/http.ts` + `src/api/remote.ts` |
+| `http`（真实后端） | 按 [docs/contracts/openapi.yaml](../contracts/openapi.yaml)（v5.2.0）调用 HTTP 接口 | `src/api/http.ts` + `src/api/remote.ts` |
 
 页面与 hooks 只从 `src/api/services.ts`（门面）取数据；门面按设置里的 `backendMode` 在两套实现间切换，函数签名完全一致。
 
@@ -45,7 +45,7 @@
 
 ## 4. 真实后端运行
 
-后端仓库：[zuiyu1998/feel](https://github.com/zuiyu1998/feel)（Rust，需实现契约 v4.9.1；历史版本实现到 v4.6）。
+后端仓库：[zuiyu1998/feel](https://github.com/zuiyu1998/feel)（Rust，需实现契约 v5.2.0；历史版本实现到 v4.6）。
 
 本地运行（需 Rust 1.85+ 与 PostgreSQL；本机 PostgreSQL 15 示例）：
 
@@ -70,7 +70,7 @@ cargo run
 
 ## 5. 契约覆盖
 
-`src/api/remote.ts` 覆盖契约 v4.9.1 中 App 使用的全部接口（含密码注册/登录、重置密码、修改密码）：会话/登录/注册/刷新/注销、资料、我的、社区成员与作品、推荐、作品详情/发布链路/UV/收藏/点赞/举报、评论（含点赞/编辑/举报）、第一印象与反馈、徽章、动态、媒体上传、导入草稿、审核举报/角色、`/dev/*`。
+`src/api/remote.ts` 覆盖契约 v5.2.0 中 App 使用的全部接口（含多社区、社区角色、公告/置顶、成员管理、禁言封禁、统计、动态按社区过滤）：会话/登录/注册/刷新/注销、资料、我的、社区成员与作品、推荐、作品详情/发布链路/UV/收藏/点赞/举报、评论（含点赞/编辑/举报）、第一印象与反馈、徽章、动态、媒体上传、导入草稿、审核举报/角色、`/dev/*`。
 
 说明：
 

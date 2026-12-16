@@ -10,6 +10,10 @@ export type RootStackParamList = {
   Tabs: NavigatorScreenParams<TabParamList>;
   PersonDetail: { userId: string };
   ArticleDetail: { articleId: string };
+  Communities: undefined;
+  CommunityDetail: { communityId: string };
+  CreateCommunity: undefined;
+  CommunityManage: { communityId: string };
   QuestionDetail: { questionId: string };
   AskQuestion: undefined;
   WriteAnswer: { questionId: string };

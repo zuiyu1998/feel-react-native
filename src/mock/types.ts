@@ -149,6 +149,7 @@ export type CommentThread = {
 /** 举报（v3/v4）：评论或作品。 */
 export type Report = {
   id: string;
+  communityId: string;
   targetType: 'comment' | 'work';
   targetId: string;
   reason: string;
@@ -166,6 +167,90 @@ export type Media = {
   size: number;
 };
 
+export type CommunityRole = 'owner' | 'admin' | 'moderator' | 'member';
+export type CommunityStatus = 'active' | 'archived';
+
+/** 社区记录（持久化用；对外的 Community 由服务层按当前用户补充 joined/myRole 等）。 */
+export type CommunityRecord = {
+  id: string;
+  name: string;
+  description: string;
+  avatarColor: string;
+  rules: string;
+  status: CommunityStatus;
+  createdAt: string;
+  updatedAt: string;
+  creatorId: string;
+};
+
+export type CommunityMembership = {
+  communityId: string;
+  userId: string;
+  role: CommunityRole;
+  joinedAt: string;
+};
+
+export type Announcement = {
+  id: string;
+  communityId: string;
+  authorId: string;
+  title: string;
+  body: string;
+  pinned: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type CommunityPin = {
+  communityId: string;
+  workId: string;
+  kind: 'pin' | 'feature';
+  pinnedAt: string;
+};
+
+export type CommunitySanction = {
+  communityId: string;
+  userId: string;
+  banned: boolean;
+  mutedUntil: string | null;
+  reason: string;
+  createdAt: string;
+};
+
+export type Community = {
+  id: string;
+  name: string;
+  description: string;
+  avatarColor: string;
+  rules: string;
+  status: CommunityStatus;
+  memberCount: number;
+  workCount: number;
+  createdAt: string;
+  joined: boolean;
+  myRole: CommunityRole | null;
+  latestAnnouncement: Announcement | null;
+};
+
+export type MyCommunity = {
+  community: Community;
+  role: CommunityRole;
+  joinedAt: string;
+};
+
+export type CommunityStats = {
+  communityId: string;
+  memberCount: number;
+  workCount: number;
+  totalViews: number;
+  totalUniqueViews: number;
+  totalSaves: number;
+  totalLikes: number;
+  commentCount: number;
+  newMembers7d: number;
+  newWorks7d: number;
+};
+
 export type DbState = {
   currentUserId: UserId;
   /** 是否已登录；false 为游客态（可浏览，写操作需登录）。 */
@@ -175,7 +260,11 @@ export type DbState = {
   users: User[];
   /** 手机号绑定（仅 mock 保存；User schema 不暴露）；passwordHash 为 mock 哈希。 */
   accounts: { userId: string; phone: string; passwordHash: string }[];
-  community: { id: string; name: string };
+  communities: CommunityRecord[];
+  communityMembers: CommunityMembership[];
+  announcements: Announcement[];
+  communityPins: CommunityPin[];
+  communitySanctions: CommunitySanction[];
   articles: Article[];
   stats: ArticleStats[];
   rules: BadgeRule[];
@@ -198,6 +287,8 @@ export type CommunityMember = {
   user: User;
   badgeCount: number;
   lastActiveAt: string;
+  role: CommunityRole;
+  joinedAt: string;
 };
 
 export type PersonDetail = {

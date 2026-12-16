@@ -236,3 +236,153 @@ export function simulateReads(articleId: string, count: number) {
 export function advanceDay() {
   return impl().advanceDay();
 }
+
+export function fetchCommunities(
+  query?: Parameters<typeof mock.fetchCommunities>[0],
+) {
+  return impl().fetchCommunities(query);
+}
+
+export function createCommunity(
+  input: Parameters<typeof mock.createCommunity>[0],
+) {
+  return impl().createCommunity(input);
+}
+
+export function fetchCommunity(communityId: string) {
+  return impl().fetchCommunity(communityId);
+}
+
+export function updateCommunity(
+  communityId: string,
+  patch: Parameters<typeof mock.updateCommunity>[1],
+) {
+  return impl().updateCommunity(communityId, patch);
+}
+
+export function fetchMyCommunities() {
+  return impl().fetchMyCommunities();
+}
+
+export function fetchCommunityMembersOf(
+  communityId: string,
+  options?: Parameters<typeof mock.fetchCommunityMembersOf>[1],
+) {
+  return impl().fetchCommunityMembersOf(communityId, options);
+}
+
+export function joinCommunity(communityId: string) {
+  return impl().joinCommunity(communityId);
+}
+
+export function leaveCommunity(communityId: string) {
+  return impl().leaveCommunity(communityId);
+}
+
+export function updateCommunityMemberRole(
+  communityId: string,
+  userId: string,
+  role: Parameters<typeof mock.updateCommunityMemberRole>[2],
+) {
+  return impl().updateCommunityMemberRole(communityId, userId, role);
+}
+
+export function removeCommunityMember(communityId: string, userId: string) {
+  return impl().removeCommunityMember(communityId, userId);
+}
+
+export function transferCommunityOwner(communityId: string, userId: string) {
+  return impl().transferCommunityOwner(communityId, userId);
+}
+
+export function muteCommunityMember(
+  communityId: string,
+  userId: string,
+  durationSeconds: number,
+  reason?: string,
+) {
+  return impl().muteCommunityMember(
+    communityId,
+    userId,
+    durationSeconds,
+    reason,
+  );
+}
+
+export function unmuteCommunityMember(communityId: string, userId: string) {
+  return impl().unmuteCommunityMember(communityId, userId);
+}
+
+export function banCommunityMember(
+  communityId: string,
+  userId: string,
+  reason?: string,
+) {
+  return impl().banCommunityMember(communityId, userId, reason);
+}
+
+export function unbanCommunityMember(communityId: string, userId: string) {
+  return impl().unbanCommunityMember(communityId, userId);
+}
+
+export function fetchAnnouncements(
+  communityId: string,
+  query?: Parameters<typeof mock.fetchAnnouncements>[1],
+) {
+  return impl().fetchAnnouncements(communityId, query);
+}
+
+export function createAnnouncement(
+  communityId: string,
+  input: Parameters<typeof mock.createAnnouncement>[1],
+) {
+  return impl().createAnnouncement(communityId, input);
+}
+
+export function updateAnnouncement(
+  communityId: string,
+  announcementId: string,
+  patch: Parameters<typeof mock.updateAnnouncement>[2],
+) {
+  return impl().updateAnnouncement(communityId, announcementId, patch);
+}
+
+export function deleteAnnouncement(
+  communityId: string,
+  announcementId: string,
+) {
+  return impl().deleteAnnouncement(communityId, announcementId);
+}
+
+export function pinCommunityWork(
+  communityId: string,
+  input: Parameters<typeof mock.pinCommunityWork>[1],
+) {
+  return impl().pinCommunityWork(communityId, input);
+}
+
+export function unpinCommunityWork(
+  communityId: string,
+  workId: string,
+  kind: Parameters<typeof mock.unpinCommunityWork>[2],
+) {
+  return impl().unpinCommunityWork(communityId, workId, kind);
+}
+
+export function fetchCommunityWorks(
+  communityId: string,
+  options?: Parameters<typeof mock.fetchCommunityWorks>[1],
+) {
+  return impl().fetchCommunityWorks(communityId, options);
+}
+
+export function fetchRecommendedCommunityWorks(
+  communityId: string,
+  limit?: number,
+) {
+  return impl().fetchRecommendedCommunityWorks(communityId, limit);
+}
+
+export function fetchCommunityStats(communityId: string) {
+  return impl().fetchCommunityStats(communityId);
+}

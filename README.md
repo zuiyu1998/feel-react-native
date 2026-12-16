@@ -25,7 +25,7 @@ src/
   api/
     impressions.ts        # query key 工厂 + useCommunityMembers / usePersonDetail / useFeedback
     http.ts               # axios 客户端（可配置 baseURL、Bearer、超时、错误映射）
-  remote.ts             # 真实后端接口实现（契约 v4.9.1）
+  remote.ts             # 真实后端接口实现（契约 v5.2.0）
   services.ts           # mock / http 门面
     queryClient.ts        # 全局 QueryClient 默认配置
     useQueryAppFocus.ts   # AppState → TanStack Query focusManager
@@ -54,7 +54,11 @@ scripts/                  # 工具脚本（docs:check 文档状态校验等）
 | [docs/design/article-system.md](docs/design/article-system.md)                     | 已完成 | 文章创作系统：草稿与发布、版本与系列、站内引用与统计数据、审核与 AI 标注                                     |
 | [docs/design/open-questions.md](docs/design/open-questions.md)                     | 已完成 | 决策记录：27 条已定结论（P0/P1/P2）+ 5 条待验证假设 + 决策机制                                               |
 | [docs/design/mvp-scope.md](docs/design/mvp-scope.md)                               | 已完成 | MVP 范围与实施评估：单社区 + 纯客户端 + mock 数据、不做私信/后端，含 mock 架构、里程碑与验收指标             |
-| [docs/design/screens/community.md](docs/design/screens/community.md)               | 已完成 | 社区页：成员列表（活跃排序），点入用户详情                                                                   |
+| [docs/design/screens/community.md](docs/design/screens/community.md)               | 已完成 | 社区 Tab：多社区切换、资料/统计/公告、精选·置顶·最新作品、成员预览                                           |
+| [docs/design/screens/communities.md](docs/design/screens/communities.md)           | 已完成 | 社区列表：搜索、加入、查看、创建入口                                                                         |
+| [docs/design/screens/community-detail.md](docs/design/screens/community-detail.md) | 已完成 | 社区详情：复用社区首页主体                                                                                   |
+| [docs/design/screens/create-community.md](docs/design/screens/create-community.md) | 已完成 | 创建社区：名称/简介/规则/头像色，创建者为 owner                                                              |
+| [docs/design/screens/community-manage.md](docs/design/screens/community-manage.md) | 已完成 | 社区管理：资料、公告、置顶/精选、角色/移除/禁言/封禁/转让                                                    |
 | [docs/design/screens/questions.md](docs/design/screens/questions.md)               | 已完成 | 问答列表：问题卡片（最新/热门），入口「提问」                                                                |
 | [docs/design/screens/question-detail.md](docs/design/screens/question-detail.md)   | 已完成 | 问题详情：问题正文 + 回答列表 + 「写回答」入口                                                               |
 | [docs/design/screens/ask-question.md](docs/design/screens/ask-question.md)         | 已完成 | 提问：标题 + 描述，发布为 question 作品                                                                      |
@@ -101,7 +105,7 @@ scripts/                  # 工具脚本（docs:check 文档状态校验等）
 默认使用本地 Mock（离线）。设置 → 后端（数据来源）可切换「真实后端」并配置地址，支持保存、恢复默认与测试连接。演示账号密码统一 eel-demo-123456（Mock 13800138000；真实后端种子 13800000001–13800000004）。
 默认地址集中在 [src/config.ts](src/config.ts)（`DEFAULT_API_BASE_URL = http://139.196.201.132:8080/api/v1`），运行时可在设置页覆盖并持久化。
 
-真实后端：[zuiyu1998/feel](https://github.com/zuiyu1998/feel)（Rust，契约 v4.9.1）。本机运行：
+真实后端：[zuiyu1998/feel](https://github.com/zuiyu1998/feel)（Rust，契约 v5.2.0）。本机运行：
 
 ```sh
 # 后端仓库内（需 PostgreSQL；开发可用本机一次性库，见后端 README）

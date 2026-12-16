@@ -1,7 +1,14 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { DEMO_PASSWORD, hashPassword } from './password';
-import { createSeedState } from './seed';
+import { COMMUNITY, createSeedState } from './seed';
+
+// 启动时冻结一份种子快照；每次初始化都从 JSON 还原，避免共享对象被用例/用户操作污染。
+const SEED_JSON = JSON.stringify(createSeedState());
+
+function createFreshSeed(): DbState {
+  return JSON.parse(SEED_JSON) as DbState;
+}
 import type { DbState } from './types';
 
 const STORAGE_KEY = 'feel/mock-db/v1';
@@ -18,7 +25,7 @@ export async function loadDb(): Promise<DbState> {
   if (raw) {
     try {
       const parsed = JSON.parse(raw) as Partial<DbState>;
-      const seed = createSeedState();
+      const seed = createFreshSeed();
       const now = new Date().toISOString();
       // 兼容旧版本持久化数据：补齐后续新增的字段，避免 undefined 崩溃或规则扫描不到文章。
       state = {
@@ -47,6 +54,15 @@ export async function loadDb(): Promise<DbState> {
           // 旧版本 mock 账号没有密码：本地迁移为演示密码，避免升级后无法登录
           passwordHash: account.passwordHash ?? hashPassword(DEMO_PASSWORD),
         })),
+        communities: parsed.communities ?? seed.communities,
+        communityMembers: parsed.communityMembers ?? seed.communityMembers,
+        announcements: parsed.announcements ?? seed.announcements,
+        communityPins: parsed.communityPins ?? seed.communityPins,
+        communitySanctions: parsed.communitySanctions ?? [],
+        reports: (parsed.reports ?? seed.reports).map(report => ({
+          ...report,
+          communityId: report.communityId ?? COMMUNITY.id,
+        })),
         signedIn: parsed.signedIn ?? true,
         // 旧版本没有 comments 字段：回填种子评论（显式空数组则尊重用户删除结果）。
         comments: parsed.comments ?? seed.comments,
@@ -56,10 +72,10 @@ export async function loadDb(): Promise<DbState> {
         lastDispatch: parsed.lastDispatch ?? null,
       };
     } catch {
-      state = createSeedState();
+      state = createFreshSeed();
     }
   } else {
-    state = createSeedState();
+    state = createFreshSeed();
     await saveDb();
   }
 
@@ -74,6 +90,6 @@ export async function saveDb(): Promise<void> {
 
 /** 重置为种子数据（设置页「重置演示数据」用）。 */
 export async function resetDb(): Promise<void> {
-  state = createSeedState();
+  state = createFreshSeed();
   await saveDb();
 }
