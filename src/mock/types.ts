@@ -158,6 +158,8 @@ export type Report = {
   reviewedAt: string | null;
   note: string | null;
   reporterId: UserId;
+  /** 被举报内容摘要（v5.3） */
+  target: ReportTarget | null;
 };
 
 export type Media = {
@@ -281,6 +283,38 @@ export type DbState = {
   deletedWorkIds: string[];
   viewed: { articleId: string; date: string }[];
   lastDispatch: { at: string; granted: number } | null;
+};
+
+export type CommunityRecommendation = {
+  community: Community;
+  score: number;
+  recentMembers7d: number;
+  recentWorks7d: number;
+};
+
+export type CommunityMemberRanking = {
+  rank: number;
+  member: CommunityMember;
+  score: number;
+  workCount: number;
+  likesReceived: number;
+  commentCount: number;
+};
+
+export type CommunityWorkRanking = {
+  rank: number;
+  work: WorkSummary;
+  score: number;
+  commentCount: number;
+};
+
+export type ReportTarget = {
+  type: 'work' | 'comment';
+  workId: string | null;
+  workTitle: string | null;
+  authorId: string | null;
+  body: string | null;
+  excerpt: string | null;
 };
 
 export type CommunityMember = {

@@ -2,15 +2,20 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useBackendScope } from './backendScope';
 import {
+  archiveCommunity,
   createAnnouncement,
   createCommunity,
   deleteAnnouncement,
   fetchAnnouncements,
   fetchCommunities,
   fetchCommunity,
+  fetchCommunityBans,
+  fetchCommunityMemberLeaderboard,
   fetchCommunityMembersOf,
   fetchCommunityStats,
+  fetchCommunityWorkLeaderboard,
   fetchCommunityWorks,
+  fetchDiscoverCommunities,
   fetchMyCommunities,
   joinCommunity,
   leaveCommunity,
@@ -18,6 +23,7 @@ import {
   pinCommunityWork,
   removeCommunityMember,
   transferCommunityOwner,
+  unarchiveCommunity,
   unbanCommunityMember,
   unmuteCommunityMember,
   unpinCommunityWork,
@@ -45,12 +51,37 @@ export const communityKeys = {
     options?: ListQuery & {
       kind?: ContentKind;
       feed?: 'latest' | 'pinned' | 'featured';
+      q?: string;
     },
   ) => [...communityKeys.all, 'works', communityId, options ?? null] as const,
   stats: (communityId: string) =>
     [...communityKeys.all, 'stats', communityId] as const,
   announcements: (communityId: string) =>
     [...communityKeys.all, 'announcements', communityId] as const,
+  bans: (communityId: string, query?: ListQuery) =>
+    [...communityKeys.all, 'bans', communityId, query ?? null] as const,
+  discover: (limit: number) =>
+    [...communityKeys.all, 'discover', limit] as const,
+  memberLeaderboard: (
+    communityId: string,
+    options?: { window?: 'all' | '7d' | '30d'; limit?: number },
+  ) =>
+    [
+      ...communityKeys.all,
+      'leaderboard-members',
+      communityId,
+      options ?? null,
+    ] as const,
+  workLeaderboard: (
+    communityId: string,
+    options?: { window?: 'all' | '7d' | '30d'; limit?: number },
+  ) =>
+    [
+      ...communityKeys.all,
+      'leaderboard-works',
+      communityId,
+      options ?? null,
+    ] as const,
 };
 
 export function useCommunities(query?: ListQuery & { q?: string }) {
@@ -96,6 +127,7 @@ export function useCommunityWorks(
   options?: ListQuery & {
     kind?: ContentKind;
     feed?: 'latest' | 'pinned' | 'featured';
+    q?: string;
   },
 ) {
   const scope = useBackendScope();
@@ -291,5 +323,58 @@ export function useUnpinCommunityWork() {
         variables.workId,
         variables.kind,
       ),
+  );
+}
+
+export function useDiscoverCommunities(limit = 10) {
+  const scope = useBackendScope();
+  return useQuery({
+    queryKey: [...communityKeys.discover(limit), scope],
+    queryFn: () => fetchDiscoverCommunities(limit),
+  });
+}
+
+export function useCommunityBans(communityId: string, query?: ListQuery) {
+  const scope = useBackendScope();
+  return useQuery({
+    queryKey: [...communityKeys.bans(communityId, query), scope],
+    queryFn: () => fetchCommunityBans(communityId, query),
+    enabled: !!communityId,
+  });
+}
+
+export function useCommunityMemberLeaderboard(
+  communityId: string,
+  options?: { window?: 'all' | '7d' | '30d'; limit?: number },
+) {
+  const scope = useBackendScope();
+  return useQuery({
+    queryKey: [...communityKeys.memberLeaderboard(communityId, options), scope],
+    queryFn: () => fetchCommunityMemberLeaderboard(communityId, options),
+    enabled: !!communityId,
+  });
+}
+
+export function useCommunityWorkLeaderboard(
+  communityId: string,
+  options?: { window?: 'all' | '7d' | '30d'; limit?: number },
+) {
+  const scope = useBackendScope();
+  return useQuery({
+    queryKey: [...communityKeys.workLeaderboard(communityId, options), scope],
+    queryFn: () => fetchCommunityWorkLeaderboard(communityId, options),
+    enabled: !!communityId,
+  });
+}
+
+export function useArchiveCommunity() {
+  return useCommunityMutation((communityId: string) =>
+    archiveCommunity(communityId),
+  );
+}
+
+export function useUnarchiveCommunity() {
+  return useCommunityMutation((communityId: string) =>
+    unarchiveCommunity(communityId),
   );
 }

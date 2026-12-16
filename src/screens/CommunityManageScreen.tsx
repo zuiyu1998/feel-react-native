@@ -11,7 +11,9 @@ import {
 
 import {
   useAnnouncements,
+  useArchiveCommunity,
   useCommunity,
+  useCommunityBans,
   useCommunityMembersOf,
   useCommunityWorks,
   useCreateAnnouncement,
@@ -20,6 +22,7 @@ import {
   usePinCommunityWork,
   useRemoveCommunityMember,
   useTransferCommunityOwner,
+  useUnarchiveCommunity,
   useUnbanCommunityMember,
   useUnmuteCommunityMember,
   useUnpinCommunityWork,
@@ -46,6 +49,7 @@ export function CommunityManageScreen({
   const session = useSession();
   const communityQuery = useCommunity(communityId);
   const announcementsQuery = useAnnouncements(communityId);
+  const bansQuery = useCommunityBans(communityId, { limit: 50 });
   const membersQuery = useCommunityMembersOf(communityId, { limit: 50 });
   const worksQuery = useCommunityWorks(communityId, { limit: 50 });
   const pinnedQuery = useCommunityWorks(communityId, {
@@ -69,6 +73,8 @@ export function CommunityManageScreen({
   const banMember = useBanCommunityMember();
   const unbanMember = useUnbanCommunityMember();
   const transferOwner = useTransferCommunityOwner();
+  const archive = useArchiveCommunity();
+  const unarchive = useUnarchiveCommunity();
 
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -330,6 +336,30 @@ export function CommunityManageScreen({
     );
   };
 
+  const confirmArchive = (shouldArchive: boolean) => {
+    Alert.alert(
+      shouldArchive ? '归档社区' : '取消归档',
+      shouldArchive
+        ? '归档后社区只读：禁止加入、发帖、导入、评论和发布。'
+        : '取消归档后社区恢复可写和可加入。',
+      [
+        { text: '取消', style: 'cancel' },
+        {
+          text: shouldArchive ? '确认归档' : '确认取消归档',
+          style: shouldArchive ? 'destructive' : 'default',
+          onPress: () =>
+            run(
+              () =>
+                shouldArchive
+                  ? archive.mutateAsync(communityId)
+                  : unarchive.mutateAsync(communityId),
+              shouldArchive ? '社区已归档' : '社区已取消归档',
+            ),
+        },
+      ],
+    );
+  };
+
   const mute = (member: CommunityMember, durationSeconds: number) => {
     run(
       () =>
@@ -345,6 +375,56 @@ export function CommunityManageScreen({
   return (
     <Screen>
       <ScrollView contentContainerStyle={styles.content}>
+        <View
+          style={[
+            styles.statusCard,
+            {
+              backgroundColor: theme.colors.card,
+              borderColor: theme.colors.border,
+            },
+          ]}
+        >
+          <View style={styles.rowText}>
+            <Text style={[styles.rowTitle, { color: theme.colors.text }]}>
+              社区状态
+            </Text>
+            <Text
+              style={[
+                styles.rowHint,
+                {
+                  color:
+                    community.status === 'archived'
+                      ? theme.colors.warning
+                      : theme.colors.textMuted,
+                },
+              ]}
+            >
+              {community.status === 'archived'
+                ? '已归档：只读（禁止加入、发帖、导入、评论、发布）'
+                : '活跃中'}
+            </Text>
+          </View>
+          {canManage ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => confirmArchive(community.status !== 'archived')}
+            >
+              <Text
+                style={[
+                  styles.actionText,
+                  {
+                    color:
+                      community.status === 'archived'
+                        ? theme.colors.primary
+                        : theme.colors.danger,
+                  },
+                ]}
+              >
+                {community.status === 'archived' ? '取消归档' : '归档社区'}
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
         {canManage ? (
           <>
             <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>
@@ -766,6 +846,113 @@ export function CommunityManageScreen({
             owner 不能被设置角色、移除、禁言或封禁；可先转让 owner。
           </Text>
         ) : null}
+
+        {canModerate ? (
+          <>
+            <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>
+              处分记录（{bansQuery.data?.length ?? 0}）
+            </Text>
+            {bansQuery.isPending ? (
+              <Text style={[styles.hint, { color: theme.colors.textMuted }]}>
+                正在加载处分记录…
+              </Text>
+            ) : bansQuery.isError ? (
+              <Text style={[styles.hint, { color: theme.colors.danger }]}>
+                {bansQuery.error.message}
+              </Text>
+            ) : (bansQuery.data ?? []).length === 0 ? (
+              <Text style={[styles.hint, { color: theme.colors.textMuted }]}>
+                暂无禁言或封禁记录。
+              </Text>
+            ) : (
+              (bansQuery.data ?? []).map(item => {
+                const muted =
+                  !!item.mutedUntil &&
+                  new Date(item.mutedUntil).getTime() > Date.now();
+                return (
+                  <View
+                    key={item.userId}
+                    style={[
+                      styles.rowCard,
+                      {
+                        backgroundColor: theme.colors.card,
+                        borderColor: theme.colors.border,
+                      },
+                    ]}
+                  >
+                    <View style={styles.rowText}>
+                      <Text
+                        style={[styles.rowTitle, { color: theme.colors.text }]}
+                      >
+                        {item.userId}
+                        {item.banned ? ' · 封禁中' : muted ? ' · 禁言中' : ''}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.rowHint,
+                          { color: theme.colors.textMuted },
+                        ]}
+                      >
+                        {item.banned ? '已封禁' : muted ? '禁言中' : '已解除'}
+                        {item.reason ? ` · ${item.reason}` : ''}
+                      </Text>
+                    </View>
+                    <View style={styles.rowActions}>
+                      {item.banned ? (
+                        <Pressable
+                          accessibilityRole="button"
+                          onPress={() =>
+                            run(
+                              () =>
+                                unbanMember.mutateAsync({
+                                  communityId,
+                                  userId: item.userId,
+                                }),
+                              '已解除封禁',
+                            )
+                          }
+                        >
+                          <Text
+                            style={[
+                              styles.actionText,
+                              { color: theme.colors.primary },
+                            ]}
+                          >
+                            解除封禁
+                          </Text>
+                        </Pressable>
+                      ) : null}
+                      {muted ? (
+                        <Pressable
+                          accessibilityRole="button"
+                          onPress={() =>
+                            run(
+                              () =>
+                                unmuteMember.mutateAsync({
+                                  communityId,
+                                  userId: item.userId,
+                                }),
+                              '已解除禁言',
+                            )
+                          }
+                        >
+                          <Text
+                            style={[
+                              styles.actionText,
+                              { color: theme.colors.primary },
+                            ]}
+                          >
+                            解除禁言
+                          </Text>
+                        </Pressable>
+                      ) : null}
+                    </View>
+                  </View>
+                );
+              })
+            )}
+          </>
+        ) : null}
       </ScrollView>
     </Screen>
   );
@@ -781,6 +968,18 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '800',
     marginTop: 12,
+  },
+  statusCard: {
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  rowActions: {
+    alignItems: 'flex-end',
+    gap: 8,
   },
   input: {
     borderWidth: 1,

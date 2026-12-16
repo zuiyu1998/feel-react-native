@@ -11,10 +11,13 @@ import type {
   Announcement,
   Community,
   CommunityMember,
+  CommunityMemberRanking,
   CommunityPin,
+  CommunityRecommendation,
   CommunityRole,
   CommunitySanction,
   CommunityStats,
+  CommunityWorkRanking,
   ContentKind,
   Media,
   MyProfile,
@@ -801,6 +804,7 @@ export async function fetchCommunityWorks(
   options: ListQuery & {
     kind?: ContentKind;
     feed?: 'latest' | 'pinned' | 'featured';
+    q?: string;
   } = {},
 ): Promise<WorkListItem[]> {
   const items = await apiRequest<WorkSummary[]>(
@@ -809,6 +813,7 @@ export async function fetchCommunityWorks(
     {
       kind: options.kind,
       feed: options.feed,
+      q: options.q,
       limit: options.limit,
       cursor: options.cursor,
     },
@@ -833,5 +838,70 @@ export async function fetchCommunityStats(
 ): Promise<CommunityStats> {
   return apiRequest<CommunityStats>(
     `/communities/${encodeURIComponent(communityId)}/stats`,
+  );
+}
+
+// ── 社区发现/排行/归档/处分（v5.3–v5.5） ────────────────
+
+export async function fetchDiscoverCommunities(
+  limit = 10,
+): Promise<CommunityRecommendation[]> {
+  return apiRequest<CommunityRecommendation[]>(
+    '/discover/communities',
+    {},
+    {
+      limit,
+    },
+  );
+}
+
+export async function fetchCommunityMemberLeaderboard(
+  communityId: string,
+  options: { window?: 'all' | '7d' | '30d'; limit?: number } = {},
+): Promise<CommunityMemberRanking[]> {
+  return apiRequest<CommunityMemberRanking[]>(
+    `/communities/${encodeURIComponent(communityId)}/leaderboard/members`,
+    {},
+    { window: options.window, limit: options.limit },
+  );
+}
+
+export async function fetchCommunityWorkLeaderboard(
+  communityId: string,
+  options: { window?: 'all' | '7d' | '30d'; limit?: number } = {},
+): Promise<CommunityWorkRanking[]> {
+  return apiRequest<CommunityWorkRanking[]>(
+    `/communities/${encodeURIComponent(communityId)}/leaderboard/works`,
+    {},
+    { window: options.window, limit: options.limit },
+  );
+}
+
+export async function archiveCommunity(
+  communityId: string,
+): Promise<Community> {
+  return apiRequest<Community>(
+    `/communities/${encodeURIComponent(communityId)}/archive`,
+    { method: 'POST' },
+  );
+}
+
+export async function unarchiveCommunity(
+  communityId: string,
+): Promise<Community> {
+  return apiRequest<Community>(
+    `/communities/${encodeURIComponent(communityId)}/unarchive`,
+    { method: 'POST' },
+  );
+}
+
+export async function fetchCommunityBans(
+  communityId: string,
+  query: ListQuery = {},
+): Promise<CommunitySanction[]> {
+  return apiRequest<CommunitySanction[]>(
+    `/communities/${encodeURIComponent(communityId)}/bans`,
+    {},
+    { limit: query.limit, cursor: query.cursor },
   );
 }

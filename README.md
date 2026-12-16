@@ -25,7 +25,7 @@ src/
   api/
     impressions.ts        # query key 工厂 + useCommunityMembers / usePersonDetail / useFeedback
     http.ts               # axios 客户端（可配置 baseURL、Bearer、超时、错误映射）
-  remote.ts             # 真实后端接口实现（契约 v5.2.0）
+  remote.ts             # 真实后端接口实现（契约 v5.5.0）
   services.ts           # mock / http 门面
     queryClient.ts        # 全局 QueryClient 默认配置
     useQueryAppFocus.ts   # AppState → TanStack Query focusManager
@@ -105,7 +105,7 @@ scripts/                  # 工具脚本（docs:check 文档状态校验等）
 默认使用本地 Mock（离线）。设置 → 后端（数据来源）可切换「真实后端」并配置地址，支持保存、恢复默认与测试连接。演示账号密码统一 eel-demo-123456（Mock 13800138000；真实后端种子 13800000001–13800000004）。
 默认地址集中在 [src/config.ts](src/config.ts)（`DEFAULT_API_BASE_URL = http://139.196.201.132:8080/api/v1`），运行时可在设置页覆盖并持久化。
 
-真实后端：[zuiyu1998/feel](https://github.com/zuiyu1998/feel)（Rust，契约 v5.2.0）。本机运行：
+真实后端：[zuiyu1998/feel](https://github.com/zuiyu1998/feel)（Rust，契约 v5.5.0）。本机运行：
 
 ```sh
 # 后端仓库内（需 PostgreSQL；开发可用本机一次性库，见后端 README）

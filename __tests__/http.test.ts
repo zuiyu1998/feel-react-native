@@ -8,6 +8,8 @@ import {
 import {
   fetchArticle,
   fetchCommunityArticles,
+  fetchCommunityMemberLeaderboard,
+  fetchDiscoverCommunities,
   fetchQuestionAnswers,
   fetchRecommendedArticles,
   login,
@@ -185,6 +187,26 @@ describe('real backend (http mode, axios)', () => {
     expect(list[0].questionId).toBe('q1');
     expect(requestMock.mock.calls[0][0].url).toBe(
       'http://139.196.201.132:8080/api/v1/works/q1/answers?limit=5',
+    );
+  });
+
+  it('社区发现与排行使用 v5.3-v5.5 端点', async () => {
+    useSettingsStore.getState().setBackendMode('http');
+    requestMock
+      .mockResolvedValueOnce(axiosResponse(200, []))
+      .mockResolvedValueOnce(axiosResponse(200, []));
+
+    await fetchDiscoverCommunities(5);
+    await fetchCommunityMemberLeaderboard('c-run', {
+      window: '7d',
+      limit: 3,
+    });
+
+    expect(requestMock.mock.calls[0][0].url).toBe(
+      'http://139.196.201.132:8080/api/v1/discover/communities?limit=5',
+    );
+    expect(requestMock.mock.calls[1][0].url).toBe(
+      'http://139.196.201.132:8080/api/v1/communities/c-run/leaderboard/members?window=7d&limit=3',
     );
   });
 

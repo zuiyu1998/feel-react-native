@@ -386,3 +386,36 @@ export function fetchRecommendedCommunityWorks(
 export function fetchCommunityStats(communityId: string) {
   return impl().fetchCommunityStats(communityId);
 }
+
+export function fetchDiscoverCommunities(limit?: number) {
+  return impl().fetchDiscoverCommunities(limit);
+}
+
+export function fetchCommunityMemberLeaderboard(
+  communityId: string,
+  options?: Parameters<typeof mock.fetchCommunityMemberLeaderboard>[1],
+) {
+  return impl().fetchCommunityMemberLeaderboard(communityId, options);
+}
+
+export function fetchCommunityWorkLeaderboard(
+  communityId: string,
+  options?: Parameters<typeof mock.fetchCommunityWorkLeaderboard>[1],
+) {
+  return impl().fetchCommunityWorkLeaderboard(communityId, options);
+}
+
+export function archiveCommunity(communityId: string) {
+  return impl().archiveCommunity(communityId);
+}
+
+export function unarchiveCommunity(communityId: string) {
+  return impl().unarchiveCommunity(communityId);
+}
+
+export function fetchCommunityBans(
+  communityId: string,
+  query?: Parameters<typeof mock.fetchCommunityBans>[1],
+) {
+  return impl().fetchCommunityBans(communityId, query);
+}

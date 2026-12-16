@@ -12,11 +12,14 @@ import type {
   CommentWithAuthor,
   Community,
   CommunityMember,
+  CommunityMemberRanking,
   CommunityPin,
+  CommunityRecommendation,
   CommunityRecord,
   CommunityRole,
   CommunitySanction,
   CommunityStats,
+  CommunityWorkRanking,
   ContentKind,
   DbState,
   Media,
@@ -25,6 +28,7 @@ import type {
   PersonDetail,
   ReactionKind,
   Report,
+  ReportTarget,
   Permission,
   Session,
   User,
@@ -240,6 +244,7 @@ function communityWorksList(
   options: ListQuery & {
     kind?: ContentKind;
     feed?: 'latest' | 'pinned' | 'featured';
+    q?: string;
   } = {},
 ): WorkListItem[] {
   requireCommunityRecord(db, communityId);
@@ -277,9 +282,21 @@ function communityWorksList(
       .filter((article): article is Article => !!article);
   }
 
-  const filtered = options.kind
+  const kindFiltered = options.kind
     ? ordered.filter(article => article.kind === options.kind)
     : ordered;
+
+  const keyword = options.q?.trim().toLowerCase() ?? '';
+  if (keyword.length > 50) {
+    throw new Error('搜索词最多 50 字');
+  }
+  const filtered = keyword
+    ? kindFiltered.filter(
+        article =>
+          article.title.toLowerCase().includes(keyword) ||
+          article.body.toLowerCase().includes(keyword),
+      )
+    : kindFiltered;
 
   const items = filtered
     .map(article => {
@@ -345,6 +362,9 @@ function assertCanParticipate(
         ? '请先加入该社区后再发布内容'
         : '请先加入该社区后再评论',
     );
+  }
+  if (findCommunityRecord(db, communityId)?.status === 'archived') {
+    throw new Error('社区已归档，只读');
   }
   const sanction = db.communitySanctions.find(
     item => item.communityId === communityId && item.userId === user.id,
@@ -724,6 +744,9 @@ export async function publishWork(articleId: string): Promise<Article> {
   }
   if (article.authorId !== db.currentUserId) {
     throw new Error('只能发布自己的作品');
+  }
+  if (findCommunityRecord(db, article.communityId)?.status === 'archived') {
+    throw new Error('社区已归档，只读');
   }
   if (article.status === 'published') {
     throw new Error('作品已发布');
@@ -1292,6 +1315,7 @@ function createReport(
   targetId: string,
   reason: string,
   communityId: string,
+  target: ReportTarget,
 ): Report {
   const content = reason.trim();
   if (content.length === 0) {
@@ -1322,6 +1346,7 @@ function createReport(
     reviewedAt: null,
     note: null,
     reporterId: db.currentUserId,
+    target,
   };
   db.reports.push(report);
   return report;
@@ -1349,6 +1374,14 @@ export async function reportComment(
     commentId,
     reason,
     work?.communityId ?? DEFAULT_COMMUNITY_ID,
+    {
+      type: 'comment',
+      workId: work?.id ?? null,
+      workTitle: work?.title ?? null,
+      authorId: comment.authorId,
+      body: comment.body,
+      excerpt: null,
+    },
   );
   await saveDb();
   return report;
@@ -1370,7 +1403,14 @@ export async function reportWork(
     throw new Error('作品不存在或已被删除');
   }
 
-  const report = createReport(db, 'work', articleId, reason, work.communityId);
+  const report = createReport(db, 'work', articleId, reason, work.communityId, {
+    type: 'work',
+    workId: work.id,
+    workTitle: work.title,
+    authorId: work.authorId,
+    body: null,
+    excerpt: excerptOf(work.body),
+  });
   await saveDb();
   return report;
 }
@@ -2276,7 +2316,7 @@ export async function joinCommunity(
   const user = requireSignedInUser(db);
   const record = requireCommunityRecord(db, communityId);
   if (record.status !== 'active') {
-    throw new Error('社区已关闭，无法加入');
+    throw new Error('社区已归档，无法加入');
   }
   const sanction = db.communitySanctions.find(
     item => item.communityId === communityId && item.userId === user.id,
@@ -2773,6 +2813,7 @@ export async function fetchCommunityWorks(
   options: ListQuery & {
     kind?: ContentKind;
     feed?: 'latest' | 'pinned' | 'featured';
+    q?: string;
   } = {},
 ): Promise<WorkListItem[]> {
   const db = await loadDb();
@@ -2823,4 +2864,247 @@ export async function fetchCommunityStats(
     newMembers7d: members.filter(item => recent(item.joinedAt)).length,
     newWorks7d: works.filter(item => recent(item.publishedAt)).length,
   };
+}
+
+// ── 社区发现与排行（v5.3–v5.5） ─────────────────────────
+
+function windowDays(window: 'all' | '7d' | '30d'): number | null {
+  if (window === 'all') {
+    return null;
+  }
+  if (window === '7d') {
+    return 7;
+  }
+  if (window === '30d') {
+    return 30;
+  }
+  throw new Error('window 参数无效');
+}
+
+/** 社区发现页（v5.4）：活跃社区按热度分排序，默认 10 条、最多 50。 */
+export async function fetchDiscoverCommunities(
+  limit = 10,
+): Promise<CommunityRecommendation[]> {
+  const db = await loadDb();
+  await delay();
+  if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
+    throw new Error('limit 需在 1–50 之间');
+  }
+  const now = Date.now();
+  const recent = (iso: string | null) =>
+    !!iso && new Date(iso).getTime() >= now - 7 * 24 * 60 * 60 * 1000;
+
+  return db.communities
+    .filter(record => record.status === 'active')
+    .map(record => {
+      const community = toCommunity(db, record);
+      const members = db.communityMembers.filter(
+        item => item.communityId === record.id,
+      );
+      const works = db.articles.filter(
+        article =>
+          article.communityId === record.id &&
+          article.status === 'published' &&
+          !isDeleted(db.deletedWorkIds, article.id),
+      );
+      const recentMembers7d = members.filter(item =>
+        recent(item.joinedAt),
+      ).length;
+      const recentWorks7d = works.filter(article =>
+        recent(article.publishedAt),
+      ).length;
+      const score =
+        community.memberCount * 2 +
+        community.workCount * 3 +
+        recentMembers7d * 5 +
+        recentWorks7d * 4;
+      return { community, score, recentMembers7d, recentWorks7d };
+    })
+    .sort(
+      (a, b) =>
+        b.score - a.score ||
+        b.community.createdAt.localeCompare(a.community.createdAt),
+    )
+    .slice(0, limit);
+}
+
+/** 社区成员贡献排行（v5.4/v5.5）：作品×10 + 获赞 + 评论。 */
+export async function fetchCommunityMemberLeaderboard(
+  communityId: string,
+  options: { window?: 'all' | '7d' | '30d'; limit?: number } = {},
+): Promise<CommunityMemberRanking[]> {
+  const db = await loadDb();
+  await delay();
+  requireCommunityRecord(db, communityId);
+
+  const days = windowDays(options.window ?? 'all');
+  const limit = options.limit ?? 20;
+  if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
+    throw new Error('limit 需在 1–50 之间');
+  }
+  const cutoff = days === null ? null : Date.now() - days * 24 * 60 * 60 * 1000;
+  const within = (iso: string | null) =>
+    !!iso && (cutoff === null || new Date(iso).getTime() >= cutoff);
+
+  const communityWorks = db.articles.filter(
+    article =>
+      article.communityId === communityId &&
+      article.status === 'published' &&
+      !isDeleted(db.deletedWorkIds, article.id),
+  );
+  const workIdSet = new Set(communityWorks.map(article => article.id));
+  const members = communityMembersList(db, communityId, { limit: 50 });
+
+  return members
+    .map(member => {
+      const works = communityWorks.filter(
+        article =>
+          article.authorId === member.user.id && within(article.publishedAt),
+      );
+      const workCount = works.length;
+      const likesReceived = works.reduce(
+        (sum, article) => sum + statsOf(db.stats, article.id).likes,
+        0,
+      );
+      const commentCount = db.comments.filter(
+        comment =>
+          comment.authorId === member.user.id &&
+          workIdSet.has(comment.articleId) &&
+          within(comment.createdAt),
+      ).length;
+      const score = workCount * 10 + likesReceived + commentCount;
+      return { member, score, workCount, likesReceived, commentCount };
+    })
+    .sort(
+      (a, b) =>
+        b.score - a.score ||
+        b.workCount - a.workCount ||
+        a.member.user.id.localeCompare(b.member.user.id),
+    )
+    .slice(0, limit)
+    .map((item, index) => ({
+      rank: index + 1,
+      member: item.member,
+      score: item.score,
+      workCount: item.workCount,
+      likesReceived: item.likesReceived,
+      commentCount: item.commentCount,
+    }));
+}
+
+/** 社区作品热度排行（v5.4/v5.5）：去重阅读 + 收藏×5 + 点赞×2 + 评论×3。 */
+export async function fetchCommunityWorkLeaderboard(
+  communityId: string,
+  options: { window?: 'all' | '7d' | '30d'; limit?: number } = {},
+): Promise<CommunityWorkRanking[]> {
+  const db = await loadDb();
+  await delay();
+  requireCommunityRecord(db, communityId);
+
+  const days = windowDays(options.window ?? 'all');
+  const limit = options.limit ?? 20;
+  if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
+    throw new Error('limit 需在 1–50 之间');
+  }
+  const cutoff = days === null ? null : Date.now() - days * 24 * 60 * 60 * 1000;
+  const within = (iso: string | null) =>
+    !!iso && (cutoff === null || new Date(iso).getTime() >= cutoff);
+
+  return db.articles
+    .filter(
+      article =>
+        article.communityId === communityId &&
+        article.status === 'published' &&
+        within(article.publishedAt) &&
+        !isDeleted(db.deletedWorkIds, article.id),
+    )
+    .map(article => {
+      const author = db.users.find(user => user.id === article.authorId);
+      if (!author) {
+        return null;
+      }
+      const stats = statsOf(db.stats, article.id);
+      const commentCount = db.comments.filter(
+        comment => comment.articleId === article.id,
+      ).length;
+      const score =
+        stats.uniqueViews +
+        stats.savedBy * 5 +
+        stats.likes * 2 +
+        commentCount * 3;
+      return {
+        article,
+        score,
+        commentCount,
+        work: toListItem(article, stats, author),
+      };
+    })
+    .filter(
+      (
+        item,
+      ): item is {
+        article: Article;
+        score: number;
+        commentCount: number;
+        work: WorkListItem;
+      } => item !== null,
+    )
+    .sort(
+      (a, b) =>
+        b.score - a.score ||
+        (b.article.publishedAt ?? b.article.updatedAt).localeCompare(
+          a.article.publishedAt ?? a.article.updatedAt,
+        ) ||
+        a.article.id.localeCompare(b.article.id),
+    )
+    .slice(0, limit)
+    .map((item, index) => ({
+      rank: index + 1,
+      work: item.work,
+      score: item.score,
+      commentCount: item.commentCount,
+    }));
+}
+
+/** 归档社区（v5.3）：归档后只读。 */
+export async function archiveCommunity(
+  communityId: string,
+): Promise<Community> {
+  const db = await loadDb();
+  await delay();
+  requireCommunityManager(db, communityId);
+  const record = requireCommunityRecord(db, communityId);
+  record.status = 'archived';
+  record.updatedAt = new Date().toISOString();
+  await saveDb();
+  return toCommunity(db, record);
+}
+
+/** 取消归档社区（v5.3）。 */
+export async function unarchiveCommunity(
+  communityId: string,
+): Promise<Community> {
+  const db = await loadDb();
+  await delay();
+  requireCommunityManager(db, communityId);
+  const record = requireCommunityRecord(db, communityId);
+  record.status = 'active';
+  record.updatedAt = new Date().toISOString();
+  await saveDb();
+  return toCommunity(db, record);
+}
+
+/** 社区处分列表（v5.3）：禁言/封禁记录，创建时间倒序。 */
+export async function fetchCommunityBans(
+  communityId: string,
+  query: ListQuery = {},
+): Promise<CommunitySanction[]> {
+  const db = await loadDb();
+  await delay();
+  requireCommunityModerator(db, communityId);
+  requireCommunityRecord(db, communityId);
+  const list = db.communitySanctions
+    .filter(item => item.communityId === communityId)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return windowList(list, query);
 }

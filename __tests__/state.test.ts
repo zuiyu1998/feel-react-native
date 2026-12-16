@@ -12,6 +12,12 @@ import {
   fetchCommunityMembersOf,
   fetchCommunityStats,
   fetchCommunityWorks,
+  fetchDiscoverCommunities,
+  fetchCommunityMemberLeaderboard,
+  fetchCommunityWorkLeaderboard,
+  archiveCommunity,
+  unarchiveCommunity,
+  fetchCommunityBans,
   fetchRecommendedCommunityWorks,
   fetchMyCommunities,
   joinCommunity,
@@ -706,6 +712,93 @@ describe('community refactor', () => {
     const activity = await fetchActivityFeed({ communityId: 'c-trail' });
     expect(activity.length).toBeGreaterThan(0);
     expect(activity.some(event => event.id === 'article:c2a1')).toBe(true);
+  });
+});
+
+describe('community discovery & leaderboards (v5.3-5.5)', () => {
+  beforeEach(async () => {
+    await resetMockData();
+  });
+
+  it('发现页按热度返回活跃社区', async () => {
+    const list = await fetchDiscoverCommunities(10);
+    expect(list.length).toBeGreaterThanOrEqual(3);
+    expect(list.every(item => item.community.status === 'active')).toBe(true);
+    for (let i = 1; i < list.length; i += 1) {
+      expect(list[i - 1].score).toBeGreaterThanOrEqual(list[i].score);
+    }
+    expect(list[0].score).toBeGreaterThan(0);
+    await expect(fetchDiscoverCommunities(0)).rejects.toThrow('limit');
+  });
+
+  it('成员/作品排行、时间窗口与社区内搜索', async () => {
+    const members = await fetchCommunityMemberLeaderboard('c-run');
+    expect(members.length).toBeGreaterThan(0);
+    expect(members[0].rank).toBe(1);
+    expect(members.every((item, index) => item.rank === index + 1)).toBe(true);
+
+    const works = await fetchCommunityWorkLeaderboard('c-run');
+    expect(works.length).toBeGreaterThan(0);
+    expect(works[0].rank).toBe(1);
+    expect(works[0].work.title).toBeTruthy();
+    expect(works[0].commentCount).toBeGreaterThanOrEqual(0);
+
+    const recent = await fetchCommunityWorkLeaderboard('c-run', {
+      window: '7d',
+    });
+    expect(Array.isArray(recent)).toBe(true);
+    await expect(
+      fetchCommunityMemberLeaderboard('c-run', { window: 'bad' as never }),
+    ).rejects.toThrow('window');
+
+    const search = await fetchCommunityWorks('c-run', { q: '配速' });
+    expect(search.length).toBeGreaterThan(0);
+    await expect(
+      fetchCommunityWorks('c-run', { q: 'x'.repeat(51) }),
+    ).rejects.toThrow('搜索词');
+  });
+
+  it('归档只读、解除归档与处分列表', async () => {
+    await expect(archiveCommunity('c-run')).resolves.toMatchObject({
+      status: 'archived',
+    });
+    await expect(
+      createWork({
+        title: '归档后发帖',
+        body: 'x',
+        kind: 'article',
+        coverColor: '#F97316',
+      }),
+    ).rejects.toThrow('归档');
+    await expect(joinCommunity('c-run')).rejects.toThrow('归档');
+    const unarchived = await unarchiveCommunity('c-run');
+    expect(unarchived.status).toBe('active');
+    const created = await createWork({
+      title: '恢复后发帖',
+      body: 'x',
+      kind: 'article',
+      coverColor: '#F97316',
+    });
+    expect(created.communityId).toBe('c-run');
+
+    await muteCommunityMember('c-run', 'u5', 3600, '测试禁言');
+    const bans = await fetchCommunityBans('c-run');
+    expect(bans.some(item => item.userId === 'u5' && item.mutedUntil)).toBe(
+      true,
+    );
+    await switchUser('u4');
+    await expect(fetchCommunityBans('c-run')).rejects.toThrow('没有权限');
+    await switchUser('u1');
+  });
+
+  it('举报携带目标摘要', async () => {
+    const workReport = await reportWork('a1', '内容问题');
+    expect(workReport.target?.type).toBe('work');
+    expect(workReport.target?.workId).toBe('a1');
+    expect(workReport.target?.workTitle).toBeTruthy();
+    const commentReport = await reportComment('c1', '评论问题');
+    expect(commentReport.target?.type).toBe('comment');
+    expect(commentReport.target?.body).toBeTruthy();
   });
 });
 
