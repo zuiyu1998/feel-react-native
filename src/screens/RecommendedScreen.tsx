@@ -8,16 +8,18 @@ import { Icon } from '../components/Icon';
 import { CoverImage } from '../components/CoverImage';
 import { Screen } from '../components/Screen';
 import { StateView } from '../components/StateView';
+import { QuestionsPanel } from './QuestionsPanel';
 import type { WorkListItem } from '../mock/types';
 import type { TabScreenProps } from '../navigation/types';
 import { useAppTheme } from '../theme/useAppTheme';
 
-type FeedTab = 'mixed' | 'video' | 'article';
+type FeedTab = 'mixed' | 'video' | 'article' | 'question';
 
 const TABS: { label: string; value: FeedTab }[] = [
   { label: '推荐', value: 'mixed' },
   { label: '视频', value: 'video' },
   { label: '图文', value: 'article' },
+  { label: '问答', value: 'question' },
 ];
 
 export function RecommendedScreen({
@@ -28,29 +30,6 @@ export function RecommendedScreen({
   const articlesQuery = useRecommendedArticles();
   const [tab, setTab] = useState<FeedTab>('mixed');
   useRefetchOnFocus();
-
-  if (articlesQuery.isPending) {
-    return (
-      <Screen>
-        <StateView loading title="正在挑选推荐作品…" />
-      </Screen>
-    );
-  }
-
-  if (articlesQuery.isError) {
-    return (
-      <Screen>
-        <StateView
-          actionIcon="refresh-outline"
-          actionLabel="重试"
-          description={articlesQuery.error.message}
-          icon="cloud-offline-outline"
-          onAction={() => articlesQuery.refetch()}
-          title="加载失败"
-        />
-      </Screen>
-    );
-  }
 
   const works = (articlesQuery.data ?? []).filter(
     item => item.kind === 'article' || item.kind === 'video',
@@ -106,19 +85,37 @@ export function RecommendedScreen({
         })}
       </View>
 
-      {tab === 'mixed' ? <MixedFeed onOpen={openWork} works={works} /> : null}
-      {tab === 'video' ? (
+      {tab === 'question' ? (
+        <QuestionsPanel
+          onAskQuestion={() => navigation.navigate('AskQuestion')}
+          onOpenQuestion={item =>
+            navigation.navigate('QuestionDetail', { questionId: item.id })
+          }
+        />
+      ) : articlesQuery.isPending ? (
+        <StateView loading title="正在挑选推荐作品…" />
+      ) : articlesQuery.isError ? (
+        <StateView
+          actionIcon="refresh-outline"
+          actionLabel="重试"
+          description={articlesQuery.error.message}
+          icon="cloud-offline-outline"
+          onAction={() => articlesQuery.refetch()}
+          title="加载失败"
+        />
+      ) : tab === 'mixed' ? (
+        <MixedFeed onOpen={openWork} works={works} />
+      ) : tab === 'video' ? (
         <VideoFeed
           onOpen={openWork}
           works={works.filter(item => item.kind === 'video')}
         />
-      ) : null}
-      {tab === 'article' ? (
+      ) : (
         <ArticleFeed
           onOpen={openWork}
           works={works.filter(item => item.kind === 'article')}
         />
-      ) : null}
+      )}
     </Screen>
   );
 }

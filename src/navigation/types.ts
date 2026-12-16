@@ -26,7 +26,6 @@ export type TabParamList = {
   Recommended: undefined;
   Activity: undefined;
   Community: undefined;
-  Questions: undefined;
   Profile: undefined;
 };
 

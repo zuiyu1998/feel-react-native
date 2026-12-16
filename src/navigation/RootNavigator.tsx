@@ -15,7 +15,6 @@ import { MyProfileScreen } from '../screens/MyProfileScreen';
 import { PersonDetailScreen } from '../screens/PersonDetailScreen';
 import { AskQuestionScreen } from '../screens/AskQuestionScreen';
 import { QuestionDetailScreen } from '../screens/QuestionDetailScreen';
-import { QuestionsScreen } from '../screens/QuestionsScreen';
 import { RecommendedScreen } from '../screens/RecommendedScreen';
 import { WriteAnswerScreen } from '../screens/WriteAnswerScreen';
 import { RegisterScreen } from '../screens/RegisterScreen';
@@ -46,14 +45,6 @@ const communityTabIcon = ({ focused, color, size }: TabBarIconProps) => (
   <Icon
     color={color}
     name={focused ? 'people' : 'people-outline'}
-    size={size}
-  />
-);
-
-const questionsTabIcon = ({ focused, color, size }: TabBarIconProps) => (
-  <Icon
-    color={color}
-    name={focused ? 'help-circle' : 'help-circle-outline'}
     size={size}
   />
 );
@@ -101,11 +92,6 @@ function TabsNavigator() {
         component={CommunityScreen}
         name="Community"
         options={{ title: '社区', tabBarIcon: communityTabIcon }}
-      />
-      <Tab.Screen
-        component={QuestionsScreen}
-        name="Questions"
-        options={{ title: '问答', tabBarIcon: questionsTabIcon }}
       />
       <Tab.Screen
         component={MyProfileScreen}
