@@ -64,7 +64,7 @@ docs/
 | [design/screens/create-community.md](design/screens/create-community.md) | 已完成 | 创建社区：名称/简介/规则/头像色，创建者为 owner                             |
 | [design/screens/community-manage.md](design/screens/community-manage.md) | 已完成 | 社区管理：资料、公告、置顶/精选、角色/移除/禁言/封禁/转让                   |
 | [design/screens/questions.md](design/screens/questions.md)               | 已完成 | 问答列表：问题卡片（最新/热门），入口「提问」                               |
-| [design/screens/question-detail.md](design/screens/question-detail.md)   | 已完成 | 问题详情：问题卡片 + 全部回答（下滑分页）+ 回答内点赞/收藏/评论互动         |
+| [design/screens/question-detail.md](design/screens/question-detail.md)   | 已完成 | 问题详情：问题卡片 + 全部回答（下滑分页）+ 回答内互动与独立评论弹窗         |
 | [design/screens/ask-question.md](design/screens/ask-question.md)         | 已完成 | 提问：标题 + 描述，发布为 question 作品                                     |
 | [design/screens/write-answer.md](design/screens/write-answer.md)         | 已完成 | 写回答：正文填写，自动标题，发布为 answer 作品                              |
 | [design/screens/person-detail.md](design/screens/person-detail.md)       | 已完成 | 用户详情：第一印象前 20 + 三档反馈 + 已连接状态                             |
