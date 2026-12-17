@@ -15,9 +15,9 @@ import { useAppTheme } from '../theme/useAppTheme';
 
 type FeedTab = 'mixed' | 'video' | 'article' | 'question';
 
+// 暂时屏蔽「视频」入口：保留类型与 VideoFeed，恢复时加回 video 项即可。
 const TABS: { label: string; value: FeedTab }[] = [
   { label: '推荐', value: 'mixed' },
-  { label: '视频', value: 'video' },
   { label: '图文', value: 'article' },
   { label: '问答', value: 'question' },
 ];
