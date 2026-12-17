@@ -29,8 +29,17 @@ export function useQuestions() {
   return useQuery({
     queryKey: [...questionKeys.list(), scope],
     queryFn: async () => {
-      const works = await fetchCommunityArticles({ limit: 50 });
-      return works.filter(item => item.kind === 'question');
+      const questions: Awaited<ReturnType<typeof fetchCommunityArticles>> = [];
+      let cursor: string | null = null;
+      for (let page = 0; page < 20; page += 1) {
+        const works = await fetchCommunityArticles({ limit: 50, cursor });
+        questions.push(...works.filter(item => item.kind === 'question'));
+        if (works.length < 50) {
+          break;
+        }
+        cursor = works[works.length - 1].id;
+      }
+      return questions;
     },
   });
 }

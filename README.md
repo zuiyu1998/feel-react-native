@@ -60,7 +60,7 @@ scripts/                  # 工具脚本（docs:check 文档状态校验等）
 | [docs/design/screens/create-community.md](docs/design/screens/create-community.md) | 已完成 | 创建社区：名称/简介/规则/头像色，创建者为 owner                                                              |
 | [docs/design/screens/community-manage.md](docs/design/screens/community-manage.md) | 已完成 | 社区管理：资料、公告、置顶/精选、角色/移除/禁言/封禁/转让                                                    |
 | [docs/design/screens/questions.md](docs/design/screens/questions.md)               | 已完成 | 问答列表：问题卡片（最新/热门），入口「提问」                                                                |
-| [docs/design/screens/question-detail.md](docs/design/screens/question-detail.md)   | 已完成 | 问题详情：问题卡片 + 全部回答（每页 10 条，下滑加载更多）+ 写回答入口                                        |
+| [docs/design/screens/question-detail.md](docs/design/screens/question-detail.md)   | 已完成 | 问题详情：问题卡片 + 全部回答（下滑分页）+ 回答内点赞/收藏/评论互动                                          |
 | [docs/design/screens/ask-question.md](docs/design/screens/ask-question.md)         | 已完成 | 提问：标题 + 描述，发布为 question 作品                                                                      |
 | [docs/design/screens/write-answer.md](docs/design/screens/write-answer.md)         | 已完成 | 写回答：正文填写，自动标题，发布为 answer 作品                                                               |
 | [docs/design/screens/person-detail.md](docs/design/screens/person-detail.md)       | 已完成 | 用户详情：第一印象前 20 + 三档反馈 + 已连接状态                                                              |

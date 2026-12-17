@@ -55,6 +55,7 @@ import {
   setUserRole,
   switchUser,
   toggleArticleLike,
+  toggleArticleSave,
   toggleCommentLike,
   unpublishWork,
   updateComment,
@@ -799,6 +800,45 @@ describe('community discovery & leaderboards (v5.3-5.5)', () => {
     const commentReport = await reportComment('c1', '评论问题');
     expect(commentReport.target?.type).toBe('comment');
     expect(commentReport.target?.body).toBeTruthy();
+  });
+});
+
+describe('answer inline interactions', () => {
+  beforeEach(async () => {
+    await resetMockData();
+  });
+
+  it('回答卡片内：点赞、收藏、评论、回复、评论点赞与删除', async () => {
+    const before = await fetchArticle('an1');
+    const beforeLikes = before.stats.likes;
+    const beforeSaves = before.stats.savedBy;
+    const liked = await toggleArticleLike('an1');
+    expect(liked.liked).toBe(true);
+    const saved = await toggleArticleSave('an1');
+    expect(saved.saved).toBe(true);
+    const after = await fetchArticle('an1');
+    expect(after.stats.likes).toBe(beforeLikes + 1);
+    expect(after.stats.savedBy).toBe(beforeSaves + 1);
+    expect(after.liked).toBe(true);
+    expect(after.saved).toBe(true);
+
+    const comment = await addComment('an1', '回答很有帮助');
+    expect(comment.author.id).toBe('u1');
+    const reply = await addComment('an1', '补充回复', comment.id);
+    expect(reply.parentId).toBe(comment.id);
+    const threads = await fetchArticleComments('an1');
+    const thread = threads.find(item => item.comment.id === comment.id);
+    expect(thread?.replies.some(item => item.id === reply.id)).toBe(true);
+
+    const commentLiked = await toggleCommentLike(comment.id);
+    expect(commentLiked.liked).toBe(true);
+    await deleteComment(reply.id);
+    const afterDelete = await fetchArticleComments('an1');
+    expect(
+      afterDelete
+        .find(item => item.comment.id === comment.id)
+        ?.replies.some(item => item.id === reply.id),
+    ).toBe(false);
   });
 });
 
