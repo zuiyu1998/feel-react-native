@@ -54,10 +54,12 @@ npm run ios
 
 ## 本项目做过的原生改动
 
-| 文件                                                            | 改动                                         | 为什么                                                                  |
-| --------------------------------------------------------------- | -------------------------------------------- | ----------------------------------------------------------------------- |
-| `android/app/src/main/java/com/feelreactnative/MainActivity.kt` | 重写 `onCreate`，调用 `super.onCreate(null)` | react-native-screens 要求；避免从后台恢复时 Fragment 状态恢复导致的崩溃 |
-| `ios/FeelReactNative/Info.plist`                                | 新增 `UIAppFonts = ['Ionicons.ttf']`         | iOS 必须登记字体文件才能通过 `fontFamily` 使用                          |
+| 文件                                                                                                                      | 改动                                                                                                                                  | 为什么                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `android/app/src/main/java/com/feelreactnative/MainActivity.kt`                                                           | `onCreate` 设置 `RNScreensFragmentFactory`、调用 `RNBootSplash.init(this, R.style.BootTheme)` 后 `super.onCreate(savedInstanceState)` | react-native-screens ≥4.16 的 Fragment 恢复工厂要求 + react-native-bootsplash 启动屏初始化 |
+| `ios/FeelReactNative/Info.plist`                                                                                          | 新增 `UIAppFonts = ['Ionicons.ttf']`；`UILaunchStoryboardName` 改为 `BootSplash`                                                      | iOS 字体登记；启动屏改用 BootSplash Storyboard                                             |
+| `android/app/src/main/res/values/styles.xml`、`colors.xml`、`res/drawable-*/bootsplash_logo.png`、`AndroidManifest.xml`   | 新增 `BootTheme`（`Theme.BootSplash`）与品牌启动图，Activity 使用 `BootTheme`                                                         | react-native-bootsplash 原生启动屏（背景 #F4F6F9）                                         |
+| `ios/FeelReactNative/BootSplash.storyboard`、`Images.xcassets/BootSplashLogo-*`、`Colors.xcassets/BootSplashBackground-*` | 启动屏 Storyboard 与资源                                                                                                              | iOS 原生启动屏                                                                             |
 
 字体文件本身不需要手工拷贝：
 

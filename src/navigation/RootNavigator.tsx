@@ -116,12 +116,12 @@ function TabsNavigator() {
   );
 }
 
-export function RootNavigator() {
+export function RootNavigator({ onReady }: { onReady?: () => void } = {}) {
   const theme = useAppTheme();
   const navigationTheme = useMemo(() => toNavigationTheme(theme), [theme]);
 
   return (
-    <NavigationContainer theme={navigationTheme}>
+    <NavigationContainer onReady={onReady} theme={navigationTheme}>
       <Stack.Navigator
         screenOptions={{
           headerStyle: { backgroundColor: theme.colors.card },

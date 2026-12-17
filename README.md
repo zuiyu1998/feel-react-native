@@ -72,6 +72,7 @@ scripts/                  # 工具脚本（docs:check 文档状态校验等）
 | [docs/design/screens/recommended.md](docs/design/screens/recommended.md)           | 已完成 | 推荐：双列封面流（图文 / 视频），点作者进第一印象                                                            |
 | [docs/design/screens/activity.md](docs/design/screens/activity.md)                 | 已完成 | 动态：作品封面/摘要/数据与徽章详情，支持类型筛选                                                             |
 | [docs/design/screens/login.md](docs/design/screens/login.md)                       | 已完成 | 登录：手机号 + 密码（忘记密码 / 去注册入口），游客可浏览                                                     |
+| [docs/design/screens/splash.md](docs/design/screens/splash.md)                     | 已完成 | 启动屏：react-native-bootsplash 原生启动屏 + 就绪后淡出隐藏                                                  |
 | [docs/design/screens/register.md](docs/design/screens/register.md)                 | 已完成 | 注册：手机号 + 昵称 + 密码，自动登录，注销后可重注册                                                         |
 | [docs/design/screens/reset-password.md](docs/design/screens/reset-password.md)     | 已完成 | 重置密码：手机号 + 验证码（演示 123456）+ 新密码                                                             |
 | [docs/design/screens/change-password.md](docs/design/screens/change-password.md)   | 已完成 | 修改密码：校验当前密码，设置 8–64 位新密码                                                                   |
@@ -128,7 +129,7 @@ npm run lint        # ESLint（含 prettier 规则）
 npm run docs:check  # 校验每份文档的状态声明与索引是否一致
 ```
 
-> 新增了带原生代码的依赖（如 react-native-screens、async-storage、vector-icons）后必须重新构建原生包，
+> 新增了带原生代码的依赖（如 react-native-screens、async-storage、vector-icons、bootsplash）后必须重新构建原生包，
 > 仅 Metro reload 不够。细节见 [docs/engineering/native-setup.md](docs/engineering/native-setup.md)。
 
 # Getting Started

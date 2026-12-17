@@ -5,6 +5,8 @@ import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
 import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnabled
 import com.facebook.react.defaults.DefaultReactActivityDelegate
+import com.swmansion.rnscreens.fragment.restoration.RNScreensFragmentFactory
+import com.zoontek.rnbootsplash.RNBootSplash
 
 class MainActivity : ReactActivity() {
 
@@ -15,12 +17,14 @@ class MainActivity : ReactActivity() {
   override fun getMainComponentName(): String = "FeelReactNative"
 
   /**
-   * react-native-screens 要求禁用 Activity 的 Fragment 状态恢复，
-   * 否则部分设备上从后台回到前台会崩溃。
-   * https://reactnavigation.org/docs/getting-started/#installing-dependencies
+   * react-native-bootsplash 启动屏 + react-native-screens >= 4.16 的 Fragment 恢复工厂，
+   * 避免应用从后台返回时崩溃。详见：
+   * https://github.com/zoontek/react-native-bootsplash
    */
   override fun onCreate(savedInstanceState: Bundle?) {
-    super.onCreate(null)
+    supportFragmentManager.fragmentFactory = RNScreensFragmentFactory()
+    RNBootSplash.init(this, R.style.BootTheme)
+    super.onCreate(savedInstanceState)
   }
 
   /**

@@ -52,3 +52,12 @@ jest.mock('react-native-fast-image', () => {
   };
   return { __esModule: true, default: FastImage };
 });
+
+jest.mock('react-native-bootsplash', () => ({
+  __esModule: true,
+  default: {
+    hide: jest.fn().mockResolvedValue(undefined),
+    isVisible: jest.fn(() => false),
+    useHideAnimation: jest.fn(),
+  },
+}));

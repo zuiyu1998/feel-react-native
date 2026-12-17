@@ -76,6 +76,7 @@ docs/
 | [design/screens/recommended.md](design/screens/recommended.md)           | 已完成 | 推荐：双列封面流（图文 / 视频），点作者进第一印象                           |
 | [design/screens/activity.md](design/screens/activity.md)                 | 已完成 | 动态：作品封面/摘要/数据与徽章详情，支持类型筛选                            |
 | [design/screens/login.md](design/screens/login.md)                       | 已完成 | 登录：手机号 + 密码（忘记密码 / 去注册），游客可浏览                        |
+| [design/screens/splash.md](design/screens/splash.md)                     | 已完成 | 启动屏：react-native-bootsplash 原生启动屏 + 就绪后淡出隐藏                 |
 | [design/screens/register.md](design/screens/register.md)                 | 已完成 | 注册：手机号 + 昵称 + 密码，自动登录，注销后可重注册                        |
 | [design/screens/reset-password.md](design/screens/reset-password.md)     | 已完成 | 重置密码：手机号 + 验证码（演示 123456）+ 新密码                            |
 | [design/screens/change-password.md](design/screens/change-password.md)   | 已完成 | 修改密码：校验当前密码，设置 8–64 位新密码                                  |
