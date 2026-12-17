@@ -52,10 +52,24 @@ function windowList<T>(items: T[], query: ListQuery = {}): T[] {
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_LIMIT) {
     throw new Error(`limit 需在 1–${MAX_LIMIT} 之间`);
   }
-  const offset =
-    query.cursor == null || query.cursor === '' ? 0 : Number(query.cursor);
-  if (!Number.isInteger(offset) || offset < 0) {
-    throw new Error('cursor 无效');
+  let offset = 0;
+  if (query.cursor != null && query.cursor !== '') {
+    if (/^\d+$/.test(query.cursor)) {
+      offset = Number(query.cursor);
+    } else {
+      // 契约游标是「上一页最后一条」的不透明字符串；mock 用该条目的 id 表示。
+      const cursor = query.cursor;
+      const index = items.findIndex(item => {
+        const record = item as { id?: unknown } | null;
+        return (
+          !!record && typeof record.id === 'string' && record.id === cursor
+        );
+      });
+      if (index < 0) {
+        throw new Error('cursor 无效');
+      }
+      offset = index + 1;
+    }
   }
   return items.slice(offset, offset + limit);
 }

@@ -1,8 +1,15 @@
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useArticle } from '../api/articles';
-import { useQuestionAnswers } from '../api/questions';
+import { useInfiniteQuestionAnswers } from '../api/questions';
 import { useRefetchOnFocus } from '../api/useRefetchOnFocus';
 import { AppButton } from '../components/AppButton';
 import { Icon } from '../components/Icon';
@@ -20,7 +27,7 @@ export function QuestionDetailScreen({
   const insets = useSafeAreaInsets();
   const { questionId } = route.params;
   const articleQuery = useArticle(questionId);
-  const answersQuery = useQuestionAnswers(questionId);
+  const answersQuery = useInfiniteQuestionAnswers(questionId);
   useRefetchOnFocus();
 
   if (articleQuery.isPending || answersQuery.isPending) {
@@ -31,13 +38,14 @@ export function QuestionDetailScreen({
     );
   }
 
-  if (articleQuery.isError || answersQuery.isError) {
+  if (articleQuery.isError || (answersQuery.isError && !answersQuery.data)) {
     return (
       <Screen>
         <StateView
           actionLabel="重试"
           description={
-            articleQuery.error?.message ?? answersQuery.error?.message
+            articleQuery.error?.message ??
+            (answersQuery.error as Error | null)?.message
           }
           icon="cloud-offline-outline"
           onAction={() => {
@@ -51,76 +59,162 @@ export function QuestionDetailScreen({
   }
 
   const { article, author, stats } = articleQuery.data;
-  const answers = answersQuery.data ?? [];
+  const answers = answersQuery.data?.pages.flat() ?? [];
+  const hasNextPage = !!answersQuery.hasNextPage;
+
+  const footer =
+    answers.length === 0 ? undefined : answersQuery.isFetchingNextPage ? (
+      <View style={styles.footer}>
+        <ActivityIndicator color={theme.colors.primary} size="small" />
+        <Text style={[styles.footerText, { color: theme.colors.textMuted }]}>
+          正在加载更多回答…
+        </Text>
+      </View>
+    ) : answersQuery.isFetchNextPageError ? (
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => answersQuery.fetchNextPage()}
+        style={styles.footer}
+      >
+        <Text style={[styles.footerError, { color: theme.colors.danger }]}>
+          加载失败，点击重试
+        </Text>
+      </Pressable>
+    ) : hasNextPage ? (
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => answersQuery.fetchNextPage()}
+        style={styles.footer}
+      >
+        <Text style={[styles.footerText, { color: theme.colors.textMuted }]}>
+          下滑或点击加载更多回答
+        </Text>
+      </Pressable>
+    ) : (
+      <Text style={[styles.footerEnd, { color: theme.colors.textMuted }]}>
+        没有更多回答了
+      </Text>
+    );
 
   return (
     <Screen>
       <FlatList
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[
+          styles.content,
+          { paddingBottom: 110 + insets.bottom },
+        ]}
         data={answers}
         keyExtractor={item => item.id}
         ListEmptyComponent={
-          <StateView
-            description="还没有回答，来写第一条回答吧。"
-            icon="chatbubble-ellipses-outline"
-            title="还没有回答"
-          />
+          <View
+            style={[
+              styles.emptyBox,
+              {
+                backgroundColor: theme.colors.card,
+                borderColor: theme.colors.border,
+              },
+            ]}
+          >
+            <Icon
+              color={theme.colors.textMuted}
+              name="chatbubble-ellipses-outline"
+              size={28}
+            />
+            <Text style={[styles.emptyTitle, { color: theme.colors.text }]}>
+              还没有回答
+            </Text>
+            <Text style={[styles.emptyDesc, { color: theme.colors.textMuted }]}>
+              来写第一条回答吧。
+            </Text>
+          </View>
         }
+        ListFooterComponent={footer}
         ListHeaderComponent={
-          <View style={styles.question}>
+          <View>
             <View
               style={[
-                styles.kindChip,
+                styles.questionCard,
                 {
                   backgroundColor: theme.colors.card,
                   borderColor: theme.colors.border,
                 },
               ]}
             >
-              <Icon
-                color={theme.colors.primary}
-                name="help-circle-outline"
-                size={13}
-              />
-              <Text style={[styles.kindText, { color: theme.colors.primary }]}>
-                提问
+              <View style={styles.kindChip}>
+                <Icon
+                  color={theme.colors.primary}
+                  name="help-circle-outline"
+                  size={13}
+                />
+                <Text
+                  style={[styles.kindText, { color: theme.colors.primary }]}
+                >
+                  提问
+                </Text>
+              </View>
+              <Text style={[styles.title, { color: theme.colors.text }]}>
+                {article.title}
               </Text>
-            </View>
-            <Text style={[styles.title, { color: theme.colors.text }]}>
-              {article.title}
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() =>
-                navigation.navigate('PersonDetail', { userId: author.id })
-              }
-              style={styles.authorRow}
-            >
-              <View
-                style={[styles.avatar, { backgroundColor: author.avatarColor }]}
+              <Pressable
+                accessibilityRole="button"
+                onPress={() =>
+                  navigation.navigate('PersonDetail', { userId: author.id })
+                }
+                style={styles.authorRow}
               >
-                <Text style={styles.avatarText}>{author.initial}</Text>
-              </View>
-              <View style={styles.authorText}>
-                <Text style={[styles.authorName, { color: theme.colors.text }]}>
-                  {author.nickname}
+                <View
+                  style={[
+                    styles.avatar,
+                    { backgroundColor: author.avatarColor },
+                  ]}
+                >
+                  <Text style={styles.avatarText}>{author.initial}</Text>
+                </View>
+                <View style={styles.authorText}>
+                  <Text
+                    style={[styles.authorName, { color: theme.colors.text }]}
+                  >
+                    {author.nickname}
+                  </Text>
+                  <Text
+                    style={[styles.meta, { color: theme.colors.textMuted }]}
+                  >
+                    {formatDate(article.publishedAt ?? article.updatedAt)} ·{' '}
+                    {stats.uniqueViews} 阅读 · {stats.likes} 点赞
+                  </Text>
+                </View>
+              </Pressable>
+              {article.body ? (
+                <Text style={[styles.body, { color: theme.colors.text }]}>
+                  {article.body}
                 </Text>
-                <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
-                  {formatDate(article.publishedAt ?? article.updatedAt)} ·{' '}
-                  {stats.uniqueViews} 阅读 · {stats.likes} 点赞
-                </Text>
-              </View>
-            </Pressable>
-            {article.body ? (
-              <Text style={[styles.body, { color: theme.colors.text }]}>
-                {article.body}
+              ) : null}
+            </View>
+
+            <View style={styles.answersHeader}>
+              <Text style={[styles.answersTitle, { color: theme.colors.text }]}>
+                回答 {answers.length}
+                {hasNextPage ? '+' : ''}
               </Text>
-            ) : null}
-            <Text style={[styles.answersTitle, { color: theme.colors.text }]}>
-              回答 {answers.length}
-            </Text>
+              {hasNextPage ? (
+                <Text
+                  style={[
+                    styles.answersHint,
+                    { color: theme.colors.textMuted },
+                  ]}
+                >
+                  下滑加载更多
+                </Text>
+              ) : null}
+            </View>
           </View>
         }
+        onEndReached={() => {
+          if (hasNextPage && !answersQuery.isFetchingNextPage) {
+            answersQuery.fetchNextPage();
+          }
+        }}
+        onEndReachedThreshold={0.4}
         renderItem={({ item }) => (
           <AnswerCard
             item={item}
@@ -189,10 +283,7 @@ function AnswerCard({
         </View>
         <Icon color={theme.colors.textMuted} name="chevron-forward" size={16} />
       </View>
-      <Text
-        numberOfLines={4}
-        style={[styles.answerBody, { color: theme.colors.text }]}
-      >
+      <Text style={[styles.answerBody, { color: theme.colors.text }]}>
         {item.excerpt}
       </Text>
       <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
@@ -211,30 +302,28 @@ function formatDate(iso: string): string {
 const styles = StyleSheet.create({
   content: {
     padding: 16,
-    paddingBottom: 32,
   },
-  question: {
+  questionCard: {
+    borderWidth: 1,
+    borderRadius: 16,
+    padding: 14,
     gap: 10,
-    marginBottom: 8,
+    marginBottom: 12,
   },
   kindChip: {
     alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
   },
   kindText: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   title: {
-    fontSize: 22,
+    fontSize: 21,
     fontWeight: '800',
-    lineHeight: 30,
+    lineHeight: 29,
   },
   authorRow: {
     flexDirection: 'row',
@@ -268,10 +357,18 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 24,
   },
+  answersHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
   answersTitle: {
     fontSize: 16,
-    fontWeight: '700',
-    marginTop: 8,
+    fontWeight: '800',
+  },
+  answersHint: {
+    fontSize: 11,
   },
   answerCard: {
     borderWidth: 1,
@@ -289,9 +386,47 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 21,
   },
+  emptyBox: {
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingVertical: 24,
+    paddingHorizontal: 16,
+    alignItems: 'center',
+    gap: 6,
+  },
+  emptyTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  emptyDesc: {
+    fontSize: 12,
+  },
+  footer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 14,
+  },
+  footerText: {
+    fontSize: 12,
+  },
+  footerError: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  footerEnd: {
+    fontSize: 11,
+    textAlign: 'center',
+    paddingVertical: 14,
+  },
   bar: {
     borderTopWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 16,
     paddingTop: 10,
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
   },
 });

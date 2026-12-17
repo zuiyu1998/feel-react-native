@@ -803,6 +803,37 @@ describe('community discovery & leaderboards (v5.3-5.5)', () => {
 });
 
 describe('Q&A works', () => {
+  it('回答分页：q1 多于 10 条，按最后一条 id 继续加载且全部可见', async () => {
+    const all = await fetchQuestionAnswers('q1', { limit: 50 });
+    expect(all.length).toBe(12);
+    expect(
+      all.every(item => item.kind === 'answer' && item.questionId === 'q1'),
+    ).toBe(true);
+
+    const first = await fetchQuestionAnswers('q1', { limit: 10 });
+    expect(first.length).toBe(10);
+    const second = await fetchQuestionAnswers('q1', {
+      limit: 10,
+      cursor: first[first.length - 1].id,
+    });
+    expect(second.length).toBe(2);
+    const loaded = [...first, ...second];
+    expect(loaded.map(item => item.id)).toEqual(all.map(item => item.id));
+    expect(new Set(loaded.map(item => item.id)).size).toBe(12);
+
+    // 数字游标仍兼容（原有 keyset 偏移语义）
+    const offsetPage = await fetchQuestionAnswers('q1', {
+      limit: 10,
+      cursor: '10',
+    });
+    expect(offsetPage.map(item => item.id)).toEqual(
+      second.map(item => item.id),
+    );
+    await expect(
+      fetchQuestionAnswers('q1', { limit: 10, cursor: 'not-exist' }),
+    ).rejects.toThrow('cursor 无效');
+  });
+
   beforeEach(async () => {
     await resetMockData();
   });
