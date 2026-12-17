@@ -54,7 +54,7 @@ scripts/                  # 工具脚本（docs:check 文档状态校验等）
 | [docs/design/article-system.md](docs/design/article-system.md)                     | 已完成 | 文章创作系统：草稿与发布、版本与系列、站内引用与统计数据、审核与 AI 标注                                     |
 | [docs/design/open-questions.md](docs/design/open-questions.md)                     | 已完成 | 决策记录：27 条已定结论（P0/P1/P2）+ 5 条待验证假设 + 决策机制                                               |
 | [docs/design/mvp-scope.md](docs/design/mvp-scope.md)                               | 已完成 | MVP 范围与实施评估：单社区 + 纯客户端 + mock 数据、不做私信/后端，含 mock 架构、里程碑与验收指标             |
-| [docs/design/screens/community.md](docs/design/screens/community.md)               | 已完成 | 社区 Tab：无默认头，已加入社区入口 + 其他社区介绍 + 排行榜（两个独立区块）                                   |
+| [docs/design/screens/community.md](docs/design/screens/community.md)               | 已完成 | 社区 Tab：无默认头，我的社区入口网格 + 发现新社区（搜索/加入）+ 排行榜 TOP3                                  |
 | [docs/design/screens/communities.md](docs/design/screens/communities.md)           | 已完成 | 社区列表：搜索、加入、查看、创建入口                                                                         |
 | [docs/design/screens/community-detail.md](docs/design/screens/community-detail.md) | 已完成 | 社区详情：复用社区首页主体                                                                                   |
 | [docs/design/screens/create-community.md](docs/design/screens/create-community.md) | 已完成 | 创建社区：名称/简介/规则/头像色，创建者为 owner                                                              |

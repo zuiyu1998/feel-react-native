@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import {
   Alert,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,19 +21,20 @@ import { AppButton } from '../components/AppButton';
 import { Icon } from '../components/Icon';
 import { Screen } from '../components/Screen';
 import { StateView } from '../components/StateView';
-import type { Community, MyCommunity } from '../mock/types';
+import type {
+  Community,
+  CommunityRecommendation,
+  MyCommunity,
+} from '../mock/types';
 import type { TabScreenProps } from '../navigation/types';
 import { useAppTheme } from '../theme/useAppTheme';
 import { roleLabel } from './CommunityView';
 
-function formatDate(iso: string): string {
-  const date = new Date(iso);
-  return `${date.getFullYear()}/${date.getMonth() + 1}/${date.getDate()}`;
-}
-
 /**
- * 社区 Tab：已加入的社区入口 + 其他社区的介绍与推荐（发现页）。
- * 点击已加入社区 / 其他社区卡片进入社区详情（CommunityDetail）。
+ * 社区 Tab（入口优先）：
+ * - 我的社区：2 列入口卡片，点击进入社区详情；
+ * - 发现新社区：未加入社区介绍 + 搜索 + 查看介绍/加入社区；
+ * - 排行榜：社区热度榜 TOP3 预览（可展开全部）。
  */
 export function CommunityScreen({ navigation }: TabScreenProps<'Community'>) {
   const theme = useAppTheme();
@@ -41,6 +44,8 @@ export function CommunityScreen({ navigation }: TabScreenProps<'Community'>) {
   const myQuery = useMyCommunities(signedIn);
   const discoverQuery = useDiscoverCommunities(10);
   const join = useJoinCommunity();
+  const [keyword, setKeyword] = useState('');
+  const [showAllRanks, setShowAllRanks] = useState(false);
   useRefetchOnFocus();
 
   if (
@@ -78,11 +83,17 @@ export function CommunityScreen({ navigation }: TabScreenProps<'Community'>) {
 
   const myCommunities = signedIn ? myQuery.data ?? [] : [];
   const joinedIds = new Set(myCommunities.map(item => item.community.id));
-  const others = (discoverQuery.data ?? [])
-    .map(item => item)
-    .filter(
-      item => !joinedIds.has(item.community.id) && !item.community.joined,
-    );
+  const others = (discoverQuery.data ?? []).filter(
+    item => !joinedIds.has(item.community.id) && !item.community.joined,
+  );
+  const keywordText = keyword.trim().toLowerCase();
+  const filteredOthers = keywordText
+    ? others.filter(item =>
+        item.community.name.toLowerCase().includes(keywordText),
+      )
+    : others;
+  const rankRows = discoverQuery.data ?? [];
+  const visibleRanks = showAllRanks ? rankRows : rankRows.slice(0, 3);
 
   const openCommunity = (communityId: string) =>
     navigation.navigate('CommunityDetail', { communityId });
@@ -96,6 +107,7 @@ export function CommunityScreen({ navigation }: TabScreenProps<'Community'>) {
       return;
     }
     join.mutate(community.id, {
+      onSuccess: () => Alert.alert('已加入社区', `已加入「${community.name}」`),
       onError: error => Alert.alert('加入失败', error.message),
     });
   };
@@ -109,10 +121,13 @@ export function CommunityScreen({ navigation }: TabScreenProps<'Community'>) {
         ]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.topRow}>
-          <View style={styles.topText}>
+        <View style={styles.headRow}>
+          <View style={styles.headText}>
+            <Text style={[styles.pageTitle, { color: theme.colors.text }]}>
+              社区
+            </Text>
             <Text style={[styles.pageHint, { color: theme.colors.textMuted }]}>
-              管理已加入的社区，查看其他社区介绍与排行榜。
+              进入我的社区，或发现新的跑步圈子
             </Text>
           </View>
           <AppButton
@@ -125,8 +140,7 @@ export function CommunityScreen({ navigation }: TabScreenProps<'Community'>) {
 
         <View style={styles.sectionHeader}>
           <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>
-            已加入的社区
-            {signedIn ? `（${myCommunities.length}）` : ''}
+            我的社区{signedIn ? `（${myCommunities.length}）` : ''}
           </Text>
           <Pressable
             accessibilityRole="button"
@@ -149,7 +163,7 @@ export function CommunityScreen({ navigation }: TabScreenProps<'Community'>) {
             ]}
           >
             <Text style={[styles.emptyTitle, { color: theme.colors.text }]}>
-              还没有登录
+              登录后查看已加入的社区
             </Text>
             <Text style={[styles.emptyDesc, { color: theme.colors.textMuted }]}>
               登录后可以加入社区、发作品与参与讨论。
@@ -174,29 +188,53 @@ export function CommunityScreen({ navigation }: TabScreenProps<'Community'>) {
               还没有加入社区
             </Text>
             <Text style={[styles.emptyDesc, { color: theme.colors.textMuted }]}>
-              先从下方「其他社区」里挑一个加入，或者自己创建一个。
+              从下方「发现新社区」里挑一个加入，或者自己创建一个。
             </Text>
           </View>
         ) : (
-          myCommunities.map(item => (
-            <JoinedCommunityCard
-              key={item.community.id}
-              item={item}
-              onPress={() => openCommunity(item.community.id)}
-            />
-          ))
+          <View style={styles.joinedGrid}>
+            {myCommunities.map(item => (
+              <View
+                key={item.community.id}
+                style={
+                  myCommunities.length === 1 ? styles.gridFull : styles.gridHalf
+                }
+              >
+                <JoinedCommunityCard
+                  item={item}
+                  onPress={() => openCommunity(item.community.id)}
+                />
+              </View>
+            ))}
+          </View>
         )}
 
         <View style={styles.sectionHeader}>
           <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>
-            其他社区
+            发现新社区
           </Text>
           <Text style={[styles.sectionHint, { color: theme.colors.textMuted }]}>
-            未加入的社区介绍
+            按热度推荐
           </Text>
         </View>
 
-        {others.length === 0 ? (
+        <TextInput
+          accessibilityLabel="搜索社区名称"
+          onChangeText={setKeyword}
+          placeholder="搜索社区名称"
+          placeholderTextColor={theme.colors.textMuted}
+          style={[
+            styles.searchInput,
+            {
+              color: theme.colors.text,
+              borderColor: theme.colors.border,
+              backgroundColor: theme.colors.card,
+            },
+          ]}
+          value={keyword}
+        />
+
+        {filteredOthers.length === 0 ? (
           <View
             style={[
               styles.emptyCard,
@@ -206,20 +244,42 @@ export function CommunityScreen({ navigation }: TabScreenProps<'Community'>) {
               },
             ]}
           >
-            <Text style={[styles.emptyTitle, { color: theme.colors.text }]}>
-              暂时没有其他社区
-            </Text>
-            <Text style={[styles.emptyDesc, { color: theme.colors.textMuted }]}>
-              成为第一个创建新社区的人吧。
-            </Text>
-            <AppButton
-              label="创建社区"
-              onPress={() => navigation.navigate('CreateCommunity')}
-              variant="ghost"
-            />
+            {keywordText ? (
+              <>
+                <Text style={[styles.emptyTitle, { color: theme.colors.text }]}>
+                  没有找到匹配的社区
+                </Text>
+                <Text
+                  style={[styles.emptyDesc, { color: theme.colors.textMuted }]}
+                >
+                  换个关键词，或者到「全部社区」里搜索。
+                </Text>
+                <AppButton
+                  label="全部社区"
+                  onPress={() => navigation.navigate('Communities')}
+                  variant="ghost"
+                />
+              </>
+            ) : (
+              <>
+                <Text style={[styles.emptyTitle, { color: theme.colors.text }]}>
+                  暂时没有其他社区
+                </Text>
+                <Text
+                  style={[styles.emptyDesc, { color: theme.colors.textMuted }]}
+                >
+                  成为第一个创建新社区的人吧。
+                </Text>
+                <AppButton
+                  label="创建社区"
+                  onPress={() => navigation.navigate('CreateCommunity')}
+                  variant="ghost"
+                />
+              </>
+            )}
           </View>
         ) : (
-          others.map(item => (
+          filteredOthers.map(item => (
             <OtherCommunityCard
               key={item.community.id}
               recommendation={item}
@@ -234,12 +294,25 @@ export function CommunityScreen({ navigation }: TabScreenProps<'Community'>) {
           <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>
             排行榜
           </Text>
-          <Text style={[styles.sectionHint, { color: theme.colors.textMuted }]}>
-            社区热度榜
-          </Text>
+          {rankRows.length > 3 ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setShowAllRanks(value => !value)}
+            >
+              <Text style={[styles.link, { color: theme.colors.primary }]}>
+                {showAllRanks ? '收起' : '社区热度榜 ›'}
+              </Text>
+            </Pressable>
+          ) : (
+            <Text
+              style={[styles.sectionHint, { color: theme.colors.textMuted }]}
+            >
+              社区热度榜
+            </Text>
+          )}
         </View>
 
-        {(discoverQuery.data ?? []).length === 0 ? (
+        {rankRows.length === 0 ? (
           <Text style={[styles.sectionHint, { color: theme.colors.textMuted }]}>
             暂无排行榜数据。
           </Text>
@@ -253,7 +326,7 @@ export function CommunityScreen({ navigation }: TabScreenProps<'Community'>) {
               },
             ]}
           >
-            {(discoverQuery.data ?? []).map((item, index) => {
+            {visibleRanks.map((item, index) => {
               const rank = index + 1;
               const rankColor =
                 rank === 1
@@ -380,23 +453,27 @@ function JoinedCommunityCard({
       onPress={onPress}
       style={[
         styles.card,
+        styles.entryCard,
         {
           backgroundColor: theme.colors.card,
           borderColor: theme.colors.primary,
         },
       ]}
     >
-      <View style={styles.cardTop}>
+      <View style={styles.entryTop}>
         <CommunityAvatar
           color={community.avatarColor}
           name={community.name}
-          size={46}
+          size={40}
         />
         <View style={styles.cardText}>
-          <View style={styles.nameRow}>
-            <Text style={[styles.name, { color: theme.colors.text }]}>
-              {community.name}
-            </Text>
+          <Text
+            numberOfLines={1}
+            style={[styles.name, { color: theme.colors.text }]}
+          >
+            {community.name}
+          </Text>
+          <View style={styles.entryMetaRow}>
             <View
               style={[
                 styles.roleBadge,
@@ -418,18 +495,14 @@ function JoinedCommunityCard({
               </Text>
             ) : null}
           </View>
-          <Text
-            numberOfLines={2}
-            style={[styles.desc, { color: theme.colors.textMuted }]}
-          >
-            {community.description || '这个社区还没有简介'}
-          </Text>
         </View>
       </View>
 
-      <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
-        {community.memberCount} 位成员 · {community.workCount} 篇作品 ·{' '}
-        {formatDate(item.joinedAt)} 加入
+      <Text
+        numberOfLines={1}
+        style={[styles.meta, { color: theme.colors.textMuted }]}
+      >
+        {community.memberCount} 成员 · {community.workCount} 作品
       </Text>
 
       {community.latestAnnouncement ? (
@@ -449,7 +522,7 @@ function JoinedCommunityCard({
       ) : null}
 
       <Text style={[styles.enterText, { color: theme.colors.primary }]}>
-        进入社区 ›
+        进入 ›
       </Text>
     </Pressable>
   );
@@ -461,12 +534,7 @@ function OtherCommunityCard({
   onJoin,
   onView,
 }: {
-  recommendation: {
-    community: Community;
-    score: number;
-    recentMembers7d: number;
-    recentWorks7d: number;
-  };
+  recommendation: CommunityRecommendation;
   joining: boolean;
   onJoin: () => void;
   onView: () => void;
@@ -548,13 +616,18 @@ const styles = StyleSheet.create({
     paddingBottom: 32,
     gap: 10,
   },
-  topRow: {
+  headRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
-  topText: {
+  headText: {
     flex: 1,
+    gap: 2,
+  },
+  pageTitle: {
+    fontSize: 24,
+    fontWeight: '800',
   },
   pageHint: {
     fontSize: 12,
@@ -591,57 +664,49 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 18,
   },
+  joinedGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  gridHalf: {
+    width: '48%',
+  },
+  gridFull: {
+    width: '100%',
+  },
   card: {
     borderWidth: 1,
     borderRadius: 14,
     padding: 12,
     gap: 8,
   },
+  entryCard: {
+    padding: 10,
+    gap: 6,
+  },
+  entryTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  entryMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flexWrap: 'wrap',
+  },
+  searchInput: {
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    fontSize: 13,
+  },
   cardTop: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-  },
-  rankBadge: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  rankText: {
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  rankCard: {
-    borderWidth: 1,
-    borderRadius: 14,
-    paddingHorizontal: 12,
-  },
-  rankRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingVertical: 10,
-  },
-  rankDivider: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  rankTextWrap: {
-    flex: 1,
-    gap: 2,
-  },
-  rankName: {
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  rankMeta: {
-    fontSize: 11,
-  },
-  rankScore: {
-    fontSize: 12,
-    fontWeight: '700',
   },
   avatar: {
     alignItems: 'center',
@@ -712,5 +777,46 @@ const styles = StyleSheet.create({
   },
   actionWrap: {
     flex: 1,
+  },
+  rankCard: {
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingHorizontal: 12,
+  },
+  rankRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 10,
+  },
+  rankDivider: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  rankBadge: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rankText: {
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  rankTextWrap: {
+    flex: 1,
+    gap: 2,
+  },
+  rankName: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  rankMeta: {
+    fontSize: 11,
+  },
+  rankScore: {
+    fontSize: 12,
+    fontWeight: '700',
   },
 });
